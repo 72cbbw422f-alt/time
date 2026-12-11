@@ -18,7 +18,7 @@ struct TimelineApp: App {
 @MainActor
 @Observable
 final class TimelineAppState {
-    var appearance: TimelineAppearance = .system
+    var appearance: TimelineAppearance = TimelineAppearance(rawValue: UserDefaults.standard.string(forKey: "timeline.appearance") ?? "system") ?? .system
     var selectedTab: TimelineTab = .today
     var selectedDate: Date = .now
     var hiddenCalendarIdentifiers: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "timeline.hiddenCalendarIdentifiers") ?? [])
@@ -73,6 +73,11 @@ final class TimelineAppState {
         guard calendarAccess.deleteEvent(withIdentifier: id) else { return false }
         refreshCalendarEvents()
         return true
+    }
+
+    func setAppearance(_ value: TimelineAppearance) {
+        appearance = value
+        UserDefaults.standard.set(value.rawValue, forKey: "timeline.appearance")
     }
 
     func setCalendarVisible(_ identifier: String, isVisible: Bool) {
