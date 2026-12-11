@@ -1,4 +1,5 @@
 import SwiftUI
+import EventKit
 
 private enum CalendarDisplayMode: String, CaseIterable, Identifiable {
     case day = "Dag"
@@ -146,7 +147,7 @@ struct CalendarOverviewView: View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
         return VStack(spacing: 8) {
             HStack(spacing: 4) {
-                ForEach(["M", "T", "O", "T", "F", "L", "S"], id: \.self) { day in
+                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { _, day in
                     Text(day)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
