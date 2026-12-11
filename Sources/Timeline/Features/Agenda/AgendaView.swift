@@ -1,4 +1,5 @@
 import SwiftUI
+import EventKit
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
@@ -28,6 +29,9 @@ struct AgendaView: View {
             appState.refreshCalendarEvents()
         }
         .onChange(of: appState.selectedDate) { _, _ in
+            appState.refreshCalendarEvents()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             appState.refreshCalendarEvents()
         }
         .sheet(isPresented: $showingNewEvent) {
