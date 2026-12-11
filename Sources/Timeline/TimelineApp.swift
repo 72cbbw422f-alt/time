@@ -37,6 +37,8 @@ final class TimelineAppState {
     private(set) var isLoadingCalendar = false
     private(set) var eventStoreRevision = 0
     private var eventStoreObserver: NSObjectProtocol?
+    private var reminderRefreshRevision = 0
+    private var eventNotificationRefreshRevision = 0
 
     init() {
         eventStoreObserver = NotificationCenter.default.addObserver(
@@ -154,6 +156,8 @@ final class TimelineAppState {
     }
 
     func refreshEventNotifications() async {
+        eventNotificationRefreshRevision &+= 1
+        let revision = eventNotificationRefreshRevision
         calendarAccess.refreshAuthorizationStatus()
         guard calendarAccess.accessState.canReadEvents else {
             await notificationService.cancelScheduledEvents()
@@ -162,16 +166,20 @@ final class TimelineAppState {
         let start = Date.now
         let end = Calendar.current.date(byAdding: .day, value: 60, to: start) ?? start
         let events = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
+        guard revision == eventNotificationRefreshRevision else { return }
         await notificationService.refreshScheduledEvents(events)
     }
 
     func refreshReminderNotifications() async {
+        reminderRefreshRevision &+= 1
+        let revision = reminderRefreshRevision
         reminderAccess.refreshAuthorizationStatus()
         guard reminderAccess.accessState.canReadReminders else {
             await notificationService.cancelScheduledReminders()
             return
         }
         let reminders = await reminderAccess.fetchIncompleteReminders()
+        guard revision == reminderRefreshRevision else { return }
         await notificationService.refreshScheduledReminders(reminders)
     }
 
