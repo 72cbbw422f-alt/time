@@ -590,7 +590,7 @@ private struct NewAgendaItemSheet: View {
     @State private var endTime: Date
     @State private var recurrenceFrequency = "none"
 
-    init(initialDate: Date, existingItem: AgendaItem? = nil, onSave: @escaping (AgendaItem) -> Void) {
+    init(initialDate: Date, existingItem: AgendaItem? = nil, onSave: @escaping (AgendaItem) -> Bool) {
         self.initialDate = initialDate
         self.existingItem = existingItem
         self.onSave = onSave
