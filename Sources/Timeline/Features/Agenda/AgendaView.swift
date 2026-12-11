@@ -447,7 +447,7 @@ private struct NewAgendaItemSheet: View {
                         onSave(AgendaItem(title: title.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end, category: .work))
                         dismiss()
                     }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || endTime <= startTime)
                 }
             }
         }
