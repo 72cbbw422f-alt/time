@@ -143,8 +143,9 @@ final class ReminderAccessService {
     }
 
     private func matchesSnapshot(_ reminder: EKReminder, item: ReminderItem) -> Bool {
+        let liveTitle = reminder.title.isEmpty ? "Namnlös påminnelse" : reminder.title
         guard
-            reminder.title == item.title,
+            liveTitle == item.title,
             reminder.notes == item.notes,
             reminder.priority == item.priority,
             reminder.isCompleted == item.isCompleted,
