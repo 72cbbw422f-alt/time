@@ -251,7 +251,7 @@ struct CalendarOverviewView: View {
         let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
         return events.filter { item in
             let itemEnd = item.end ?? item.start
-            return item.start < end && itemEnd >= start
+            return item.start < end && itemEnd > start
         }.sorted { $0.start < $1.start }
     }
 
