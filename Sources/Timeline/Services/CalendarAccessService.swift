@@ -132,6 +132,8 @@ final class CalendarAccessService {
             event.location == originalItem.detail &&
             event.isAllDay == originalItem.isAllDay &&
             event.calendar.calendarIdentifier == originalItem.calendarIdentifier &&
+            event.occurrenceDate == originalItem.occurrenceDate &&
+            event.isDetached == originalItem.isDetachedOccurrence &&
             (event.recurrenceRules?.first.map { Self.recurrenceName($0.frequency) }) == originalItem.recurrenceFrequency &&
             (event.recurrenceRules?.first?.interval ?? 1) == originalItem.recurrenceInterval
 
@@ -162,8 +164,8 @@ final class CalendarAccessService {
             lastError = "Full kalenderåtkomst krävs för att ta bort händelser."
             return false
         }
-        guard let event = eventStore.event(withIdentifier: identifier) else {
-            lastError = "Händelsen kunde inte hittas i Apple Kalender. Uppdatera agendan och försök igen."
+        guard let event = findEvent(for: item) else {
+            lastError = "Det valda tillfället kunde inte hittas i Apple Kalender. Uppdatera agendan och försök igen."
             return false
         }
 
@@ -269,7 +271,10 @@ final class CalendarAccessService {
                     calendarColorHex: Self.hexString(from: event.calendar.cgColor),
                     calendarIdentifier: event.calendar.calendarIdentifier,
                     recurrenceFrequency: event.recurrenceRules?.first.map { Self.recurrenceName($0.frequency) },
-                    recurrenceInterval: event.recurrenceRules?.first?.interval ?? 1
+                    recurrenceInterval: event.recurrenceRules?.first?.interval ?? 1,
+                    eventIdentifier: event.eventIdentifier,
+                    occurrenceDate: event.occurrenceDate,
+                    isDetachedOccurrence: event.isDetached
                 )
             }
     }
