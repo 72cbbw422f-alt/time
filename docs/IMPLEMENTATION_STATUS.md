@@ -36,6 +36,9 @@ Last updated: 2026-12-11
 - [x] Add month date selection with event indicators, ISO week-number gutter and drill-down to day view.
 - [x] Add a year-at-a-glance grid with compact month calendars and ISO week numbers.
 - [ ] Validate calendar layouts, event range boundaries and responsiveness on iPhone and iPad.
+- [x] Add per-calendar visibility controls in More settings.
+- [x] Persist hidden calendar identifiers and apply filters to agenda and calendar views.
+- [x] Add persistent System/Light/Dark appearance selection.
 
 ## Phase 2 – Apple Reminders
 
@@ -58,7 +61,7 @@ Last updated: 2026-12-11
 
 The agenda reads Apple Calendar with full access and supports creating, editing and deleting events. Creation and editing validate the time range; deletion requires explicit confirmation. Save, update and delete failures are surfaced in the UI. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
 
-Apple Reminders currently lists incomplete reminders and supports create, edit, complete and delete through EventKit. New reminders use the system default reminder list; edits preserve the existing list. These flows still require physical-device and account-provider validation. Search, notification destinations, and the Tasks and More tabs are not implemented yet. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
+Apple Reminders currently lists incomplete reminders and supports create, edit, complete and delete through EventKit. New reminders use the system default reminder list; edits preserve the existing list. These flows still require physical-device and account-provider validation. Search, notification destinations, and the Tasks tab are not implemented yet. More now contains appearance and calendar visibility settings. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
 ## Build locally
 
@@ -80,4 +83,4 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 4. Implement Apple Reminders access and task presentation.
 5. Validate and refine day/week/month/year calendar experiences, including a fuller year-at-a-glance layout.
 6. Compare iPhone and iPad screenshots against the approved reference and tune only to match it.
-7. Implement search, notifications and settings destinations.
+7. Implement search, notifications and remaining settings (default calendar, reminder list selection, backup and preferences).
