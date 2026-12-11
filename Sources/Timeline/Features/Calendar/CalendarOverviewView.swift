@@ -358,6 +358,12 @@ private struct MiniMonthView: View {
             }
             ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
                 HStack(spacing: 2) {
+                    if let first = week.first {
+                        Text(String(ISOWeek.number(for: first)))
+                            .font(.system(size: 7, weight: .medium))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 11)
+                    }
                     ForEach(week, id: \.self) { date in
                         Text(date.formatted(.dateTime.day()))
                             .font(.system(size: 9))
