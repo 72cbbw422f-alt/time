@@ -1,0 +1,315 @@
+import SwiftUI
+
+private enum CalendarDisplayMode: String, CaseIterable, Identifiable {
+    case day = "Dag"
+    case week = "Vecka"
+    case month = "Månad"
+    case year = "År"
+
+    var id: String { rawValue }
+}
+
+struct CalendarOverviewView: View {
+    @Environment(TimelineAppState.self) private var appState
+    @State private var selectedDate = Date.now
+    @State private var mode: CalendarDisplayMode = .month
+    @State private var events: [AgendaItem] = []
+
+    private var calendar: Calendar { ISOWeek.calendar }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 14) {
+                Picker("Vy", selection: $mode) {
+                    ForEach(CalendarDisplayMode.allCases) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+
+                HStack {
+                    Button {
+                        moveDate(by: -1)
+                    } label: {
+                        Image(systemName: "chevron.left")
+                    }
+                    .accessibilityLabel("Föregående period")
+                    Spacer()
+                    Text(periodTitle)
+                        .font(.headline)
+                    Spacer()
+                    Button {
+                        moveDate(by: 1)
+                    } label: {
+                        Image(systemName: "chevron.right")
+                    }
+                    .accessibilityLabel("Nästa period")
+                }
+                .padding(.horizontal)
+
+                Group {
+                    switch mode {
+                    case .day: dayView
+                    case .week: weekView
+                    case .month: monthView
+                    case .year: yearView
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .padding(.top, 10)
+            .navigationTitle("Kalender")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Idag") {
+                        selectedDate = .now
+                        refreshEvents()
+                    }
+                }
+            }
+        }
+        .task { refreshEvents() }
+        .onChange(of: selectedDate) { _, _ in refreshEvents() }
+        .onChange(of: mode) { _, _ in refreshEvents() }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+            refreshEvents()
+        }
+    }
+
+    private var periodTitle: String {
+        switch mode {
+        case .day:
+            selectedDate.formatted(date: .complete, time: .omitted)
+        case .week:
+            "v. \(ISOWeek.number(for: selectedDate)) · \(ISOWeek.weekYear(for: selectedDate))"
+        case .month:
+            selectedDate.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized
+        case .year:
+            String(calendar.component(.year, from: selectedDate))
+        }
+    }
+
+    private var dayView: some View {
+        let dayEvents = eventsFor(selectedDate)
+        return List {
+            if dayEvents.isEmpty {
+                ContentUnavailableView("Inga händelser", systemImage: "calendar", description: Text("Den här dagen är fri i dina anslutna kalendrar."))
+            } else {
+                ForEach(dayEvents) { event in
+                    calendarEventRow(event)
+                }
+            }
+        }
+        .listStyle(.plain)
+    }
+
+    private var weekView: some View {
+        let dates = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: ISOWeek.startDate(containing: selectedDate)) }
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(ISOWeek.weekRangeLabel(for: selectedDate))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ForEach(dates, id: \.self) { date in
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack {
+                            Text(date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                .font(.subheadline.weight(.semibold))
+                            Spacer()
+                            Text(ISOWeek.label(for: date))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        let dayEvents = eventsFor(date)
+                        if dayEvents.isEmpty {
+                            Text("Inga händelser")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        } else {
+                            ForEach(dayEvents) { event in calendarEventRow(event) }
+                        }
+                    }
+                    .padding(12)
+                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+                    .contentShape(Rectangle())
+                    .onTapGesture { selectedDate = date; mode = .day }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 20)
+        }
+    }
+
+    private var monthView: some View {
+        let dates = monthGridDates
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+        return VStack(spacing: 8) {
+            HStack(spacing: 4) {
+                ForEach(["M", "T", "O", "T", "F", "L", "S"], id: \.self) { day in
+                    Text(day)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            LazyVGrid(columns: columns, spacing: 6) {
+                ForEach(dates, id: \.self) { date in
+                    let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
+                    let selected = calendar.isDate(date, inSameDayAs: selectedDate)
+                    let hasEvents = !eventsFor(date).isEmpty
+                    Button {
+                        selectedDate = date
+                        mode = .day
+                    } label: {
+                        VStack(spacing: 4) {
+                            Text(date.formatted(.dateTime.day()))
+                                .font(.system(size: 15, weight: selected ? .bold : .regular))
+                            Circle()
+                                .fill(hasEvents ? TimelineColor.accent : .clear)
+                                .frame(width: 4, height: 4)
+                        }
+                        .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 42)
+                        .background(selected ? TimelineColor.accent : .clear, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!inMonth)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal)
+    }
+
+    private var yearView: some View {
+        let year = calendar.component(.year, from: selectedDate)
+        let columns = [GridItem(.flexible()), GridItem(.flexible())]
+        return ScrollView {
+            LazyVGrid(columns: columns, spacing: 16) {
+                ForEach(1...12, id: \.self) { month in
+                    Button {
+                        var components = DateComponents()
+                        components.year = year
+                        components.month = month
+                        components.day = 1
+                        if let date = calendar.date(from: components) {
+                            selectedDate = date
+                            mode = .month
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(DateFormatter.monthName(month, year: year))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            HStack(spacing: 3) {
+                                ForEach(1...7, id: \.self) { weekday in
+                                    Text(["M", "T", "O", "T", "F", "L", "S"][weekday - 1])
+                                        .font(.system(size: 8, weight: .medium))
+                                        .foregroundStyle(.secondary)
+                                        .frame(maxWidth: .infinity)
+                                }
+                            }
+                            Text("Visa månad")
+                                .font(.caption2)
+                                .foregroundStyle(TimelineColor.accent)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    private var monthGridDates: [Date] {
+        guard let interval = calendar.dateInterval(of: .month, for: selectedDate) else { return [] }
+        let first = calendar.startOfDay(for: interval.start)
+        let start = ISOWeek.startDate(containing: first)
+        let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+        let lastWeekStart = ISOWeek.startDate(containing: lastDay)
+        let end = calendar.date(byAdding: .day, value: 6, to: lastWeekStart) ?? lastDay
+        let count = (calendar.dateComponents([.day], from: start, to: end).day ?? 0) + 1
+        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
+
+    private func eventsFor(_ date: Date) -> [AgendaItem] {
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        return events.filter { item in
+            let itemEnd = item.end ?? item.start
+            return item.start < end && itemEnd >= start
+        }.sorted { $0.start < $1.start }
+    }
+
+    private func calendarEventRow(_ item: AgendaItem) -> some View {
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(TimelineColor.event(item.category))
+                .frame(width: 4)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.title).font(.subheadline.weight(.medium))
+                Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 5)
+    }
+
+    private func moveDate(by amount: Int) {
+        let component: Calendar.Component
+        switch mode {
+        case .day: component = .day
+        case .week: component = .weekOfYear
+        case .month: component = .month
+        case .year: component = .year
+        }
+        if let next = calendar.date(byAdding: component, value: amount, to: selectedDate) {
+            selectedDate = next
+        }
+    }
+
+    private func refreshEvents() {
+        guard appState.calendarAccess.accessState.canReadEvents else {
+            appState.calendarAccess.refreshAuthorizationStatus()
+            events = []
+            return
+        }
+        let start: Date
+        let end: Date
+        switch mode {
+        case .day:
+            start = calendar.startOfDay(for: selectedDate)
+            end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        case .week:
+            start = ISOWeek.startDate(containing: selectedDate)
+            end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+        case .month:
+            let interval = calendar.dateInterval(of: .month, for: selectedDate)
+            start = interval?.start ?? calendar.startOfDay(for: selectedDate)
+            end = interval?.end ?? start
+        case .year:
+            let interval = calendar.dateInterval(of: .year, for: selectedDate)
+            start = interval?.start ?? calendar.startOfDay(for: selectedDate)
+            end = interval?.end ?? start
+        }
+        events = appState.calendarAccess.fetchEvents(from: start, to: end)
+    }
+}
+
+private extension DateFormatter {
+    static func monthName(_ month: Int, year: Int) -> String {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = 1
+        let date = Calendar.current.date(from: components) ?? .now
+        return date.formatted(.dateTime.month(.wide).locale(Locale(identifier: "sv_SE"))).capitalized
+    }
+}
