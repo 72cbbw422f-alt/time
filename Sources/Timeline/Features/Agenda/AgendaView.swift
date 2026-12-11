@@ -523,7 +523,7 @@ private struct AgendaEventCard: View {
         Button(action: onSelect) {
         HStack(spacing: 0) {
             RoundedRectangle(cornerRadius: 3)
-                .fill(TimelineColor.event(item.category))
+                .fill(TimelineColor.event(item))
                 .frame(width: 5)
                 .padding(.vertical, 7)
 
