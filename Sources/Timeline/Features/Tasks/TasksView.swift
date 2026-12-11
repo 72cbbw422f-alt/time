@@ -151,7 +151,7 @@ struct TasksView: View {
                             Text(item.listTitle)
                             if let due = item.dueDate {
                                 Text("·")
-                                Text(due.formatted(date: .abbreviated, time: due.timeIntervalSince(calendar.startOfDay(for: due)) == 0 ? .omitted : .shortened))
+                                Text(due.formatted(date: .abbreviated, time: .omitted))
                             }
                             if item.priority == 1 {
                                 Text("· Hög prioritet")
