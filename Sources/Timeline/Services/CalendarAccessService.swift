@@ -100,7 +100,7 @@ final class CalendarAccessService {
     }
 
     @discardableResult
-    func updateEvent(_ item: AgendaItem) -> Bool {
+    func updateEvent(_ item: AgendaItem, originalItem: AgendaItem) -> Bool {
         guard accessState.canReadEvents else {
             lastError = "Full kalenderåtkomst krävs för att ändra händelser."
             return false
@@ -109,8 +109,25 @@ final class CalendarAccessService {
             lastError = "Sluttiden måste vara senare än starttiden."
             return false
         }
-        guard let event = eventStore.event(withIdentifier: item.id) else {
-            lastError = "Händelsen kunde inte hittas i Apple Kalender. Uppdatera agendan och försök igen."
+        guard item.id == originalItem.id,
+              let event = eventStore.event(withIdentifier: originalItem.id) else {
+            lastError = "Händelsen finns inte längre i Apple Kalender. Uppdatera agendan och öppna den igen."
+            return false
+        }
+
+        // Re-read immediately before writing. Never overwrite a change made elsewhere
+        // after this editor was opened.
+        let liveEnd = event.endDate
+        let unchanged =
+            (event.title ?? "") == originalItem.title &&
+            event.startDate == originalItem.start &&
+            liveEnd == (originalItem.end ?? originalItem.start.addingTimeInterval(3600)) &&
+            event.location == originalItem.detail &&
+            event.isAllDay == originalItem.isAllDay &&
+            event.calendar.calendarIdentifier == originalItem.calendarIdentifier
+
+        guard unchanged else {
+            lastError = "Händelsen har ändrats i Apple Kalender sedan du öppnade den. Dina ändringar sparades inte. Uppdatera agendan och öppna händelsen igen."
             return false
         }
 
@@ -188,7 +205,8 @@ final class CalendarAccessService {
                     detail: event.location,
                     category: .work,
                     isAllDay: event.isAllDay,
-                    calendarColorHex: Self.hexString(from: event.calendar.cgColor)
+                    calendarColorHex: Self.hexString(from: event.calendar.cgColor),
+                    calendarIdentifier: event.calendar.calendarIdentifier
                 )
             }
     }
