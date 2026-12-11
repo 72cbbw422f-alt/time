@@ -69,7 +69,9 @@ final class LocalNotificationService {
     @discardableResult
     func setEventNotificationsEnabled(_ enabled: Bool, events: [AgendaItem]) async -> Bool {
         lastError = nil
-        if enabled && !canSchedule && !(await requestPermissionIfNeeded()) { return false }
+        if enabled && !canSchedule {
+            guard await requestPermissionIfNeeded() else { return false }
+        }
         eventNotificationsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
         if enabled { await scheduleEvents(events) }
