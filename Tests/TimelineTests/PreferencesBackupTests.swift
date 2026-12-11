@@ -76,7 +76,7 @@ final class PreferencesBackupTests: XCTestCase {
     }
 
     func testRejectsExcessiveCalendarIdentifierCount() throws {
-        let identifiers = (0..<501).map { "calendar-\\($0)" }
+        let identifiers = (0..<501).map { "calendar-\($0)" }
         let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": identifiers])
         let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
 
