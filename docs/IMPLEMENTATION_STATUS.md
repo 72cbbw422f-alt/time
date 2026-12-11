@@ -84,6 +84,7 @@ Last updated: 2026-12-11
 - [x] Cancel TIMELINE-owned pending notifications when the corresponding EventKit read access is no longer available.
 - [x] Remove duplicate EventKit change observation from the settings screen.
 - [x] Guard asynchronous reminder and notification refreshes with request revisions so superseded fetches cannot overwrite newer UI data or pass stale results to notification scheduling.
+- [x] Reset loading indicators when reminder access is unavailable, including permission-revocation refreshes, so an interrupted in-flight fetch cannot leave Tasks or Reminders stuck in a loading state.
 - [x] Serialize reminder-notification operations and calendar-event-notification operations independently, preventing overlapping remove-and-reschedule sequences from deleting or superseding each other's pending requests.
 - [x] Guard notification permission checks and queued mutations with per-category request revisions, so a stale refresh that resumes after an authorization await cannot enqueue work after a newer disable, cancel or preference restore.
 - [x] Guard asynchronous notification-status callbacks with a revision so older authorization/pending-count responses cannot overwrite newer status.
