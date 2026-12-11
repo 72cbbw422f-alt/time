@@ -5,6 +5,7 @@ struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
     @State private var items = AgendaPreviewData.items()
     @State private var showingNewEvent = false
+    @State private var showingSearch = false
     @State private var editingItem: AgendaItem?
     @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
@@ -39,6 +40,11 @@ struct AgendaView: View {
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             appState.refreshCalendarEvents()
             Task { await refreshReminders() }
+        }
+        .sheet(isPresented: $showingSearch) {
+            TimelineSearchView { selectedItem in
+                editingItem = selectedItem
+            }
         }
         .sheet(isPresented: $showingNewEvent) {
             NewAgendaItemSheet(initialDate: appState.selectedDate) { newItem in
@@ -152,7 +158,7 @@ struct AgendaView: View {
 
             Spacer()
 
-            Button {} label: {
+            Button { showingSearch = true } label: {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 18, weight: .medium))
                     .frame(width: 40, height: 40)
