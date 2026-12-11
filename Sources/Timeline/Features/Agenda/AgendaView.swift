@@ -404,6 +404,7 @@ struct AgendaView: View {
             return
         }
         reminderItems = await appState.reminderAccess.fetchIncompleteReminders()
+        await appState.notificationService.refreshScheduledReminders(reminderItems)
     }
 
     private func itemsFor(_ date: Date) -> [AgendaItem] {
