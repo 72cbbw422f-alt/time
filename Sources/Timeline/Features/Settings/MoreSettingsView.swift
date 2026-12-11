@@ -7,6 +7,7 @@ struct MoreSettingsView: View {
     @State private var isConnecting = false
     @State private var reminderLists: [EKCalendar] = []
     @State private var isConnectingReminders = false
+    @State private var isUpdatingNotifications = false
 
     var body: some View {
         NavigationStack {
@@ -106,6 +107,57 @@ struct MoreSettingsView: View {
                     Text("Välj var nya påminnelser ska sparas. Befintliga påminnelser behåller alltid sin nuvarande lista.")
                 }
 
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { appState.notificationService.isEnabled },
+                        set: { enabled in
+                            isUpdatingNotifications = true
+                            Task {
+                                var reminders: [ReminderItem] = []
+                                if enabled && appState.reminderAccess.accessState.canReadReminders {
+                                    reminders = await appState.reminderAccess.fetchIncompleteReminders()
+                                }
+                                _ = await appState.notificationService.setEnabled(enabled, reminders: reminders)
+                                isUpdatingNotifications = false
+                            }
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Påminnelsenotiser")
+                            Text("Skicka en lokal notis när en Apple-påminnelse förfaller.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .disabled(isUpdatingNotifications)
+
+                    if isUpdatingNotifications {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Uppdaterar notiser…")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    if let error = appState.notificationService.lastError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    }
+
+                    LabeledContent("Schemalagda notiser", value: "\(appState.notificationService.pendingCount)")
+                    if appState.notificationService.authorizationStatus == .denied {
+                        Text("Notiser är avstängda för TIMELINE i iOS-inställningarna.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Notiser")
+                } footer: {
+                    Text("TIMELINE schemalägger notiser för kommande daterade Apple-påminnelser. Datum utan angiven tid får en notis klockan 09.00. Högst 60 kommande notiser schemaläggs åt gången.")
+                }
+
                 Section("Om TIMELINE") {
                     LabeledContent("Version", value: "Förhandsversion")
                     LabeledContent("Kalenderdata", value: "Apple Kalender")
@@ -117,10 +169,13 @@ struct MoreSettingsView: View {
         .task {
             loadCalendars()
             loadReminderLists()
+            appState.notificationService.refreshStatus()
+            await appState.refreshReminderNotifications()
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             loadCalendars()
             loadReminderLists()
+            Task { await appState.refreshReminderNotifications() }
         }
     }
 
