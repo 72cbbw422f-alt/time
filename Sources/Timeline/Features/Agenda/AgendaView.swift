@@ -4,6 +4,7 @@ struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
     @State private var items = AgendaPreviewData.items()
     @State private var showingNewEvent = false
+    @State private var saveError: String?
 
     private var calendar: Calendar { Calendar.current }
 
@@ -31,8 +32,22 @@ struct AgendaView: View {
         }
         .sheet(isPresented: $showingNewEvent) {
             NewAgendaItemSheet(initialDate: appState.selectedDate) { newItem in
-                items.append(newItem)
+                if appState.isCalendarConnected {
+                    if !appState.saveCalendarEvent(newItem) {
+                        saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte sparas."
+                    }
+                } else {
+                    items.append(newItem)
+                }
             }
+        }
+        .alert("Kunde inte spara händelsen", isPresented: Binding(
+            get: { saveError != nil },
+            set: { if !$0 { saveError = nil } }
+        )) {
+            Button("OK") { saveError = nil }
+        } message: {
+            Text(saveError ?? "")
         }
     }
 
