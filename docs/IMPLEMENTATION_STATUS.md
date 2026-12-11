@@ -30,6 +30,7 @@ Last updated: 2026-12-11
 - [x] Calendar permission states have user-facing explanations.
 - [x] All-day events are labeled as all-day.
 - [x] Events spanning midnight are included in each overlapping day section.
+- [x] Use half-open day intervals for agenda and calendar overlap checks, so an event ending exactly at midnight is not incorrectly repeated on the following day.
 - [ ] Verify EventKit behavior on a real iPhone and iPad.
 - [x] Create events in the default Apple Calendar with time validation and surfaced save errors.
 - [x] Edit existing Apple Calendar events by selecting an agenda card.
