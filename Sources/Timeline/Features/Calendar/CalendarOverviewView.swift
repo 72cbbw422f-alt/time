@@ -201,6 +201,33 @@ struct CalendarOverviewView: View {
         .padding(.horizontal)
     }
 
+    private var yearView: some View {
+        let year = calendar.component(.year, from: selectedDate)
+        let columns = [GridItem(.flexible()), GridItem(.flexible())]
+        return ScrollView {
+            LazyVGrid(columns: columns, spacing: 14) {
+                ForEach(1...12, id: \.self) { month in
+                    Button {
+                        var components = DateComponents()
+                        components.year = year
+                        components.month = month
+                        components.day = 1
+                        if let date = calendar.date(from: components) {
+                            selectedDate = date
+                            mode = .month
+                        }
+                    } label: {
+                        MiniMonthView(year: year, month: month, calendar: calendar)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year)) \(year)")
+                }
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 20)
+        }
+    }
+
     private var monthGridDates: [Date] {
         guard let interval = calendar.dateInterval(of: .month, for: selectedDate) else { return [] }
         let first = calendar.startOfDay(for: interval.start)
@@ -286,5 +313,62 @@ private extension DateFormatter {
         components.day = 1
         let date = Calendar.current.date(from: components) ?? .now
         return date.formatted(.dateTime.month(.wide).locale(Locale(identifier: "sv_SE"))).capitalized
+    }
+}
+
+
+private struct MiniMonthView: View {
+    let year: Int
+    let month: Int
+    let calendar: Calendar
+
+    private var monthDate: Date {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = 1
+        return calendar.date(from: components) ?? .now
+    }
+
+    private var dates: [Date] {
+        guard let interval = calendar.dateInterval(of: .month, for: monthDate) else { return [] }
+        let start = ISOWeek.startDate(containing: interval.start)
+        let last = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+        let lastWeek = ISOWeek.startDate(containing: last)
+        let end = calendar.date(byAdding: .day, value: 6, to: lastWeek) ?? last
+        let count = (calendar.dateComponents([.day], from: start, to: end).day ?? 0) + 1
+        return (0..<count).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
+
+    var body: some View {
+        let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
+            Array(dates[offset..<min(offset + 7, dates.count)])
+        }
+        VStack(alignment: .leading, spacing: 7) {
+            Text(DateFormatter.monthName(month, year: year))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+            HStack(spacing: 2) {
+                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { _, day in
+                    Text(day)
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                HStack(spacing: 2) {
+                    ForEach(week, id: \.self) { date in
+                        Text(date.formatted(.dateTime.day()))
+                            .font(.system(size: 9))
+                            .foregroundStyle(calendar.isDate(date, equalTo: monthDate, toGranularity: .month) ? Color.primary : Color.secondary.opacity(0.35))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(11)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
     }
 }
