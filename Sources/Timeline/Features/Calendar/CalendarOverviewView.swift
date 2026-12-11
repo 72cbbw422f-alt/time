@@ -12,7 +12,7 @@ private enum CalendarDisplayMode: String, CaseIterable, Identifiable {
 
 struct CalendarOverviewView: View {
     @Environment(TimelineAppState.self) private var appState
-    @State private var selectedDate = Date.now
+    private var selectedDate: Date { appState.selectedDate }
     @State private var mode: CalendarDisplayMode = .month
     @State private var events: [AgendaItem] = []
 
@@ -64,8 +64,7 @@ struct CalendarOverviewView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Idag") {
-                        selectedDate = .now
-                        refreshEvents()
+                        appState.selectedDate = .now
                     }
                 }
             }
@@ -134,7 +133,7 @@ struct CalendarOverviewView: View {
                     .padding(12)
                     .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
                     .contentShape(Rectangle())
-                    .onTapGesture { selectedDate = date; mode = .day }
+                    .onTapGesture { appState.selectedDate = date; mode = .day }
                 }
             }
             .padding(.horizontal)
@@ -178,7 +177,7 @@ struct CalendarOverviewView: View {
                             let eventColor = dayEvents.first.map { TimelineColor.event($0) } ?? TimelineColor.accent
                             let hasEvents = !dayEvents.isEmpty
                             Button {
-                                selectedDate = date
+                                appState.selectedDate = date
                                 mode = .day
                             } label: {
                                 VStack(spacing: 3) {
@@ -216,7 +215,7 @@ struct CalendarOverviewView: View {
                         components.month = month
                         components.day = 1
                         if let date = calendar.date(from: components) {
-                            selectedDate = date
+                            appState.selectedDate = date
                             mode = .month
                         }
                     } label: {
@@ -252,19 +251,31 @@ struct CalendarOverviewView: View {
     }
 
     private func calendarEventRow(_ item: AgendaItem) -> some View {
-        HStack(spacing: 10) {
-            RoundedRectangle(cornerRadius: 2)
-                .fill(TimelineColor.event(item))
-                .frame(width: 4)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.title).font(.subheadline.weight(.medium))
-                Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        Button {
+            appState.selectedDate = item.start
+            appState.selectedTab = .today
+        } label: {
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(TimelineColor.event(item))
+                    .frame(width: 4)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.title).font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                    Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
-            Spacer()
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 5)
+        .buttonStyle(.plain)
+        .accessibilityHint("Öppnar dagens agenda")
     }
 
     private func moveDate(by amount: Int) {
@@ -276,7 +287,7 @@ struct CalendarOverviewView: View {
         case .year: component = .year
         }
         if let next = calendar.date(byAdding: component, value: amount, to: selectedDate) {
-            selectedDate = next
+            appState.selectedDate = next
         }
     }
 
