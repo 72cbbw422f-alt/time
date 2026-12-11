@@ -131,7 +131,9 @@ final class CalendarAccessService {
             liveEnd == (originalItem.end ?? originalItem.start.addingTimeInterval(3600)) &&
             event.location == originalItem.detail &&
             event.isAllDay == originalItem.isAllDay &&
-            event.calendar.calendarIdentifier == originalItem.calendarIdentifier
+            event.calendar.calendarIdentifier == originalItem.calendarIdentifier &&
+            (event.recurrenceRules?.first.map { Self.recurrenceName($0.frequency) }) == originalItem.recurrenceFrequency &&
+            (event.recurrenceRules?.first?.interval ?? 1) == originalItem.recurrenceInterval
 
         guard unchanged else {
             lastError = "Händelsen har ändrats i Apple Kalender sedan du öppnade den. Dina ändringar sparades inte. Uppdatera agendan och öppna händelsen igen."
