@@ -60,7 +60,7 @@ struct AgendaView: View {
         .sheet(item: $editingItem) { item in
             NewAgendaItemSheet(initialDate: item.start, existingItem: item) { updatedItem in
                 if appState.isCalendarConnected {
-                    if !appState.updateCalendarEvent(updatedItem) {
+                    if !appState.updateCalendarEvent(updatedItem, originalItem: item) {
                         saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte uppdateras."
                     }
                 } else if let index = items.firstIndex(where: { $0.id == item.id }) {
@@ -634,7 +634,9 @@ private struct NewAgendaItemSheet: View {
                             end: end,
                             detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
                             category: existingItem?.category ?? .work,
-                            isAllDay: existingItem?.isAllDay ?? false
+                            isAllDay: existingItem?.isAllDay ?? false,
+                            calendarColorHex: existingItem?.calendarColorHex,
+                            calendarIdentifier: existingItem?.calendarIdentifier
                         ))
                         dismiss()
                     }
