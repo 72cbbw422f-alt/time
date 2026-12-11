@@ -15,6 +15,7 @@ struct CalendarOverviewView: View {
     private var selectedDate: Date { appState.selectedDate }
     @State private var mode: CalendarDisplayMode = .month
     @State private var events: [AgendaItem] = []
+    @State private var refreshTask: Task<Void, Never>?
 
     private var calendar: Calendar { ISOWeek.calendar }
 
@@ -69,11 +70,15 @@ struct CalendarOverviewView: View {
                 }
             }
         }
-        .task { refreshEvents() }
-        .onChange(of: selectedDate) { _, _ in refreshEvents() }
-        .onChange(of: mode) { _, _ in refreshEvents() }
+        .task { scheduleEventRefresh() }
+        .onChange(of: selectedDate) { _, _ in scheduleEventRefresh() }
+        .onChange(of: mode) { _, _ in scheduleEventRefresh() }
         .onChange(of: appState.calendarDataRevision) { _, _ in
-            refreshEvents()
+            scheduleEventRefresh()
+        }
+        .onDisappear {
+            refreshTask?.cancel()
+            refreshTask = nil
         }
     }
 
@@ -288,6 +293,19 @@ struct CalendarOverviewView: View {
         }
         if let next = calendar.date(byAdding: component, value: amount, to: selectedDate) {
             appState.selectedDate = next
+        }
+    }
+
+    private func scheduleEventRefresh() {
+        refreshTask?.cancel()
+        refreshTask = Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(150))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            refreshEvents()
         }
     }
 
