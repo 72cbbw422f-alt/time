@@ -6,6 +6,10 @@ struct RemindersView: View {
     @State private var items: [ReminderItem] = []
     @State private var isLoading = false
     @State private var loadError: String?
+    @State private var showingNewReminder = false
+    @State private var editingReminder: ReminderItem?
+    @State private var pendingDelete: ReminderItem?
+    @State private var showingDeleteConfirmation = false
 
     private var service: ReminderAccessService { appState.reminderAccess }
 
@@ -18,20 +22,34 @@ struct RemindersView: View {
                     ProgressView("Hämtar påminnelser…")
                 } else if let loadError {
                     ContentUnavailableView(
-                        "Kunde inte hämta påminnelser",
+                        "Påminnelser kunde inte visas",
                         systemImage: "exclamationmark.triangle",
                         description: Text(loadError)
                     )
                 } else if items.isEmpty {
-                    ContentUnavailableView(
-                        "Inga aktiva påminnelser",
-                        systemImage: "checkmark.circle",
-                        description: Text("Det finns inga ofärdiga påminnelser i dina listor.")
-                    )
+                    ContentUnavailableView {
+                        Label("Inga aktiva påminnelser", systemImage: "checkmark.circle")
+                    } description: {
+                        Text("Det finns inga ofärdiga påminnelser i dina listor.")
+                    } actions: {
+                        Button("Skapa påminnelse") { showingNewReminder = true }
+                            .buttonStyle(.borderedProminent)
+                    }
                 } else {
                     List {
                         ForEach(items) { item in
                             reminderRow(item)
+                                .contentShape(Rectangle())
+                                .onTapGesture { editingReminder = item }
+                                .contextMenu {
+                                    Button("Redigera", systemImage: "pencil") {
+                                        editingReminder = item
+                                    }
+                                    Button("Ta bort", systemImage: "trash", role: .destructive) {
+                                        pendingDelete = item
+                                        showingDeleteConfirmation = true
+                                    }
+                                }
                         }
                     }
                     .listStyle(.insetGrouped)
@@ -40,7 +58,7 @@ struct RemindersView: View {
             }
             .navigationTitle("Påminnelser")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button {
                         Task { await refresh() }
                     } label: {
@@ -49,11 +67,56 @@ struct RemindersView: View {
                     .disabled(isLoading || !service.accessState.canReadReminders)
                     .accessibilityLabel("Uppdatera påminnelser")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingNewReminder = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .disabled(!service.accessState.canReadReminders)
+                    .accessibilityLabel("Skapa påminnelse")
+                }
             }
         }
         .task { await refresh() }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             Task { await refresh() }
+        }
+        .sheet(isPresented: $showingNewReminder) {
+            ReminderEditorSheet { title, notes, dueDate, priority in
+                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, priority: priority) else {
+                    loadError = service.lastError ?? "Påminnelsen kunde inte skapas."
+                    return
+                }
+                Task { await refresh() }
+            }
+        }
+        .sheet(item: $editingReminder) { item in
+            ReminderEditorSheet(reminder: item) { title, notes, dueDate, priority in
+                guard service.updateReminder(item, title: title, notes: notes, dueDate: dueDate, priority: priority) else {
+                    loadError = service.lastError ?? "Påminnelsen kunde inte uppdateras."
+                    return
+                }
+                Task { await refresh() }
+            }
+        }
+        .confirmationDialog(
+            "Ta bort påminnelsen?",
+            isPresented: $showingDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Ta bort", role: .destructive) {
+                guard let item = pendingDelete else { return }
+                if service.deleteReminder(withIdentifier: item.id) {
+                    items.removeAll { $0.id == item.id }
+                } else {
+                    loadError = service.lastError ?? "Påminnelsen kunde inte tas bort."
+                }
+                pendingDelete = nil
+            }
+            Button("Avbryt", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text(pendingDelete?.title ?? "")
         }
     }
 
@@ -83,7 +146,7 @@ struct RemindersView: View {
     private var accessMessage: String {
         switch service.accessState {
         case .notDetermined:
-            "Ge TIMELINE åtkomst för att visa dina aktiva påminnelser från Apple."
+            "Ge TIMELINE åtkomst för att visa och hantera dina påminnelser från Apple."
         case .writeOnly:
             "Åtkomsten tillåter endast skrivning. Full åtkomst krävs för att läsa listorna."
         case .denied:
@@ -114,6 +177,7 @@ struct RemindersView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Markera som klar")
+
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.title)
                     .font(.body.weight(.medium))
@@ -155,5 +219,83 @@ struct RemindersView: View {
         items = await service.fetchIncompleteReminders()
         loadError = service.lastError
         isLoading = false
+    }
+}
+
+private struct ReminderEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let reminder: ReminderItem?
+    let onSave: (String, String?, Date?, Int) -> Void
+
+    @State private var title: String
+    @State private var notes: String
+    @State private var hasDueDate: Bool
+    @State private var dueDate: Date
+    @State private var priority: Int
+
+    init(reminder: ReminderItem? = nil, onSave: @escaping (String, String?, Date?, Int) -> Void) {
+        self.reminder = reminder
+        self.onSave = onSave
+        _title = State(initialValue: reminder?.title ?? "")
+        _notes = State(initialValue: reminder?.notes ?? "")
+        _hasDueDate = State(initialValue: reminder?.dueDate != nil)
+        _dueDate = State(initialValue: reminder?.dueDate ?? .now)
+        _priority = State(initialValue: reminder?.priority ?? 0)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Påminnelse") {
+                    TextField("Titel", text: $title)
+                    TextField("Anteckningar", text: $notes, axis: .vertical)
+                        .lineLimit(2...5)
+                    Picker("Prioritet", selection: $priority) {
+                        Text("Ingen").tag(0)
+                        Text("Hög").tag(1)
+                        Text("Medel").tag(5)
+                        Text("Låg").tag(9)
+                    }
+                }
+                Section("Förfallodatum") {
+                    Toggle("Ange datum", isOn: $hasDueDate)
+                    if hasDueDate {
+                        DatePicker("Förfaller", selection: $dueDate)
+                    }
+                }
+                if let reminder {
+                    Section {
+                        LabeledContent("Lista", value: reminder.listTitle)
+                    }
+                } else {
+                    Section {
+                        Text("Den nya påminnelsen sparas i din standardlista i Apple Påminnelser.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle(reminder == nil ? "Ny påminnelse" : "Redigera påminnelse")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Avbryt") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Spara") {
+                        let cleanNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+                        onSave(
+                            title.trimmingCharacters(in: .whitespacesAndNewlines),
+                            cleanNotes.isEmpty ? nil : cleanNotes,
+                            hasDueDate ? dueDate : nil,
+                            priority
+                        )
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
