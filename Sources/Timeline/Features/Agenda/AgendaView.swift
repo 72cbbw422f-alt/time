@@ -270,9 +270,9 @@ struct AgendaView: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Idag och framåt")
+                        Text(calendar.isDateInToday(appState.selectedDate) ? "Idag och framåt" : "Agenda")
                             .font(.largeTitle.bold())
-                        Text("\(Date.now.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: .now))")
+                        Text("\(appState.selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: appState.selectedDate))")
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
