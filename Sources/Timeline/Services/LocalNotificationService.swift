@@ -8,6 +8,9 @@ final class LocalNotificationService {
     private let center = UNUserNotificationCenter.current()
     private var reminderOperation: Task<Void, Never>?
     private var eventOperation: Task<Void, Never>?
+    private var reminderRequestRevision = 0
+    private var eventRequestRevision = 0
+    private var statusRequestRevision = 0
     private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     private(set) var isEnabled = UserDefaults.standard.bool(forKey: "timeline.reminderNotificationsEnabled")
     private(set) var eventNotificationsEnabled = UserDefaults.standard.bool(forKey: "timeline.eventNotificationsEnabled")
@@ -24,12 +27,16 @@ final class LocalNotificationService {
     }
 
     func refreshStatus() {
+        statusRequestRevision &+= 1
+        let revision = statusRequestRevision
         center.getNotificationSettings { [weak self] settings in
             Task { @MainActor in
-                self?.authorizationStatus = settings.authorizationStatus
-                self?.center.getPendingNotificationRequests { requests in
+                guard let self, revision == self.statusRequestRevision else { return }
+                self.authorizationStatus = settings.authorizationStatus
+                self.center.getPendingNotificationRequests { [weak self] requests in
                     Task { @MainActor in
-                        self?.pendingCount = requests.filter {
+                        guard let self, revision == self.statusRequestRevision else { return }
+                        self.pendingCount = requests.filter {
                             $0.identifier.hasPrefix("timeline.reminder.") ||
                             $0.identifier.hasPrefix("timeline.event.")
                         }.count
@@ -56,30 +63,42 @@ final class LocalNotificationService {
 
     @discardableResult
     func setEnabled(_ enabled: Bool, reminders: [ReminderItem]) async -> Bool {
+        reminderRequestRevision &+= 1
+        let revision = reminderRequestRevision
         lastError = nil
         if enabled && !canSchedule {
-            guard await requestPermissionIfNeeded() else { return false }
+            guard await requestPermissionIfNeeded(), revision == reminderRequestRevision else { return false }
         }
+        guard revision == reminderRequestRevision else { return false }
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
-        if enabled { await enqueueReminderOperation { await self.performReminderSchedule(reminders) } }
-        else { await enqueueReminderOperation { await self.removeNotifications(withPrefix: "timeline.reminder.") } }
+        await enqueueReminderOperation {
+            guard revision == self.reminderRequestRevision else { return }
+            if enabled { await self.performReminderSchedule(reminders) }
+            else { await self.removeNotifications(withPrefix: "timeline.reminder.") }
+        }
         refreshStatus()
-        return true
+        return revision == reminderRequestRevision
     }
 
     @discardableResult
     func setEventNotificationsEnabled(_ enabled: Bool, events: [AgendaItem]) async -> Bool {
+        eventRequestRevision &+= 1
+        let revision = eventRequestRevision
         lastError = nil
         if enabled && !canSchedule {
-            guard await requestPermissionIfNeeded() else { return false }
+            guard await requestPermissionIfNeeded(), revision == eventRequestRevision else { return false }
         }
+        guard revision == eventRequestRevision else { return false }
         eventNotificationsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
-        if enabled { await enqueueEventOperation { await self.performEventSchedule(events) } }
-        else { await enqueueEventOperation { await self.removeNotifications(withPrefix: "timeline.event.") } }
+        await enqueueEventOperation {
+            guard revision == self.eventRequestRevision else { return }
+            if enabled { await self.performEventSchedule(events) }
+            else { await self.removeNotifications(withPrefix: "timeline.event.") }
+        }
         refreshStatus()
-        return true
+        return revision == eventRequestRevision
     }
 
     func setEventLeadTime(_ minutes: Int, events: [AgendaItem]) async {
@@ -91,6 +110,10 @@ final class LocalNotificationService {
     }
 
     func restorePreferences(remindersEnabled: Bool, eventsEnabled: Bool, leadTimeMinutes: Int) async {
+        reminderRequestRevision &+= 1
+        let reminderRevision = reminderRequestRevision
+        eventRequestRevision &+= 1
+        let eventRevision = eventRequestRevision
         isEnabled = remindersEnabled
         eventNotificationsEnabled = eventsEnabled
         eventLeadTimeMinutes = [5, 15, 30, 60].contains(leadTimeMinutes) ? leadTimeMinutes : 15
@@ -98,39 +121,79 @@ final class LocalNotificationService {
         UserDefaults.standard.set(eventsEnabled, forKey: "timeline.eventNotificationsEnabled")
         UserDefaults.standard.set(eventLeadTimeMinutes, forKey: "timeline.eventLeadTimeMinutes")
 
-        if !remindersEnabled { await cancelScheduledReminders() }
-        if !eventsEnabled { await cancelScheduledEvents() }
+        if !remindersEnabled {
+            await enqueueReminderOperation {
+                guard reminderRevision == self.reminderRequestRevision else { return }
+                await self.removeNotifications(withPrefix: "timeline.reminder.")
+            }
+        }
+        if !eventsEnabled {
+            await enqueueEventOperation {
+                guard eventRevision == self.eventRequestRevision else { return }
+                await self.removeNotifications(withPrefix: "timeline.event.")
+            }
+        }
         refreshStatus()
     }
 
     func cancelScheduledReminders() async {
-        await enqueueReminderOperation { await self.removeNotifications(withPrefix: "timeline.reminder.") }
+        reminderRequestRevision &+= 1
+        let revision = reminderRequestRevision
+        await enqueueReminderOperation {
+            guard revision == self.reminderRequestRevision else { return }
+            await self.removeNotifications(withPrefix: "timeline.reminder.")
+        }
         refreshStatus()
     }
 
     func cancelScheduledEvents() async {
-        await enqueueEventOperation { await self.removeNotifications(withPrefix: "timeline.event.") }
+        eventRequestRevision &+= 1
+        let revision = eventRequestRevision
+        await enqueueEventOperation {
+            guard revision == self.eventRequestRevision else { return }
+            await self.removeNotifications(withPrefix: "timeline.event.")
+        }
         refreshStatus()
     }
 
     func refreshScheduledReminders(_ reminders: [ReminderItem]) async {
         guard isEnabled else { return }
+        reminderRequestRevision &+= 1
+        let revision = reminderRequestRevision
         authorizationStatus = await center.notificationSettings().authorizationStatus
+        guard revision == reminderRequestRevision, isEnabled else { return }
         guard canSchedule else {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
+            await enqueueReminderOperation {
+                guard revision == self.reminderRequestRevision else { return }
+                await self.removeNotifications(withPrefix: "timeline.reminder.")
+            }
             return
         }
-        await enqueueReminderOperation { await self.performReminderSchedule(reminders) }
+        await enqueueReminderOperation {
+            guard revision == self.reminderRequestRevision, self.isEnabled else { return }
+            await self.performReminderSchedule(reminders)
+        }
     }
 
     func refreshScheduledEvents(_ events: [AgendaItem]) async {
         guard eventNotificationsEnabled else { return }
+        eventRequestRevision &+= 1
+        let revision = eventRequestRevision
         authorizationStatus = await center.notificationSettings().authorizationStatus
+        guard revision == eventRequestRevision, eventNotificationsEnabled else { return }
         guard canSchedule else {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
+            await enqueueEventOperation {
+                guard revision == self.eventRequestRevision else { return }
+                await self.removeNotifications(withPrefix: "timeline.event.")
+            }
             return
         }
-        await enqueueEventOperation { await self.performEventSchedule(events) }
+        await enqueueEventOperation {
+            guard revision == self.eventRequestRevision, self.eventNotificationsEnabled else { return }
+            await self.performEventSchedule(events)
+        }
     }
 
     private func enqueueReminderOperation(_ operation: @escaping @MainActor () async -> Void) async {
