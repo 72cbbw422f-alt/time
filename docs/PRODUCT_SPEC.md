@@ -278,6 +278,8 @@ Do not duplicate all EventKit data into SwiftData as a second writable source of
 - Read events and render agenda.
 - Calendar visibility and colors.
 - Create/edit/delete events.
+- Create daily, weekly, monthly and yearly recurring events through EventKit; newly created series remain open-ended.
+- Editing or deleting a recurring event applies to the selected occurrence only (`.thisEvent`); series-wide editing/deletion is not exposed until a deliberate series-choice flow is implemented.
 - External change refresh and regression tests.
 
 ### Phase 3 – Calendar views
