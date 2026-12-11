@@ -89,8 +89,8 @@ final class TimelineAppState {
     }
 
     @discardableResult
-    func deleteCalendarEvent(id: String) -> Bool {
-        guard calendarAccess.deleteEvent(withIdentifier: id) else { return false }
+    func deleteCalendarEvent(_ item: AgendaItem) -> Bool {
+        guard calendarAccess.deleteEvent(item) else { return false }
         refreshCalendarEvents()
         return true
     }
