@@ -88,6 +88,16 @@ final class LocalNotificationService {
         if eventNotificationsEnabled { await refreshScheduledEvents(events) }
     }
 
+    func cancelScheduledReminders() async {
+        await removeNotifications(withPrefix: "timeline.reminder.")
+        refreshStatus()
+    }
+
+    func cancelScheduledEvents() async {
+        await removeNotifications(withPrefix: "timeline.event.")
+        refreshStatus()
+    }
+
     func refreshScheduledReminders(_ reminders: [ReminderItem]) async {
         guard isEnabled else { return }
         authorizationStatus = await center.notificationSettings().authorizationStatus
