@@ -22,6 +22,8 @@ final class TimelineAppState {
     var selectedTab: TimelineTab = .today
     var selectedDate: Date = .now
     var hiddenCalendarIdentifiers: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "timeline.hiddenCalendarIdentifiers") ?? [])
+    var defaultCalendarIdentifier: String? = UserDefaults.standard.string(forKey: "timeline.defaultCalendarIdentifier")
+    var defaultReminderListIdentifier: String? = UserDefaults.standard.string(forKey: "timeline.defaultReminderListIdentifier")
 
     var visibleCalendarIdentifiers: Set<String>? {
         let all = Set(calendarAccess.availableCalendars().map(\.calendarIdentifier))
@@ -73,6 +75,18 @@ final class TimelineAppState {
         guard calendarAccess.deleteEvent(withIdentifier: id) else { return false }
         refreshCalendarEvents()
         return true
+    }
+
+    func setDefaultCalendar(_ identifier: String?) {
+        defaultCalendarIdentifier = identifier
+        if let identifier { UserDefaults.standard.set(identifier, forKey: "timeline.defaultCalendarIdentifier") }
+        else { UserDefaults.standard.removeObject(forKey: "timeline.defaultCalendarIdentifier") }
+    }
+
+    func setDefaultReminderList(_ identifier: String?) {
+        defaultReminderListIdentifier = identifier
+        if let identifier { UserDefaults.standard.set(identifier, forKey: "timeline.defaultReminderListIdentifier") }
+        else { UserDefaults.standard.removeObject(forKey: "timeline.defaultReminderListIdentifier") }
     }
 
     func setAppearance(_ value: TimelineAppearance) {
