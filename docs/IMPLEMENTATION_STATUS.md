@@ -37,24 +37,28 @@ Last updated: 2026-12-11
 - [x] Add a year-at-a-glance grid with compact month calendars and ISO week numbers.
 - [ ] Validate calendar layouts, event range boundaries and responsiveness on iPhone and iPad.
 
-## Phase 2 – Apple Reminders (read-only)
+## Phase 2 – Apple Reminders
 
 - [x] Add a reminder domain model with title, notes, due date, list and priority.
 - [x] Request full Apple Reminders access explicitly from the Reminders tab.
 - [x] Read incomplete reminders across the user's reminder lists.
 - [x] Sort reminders by due date, with undated reminders after dated ones.
 - [x] Complete a reminder in Apple Reminders with an explicit row action and EventKit save.
+- [x] Create reminders in the default Apple Reminders list.
+- [x] Edit reminder title, notes, due date and priority in place.
+- [x] Delete reminders through a destructive confirmation flow.
+- [x] Keep the editor open when an EventKit save fails.
 - [x] Remove completed reminders from the active list after a successful save.
 - [x] Show list name, due date, notes and high-priority indication.
 - [x] Refresh reminders on pull-to-refresh, manual refresh and EventKit store changes.
 - [ ] Verify authorization and reminder fetching on physical iPhone and iPad.
-- [ ] Implement reminder creation and editing; validate completion against real accounts and restricted lists.
+- [ ] Verify create, edit, complete and delete with real iCloud, Google/Exchange and restricted reminder lists.
 
 ## Known limitations
 
 The agenda reads Apple Calendar with full access and supports creating, editing and deleting events. Creation and editing validate the time range; deletion requires explicit confirmation. Save, update and delete failures are surfaced in the UI. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
 
-Apple Reminders currently lists incomplete reminders and supports marking them complete. Creation, editing and deletion are not implemented yet. Search, notification destinations, and the Tasks and More tabs are not implemented yet. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
+Apple Reminders currently lists incomplete reminders and supports create, edit, complete and delete through EventKit. New reminders use the system default reminder list; edits preserve the existing list. These flows still require physical-device and account-provider validation. Search, notification destinations, and the Tasks and More tabs are not implemented yet. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
 ## Build locally
 
