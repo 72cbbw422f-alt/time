@@ -86,18 +86,20 @@ struct RemindersView: View {
             ReminderEditorSheet { title, notes, dueDate, priority in
                 guard service.createReminder(title: title, notes: notes, dueDate: dueDate, priority: priority) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte skapas."
-                    return
+                    return false
                 }
                 Task { await refresh() }
+                return true
             }
         }
         .sheet(item: $editingReminder) { item in
             ReminderEditorSheet(reminder: item) { title, notes, dueDate, priority in
                 guard service.updateReminder(item, title: title, notes: notes, dueDate: dueDate, priority: priority) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte uppdateras."
-                    return
+                    return false
                 }
                 Task { await refresh() }
+                return true
             }
         }
         .confirmationDialog(
@@ -225,7 +227,7 @@ struct RemindersView: View {
 private struct ReminderEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     let reminder: ReminderItem?
-    let onSave: (String, String?, Date?, Int) -> Void
+    let onSave: (String, String?, Date?, Int) -> Bool
 
     @State private var title: String
     @State private var notes: String
@@ -233,7 +235,7 @@ private struct ReminderEditorSheet: View {
     @State private var dueDate: Date
     @State private var priority: Int
 
-    init(reminder: ReminderItem? = nil, onSave: @escaping (String, String?, Date?, Int) -> Void) {
+    init(reminder: ReminderItem? = nil, onSave: @escaping (String, String?, Date?, Int) -> Bool) {
         self.reminder = reminder
         self.onSave = onSave
         _title = State(initialValue: reminder?.title ?? "")
@@ -284,12 +286,12 @@ private struct ReminderEditorSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Spara") {
                         let cleanNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-                        onSave(
+                        guard onSave(
                             title.trimmingCharacters(in: .whitespacesAndNewlines),
                             cleanNotes.isEmpty ? nil : cleanNotes,
                             hasDueDate ? dueDate : nil,
                             priority
-                        )
+                        ) else { return }
                         dismiss()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
