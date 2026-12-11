@@ -32,11 +32,22 @@ Last updated: 2026-12-11
 - [x] Refresh the visible agenda when Apple Calendar reports external store changes.
 - [ ] Replace preview data entirely once connection and empty/error states are validated.
 
+## Phase 2 – Apple Reminders (read-only)
+
+- [x] Add a reminder domain model with title, notes, due date, list and priority.
+- [x] Request full Apple Reminders access explicitly from the Reminders tab.
+- [x] Read incomplete reminders across the user's reminder lists.
+- [x] Sort reminders by due date, with undated reminders after dated ones.
+- [x] Show list name, due date, notes and high-priority indication.
+- [x] Refresh reminders on pull-to-refresh, manual refresh and EventKit store changes.
+- [ ] Verify authorization and reminder fetching on physical iPhone and iPad.
+- [ ] Implement completion and editing only after the read flow is validated.
+
 ## Known limitations
 
 The agenda reads Apple Calendar with full access and supports creating, editing and deleting events. Creation and editing validate the time range; deletion requires explicit confirmation. Save, update and delete failures are surfaced in the UI. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
 
-Search, notification destinations, the other main tabs, Apple Reminders integration, and the final day/week/month/year calendar views are not implemented yet. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
+Apple Reminders currently has read-only integration: TIMELINE lists incomplete reminders but does not yet complete, create, edit or delete them. Search, notification destinations, the Tasks and More tabs, and the final day/week/month/year calendar views are not implemented yet. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
 ## Build locally
 
