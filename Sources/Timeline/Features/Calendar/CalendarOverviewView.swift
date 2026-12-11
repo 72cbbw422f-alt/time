@@ -174,7 +174,9 @@ struct CalendarOverviewView: View {
                         ForEach(week, id: \.self) { date in
                             let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
                             let selected = calendar.isDate(date, inSameDayAs: selectedDate)
-                            let hasEvents = !eventsFor(date).isEmpty
+                            let dayEvents = eventsFor(date)
+                            let eventColor = dayEvents.first.map { TimelineColor.event($0) } ?? TimelineColor.accent
+                            let hasEvents = !dayEvents.isEmpty
                             Button {
                                 selectedDate = date
                                 mode = .day
@@ -183,7 +185,7 @@ struct CalendarOverviewView: View {
                                     Text(date.formatted(.dateTime.day()))
                                         .font(.system(size: 14, weight: selected ? .bold : .regular))
                                     Circle()
-                                        .fill(hasEvents ? TimelineColor.accent : .clear)
+                                        .fill(hasEvents ? eventColor : .clear)
                                         .frame(width: 4, height: 4)
                                 }
                                 .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
