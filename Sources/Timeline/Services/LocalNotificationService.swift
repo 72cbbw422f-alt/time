@@ -36,7 +36,8 @@ final class LocalNotificationService {
         if enabled {
             do {
                 let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-                refreshStatus()
+                let settings = await center.notificationSettings()
+                authorizationStatus = settings.authorizationStatus
                 guard granted else {
                     isEnabled = false
                     UserDefaults.standard.set(false, forKey: "timeline.reminderNotificationsEnabled")
@@ -62,7 +63,8 @@ final class LocalNotificationService {
 
     func refreshScheduledReminders(_ reminders: [ReminderItem]) async {
         guard isEnabled else { return }
-        refreshStatus()
+        let settings = await center.notificationSettings()
+        authorizationStatus = settings.authorizationStatus
         guard canSchedule else {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
             return
