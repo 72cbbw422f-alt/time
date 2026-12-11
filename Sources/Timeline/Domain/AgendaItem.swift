@@ -22,6 +22,9 @@ struct AgendaItem: Identifiable, Hashable {
     let calendarIdentifier: String?
     let recurrenceFrequency: String?
     let recurrenceInterval: Int
+    let eventIdentifier: String?
+    let occurrenceDate: Date?
+    let isDetachedOccurrence: Bool
 
     init(
         id: String = UUID().uuidString,
@@ -34,7 +37,10 @@ struct AgendaItem: Identifiable, Hashable {
         calendarColorHex: String? = nil,
         calendarIdentifier: String? = nil,
         recurrenceFrequency: String? = nil,
-        recurrenceInterval: Int = 1
+        recurrenceInterval: Int = 1,
+        eventIdentifier: String? = nil,
+        occurrenceDate: Date? = nil,
+        isDetachedOccurrence: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -47,6 +53,9 @@ struct AgendaItem: Identifiable, Hashable {
         self.calendarIdentifier = calendarIdentifier
         self.recurrenceFrequency = recurrenceFrequency
         self.recurrenceInterval = max(1, recurrenceInterval)
+        self.eventIdentifier = eventIdentifier
+        self.occurrenceDate = occurrenceDate
+        self.isDetachedOccurrence = isDetachedOccurrence
     }
 }
 
