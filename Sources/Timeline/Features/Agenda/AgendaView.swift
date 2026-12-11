@@ -7,6 +7,10 @@ struct AgendaView: View {
 
     private var calendar: Calendar { Calendar.current }
 
+    private var displayedItems: [AgendaItem] {
+        appState.isCalendarConnected ? appState.calendarItems : items
+    }
+
     private var visibleDates: [Date] {
         (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: appState.selectedDate)) }
     }
@@ -18,6 +22,12 @@ struct AgendaView: View {
             } else {
                 iPhoneAgenda
             }
+        }
+        .task {
+            appState.refreshCalendarEvents()
+        }
+        .onChange(of: appState.selectedDate) { _, _ in
+            appState.refreshCalendarEvents()
         }
         .sheet(isPresented: $showingNewEvent) {
             NewAgendaItemSheet(initialDate: appState.selectedDate) { newItem in
@@ -39,6 +49,7 @@ struct AgendaView: View {
                                 proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
                             }
                         }
+                        calendarConnectionBanner
                         VStack(alignment: .leading, spacing: 22) {
                             ForEach(visibleDates, id: \.self) { date in
                                 AgendaDaySection(
@@ -175,6 +186,7 @@ struct AgendaView: View {
                 }
 
                 dateStrip { appState.selectedDate = $0 }
+                calendarConnectionBanner
 
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(visibleDates.prefix(5), id: \.self) { date in
@@ -206,6 +218,66 @@ struct AgendaView: View {
         .tint(TimelineColor.accent)
     }
 
+    @ViewBuilder
+    private var calendarConnectionBanner: some View {
+        if !appState.isCalendarConnected {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "calendar.badge.exclamationmark")
+                    .font(.title3)
+                    .foregroundStyle(TimelineColor.accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Apple Kalender är inte ansluten")
+                        .font(.subheadline.weight(.semibold))
+                    Text(calendarAccessMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                if appState.calendarAccess.accessState == .notDetermined {
+                    Button {
+                        Task { await appState.connectCalendar() }
+                    } label: {
+                        if appState.isLoadingCalendar {
+                            ProgressView()
+                        } else {
+                            Text("Anslut")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                    .disabled(appState.isLoadingCalendar)
+                }
+            }
+            .padding(13)
+            .background(TimelineColor.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, TimelineMetrics.pageHorizontal)
+        } else if appState.isLoadingCalendar {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Hämtar kalenderhändelser…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, TimelineMetrics.pageHorizontal)
+        }
+    }
+
+    private var calendarAccessMessage: String {
+        switch appState.calendarAccess.accessState {
+        case .notDetermined:
+            "Anslut för att visa dina riktiga kalenderhändelser här."
+        case .writeOnly:
+            "Åtkomst är begränsad till skrivning. Läsbehörighet krävs för att visa händelser."
+        case .denied:
+            "Åtkomst nekad. Ändra kalenderbehörigheten i iOS-inställningarna."
+        case .restricted:
+            "Kalenderåtkomst begränsas av enheten eller dess inställningar."
+        case .unknown:
+            "Kalenderbehörigheten kunde inte fastställas."
+        case .fullAccess:
+            ""
+        }
+    }
+
     private var addButton: some View {
         Button {
             showingNewEvent = true
@@ -221,8 +293,13 @@ struct AgendaView: View {
     }
 
     private func itemsFor(_ date: Date) -> [AgendaItem] {
-        items
-            .filter { calendar.isDate($0.start, inSameDayAs: date) }
+        let dayStart = calendar.startOfDay(for: date)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        return displayedItems
+            .filter { item in
+                let itemEnd = item.end ?? item.start
+                return item.start < dayEnd && itemEnd >= dayStart
+            }
             .sorted { $0.start < $1.start }
     }
 }
@@ -272,7 +349,7 @@ private struct AgendaEventCard: View {
                 .padding(.vertical, 7)
 
             HStack(alignment: .center, spacing: 12) {
-                Text(item.start.formatted(date: .omitted, time: .shortened))
+                Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: compact ? 11 : 13, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(.primary.opacity(0.85))
