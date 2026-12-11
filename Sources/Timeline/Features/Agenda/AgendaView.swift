@@ -51,10 +51,12 @@ struct AgendaView: View {
                 if appState.isCalendarConnected {
                     if !appState.saveCalendarEvent(newItem) {
                         saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte sparas."
+                        return false
                     }
                 } else {
                     items.append(newItem)
                 }
+                return true
             }
         }
         .sheet(item: $editingItem) { item in
@@ -62,10 +64,12 @@ struct AgendaView: View {
                 if appState.isCalendarConnected {
                     if !appState.updateCalendarEvent(updatedItem, originalItem: item) {
                         saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte uppdateras."
+                        return false
                     }
                 } else if let index = items.firstIndex(where: { $0.id == item.id }) {
                     items[index] = updatedItem
                 }
+                return true
             }
         }
         .confirmationDialog(
@@ -577,7 +581,7 @@ private struct NewAgendaItemSheet: View {
     @Environment(\.dismiss) private var dismiss
     let initialDate: Date
     let existingItem: AgendaItem?
-    let onSave: (AgendaItem) -> Void
+    let onSave: (AgendaItem) -> Bool
 
     @State private var title = ""
     @State private var detail = ""
@@ -627,7 +631,7 @@ private struct NewAgendaItemSheet: View {
                         let endParts = calendar.dateComponents([.hour, .minute], from: endTime)
                         let start = calendar.date(byAdding: startParts, to: day) ?? day
                         let end = calendar.date(byAdding: endParts, to: day) ?? start
-                        onSave(AgendaItem(
+                        let saved = onSave(AgendaItem(
                             id: existingItem?.id ?? UUID().uuidString,
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             start: start,
@@ -638,7 +642,7 @@ private struct NewAgendaItemSheet: View {
                             calendarColorHex: existingItem?.calendarColorHex,
                             calendarIdentifier: existingItem?.calendarIdentifier
                         ))
-                        dismiss()
+                        if saved { dismiss() }
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || endTime <= startTime)
                 }
