@@ -61,7 +61,7 @@ final class ReminderAccessService {
     }
 
     @discardableResult
-    func createReminder(title: String, notes: String?, dueDate: Date?, priority: Int) -> Bool {
+    func createReminder(title: String, notes: String?, dueDate: Date?, priority: Int, preferredListIdentifier: String? = nil) -> Bool {
         guard accessState.canReadReminders else {
             lastError = "Full åtkomst till Påminnelser krävs för att skapa påminnelser."
             return false
@@ -70,7 +70,10 @@ final class ReminderAccessService {
             lastError = "Ange en titel för påminnelsen."
             return false
         }
-        guard let targetList = eventStore.defaultCalendarForNewReminders else {
+        let targetList = preferredListIdentifier.flatMap { identifier in
+            eventStore.calendars(for: .reminder).first { $0.calendarIdentifier == identifier }
+        } ?? eventStore.defaultCalendarForNewReminders
+        guard let targetList else {
             lastError = "Det finns ingen standardlista för nya påminnelser."
             return false
         }
