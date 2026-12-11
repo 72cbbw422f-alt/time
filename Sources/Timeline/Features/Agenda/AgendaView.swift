@@ -1,0 +1,365 @@
+import SwiftUI
+
+struct AgendaView: View {
+    @Environment(TimelineAppState.self) private var appState
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var items = AgendaPreviewData.items()
+    @State private var showingNewEvent = false
+
+    private var calendar: Calendar { Calendar.current }
+
+    private var visibleDates: [Date] {
+        (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: appState.selectedDate)) }
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            if geometry.size.width >= 700 {
+                iPadAgenda
+            } else {
+                iPhoneAgenda
+            }
+        }
+        .sheet(isPresented: $showingNewEvent) {
+            NewAgendaItemSheet(initialDate: appState.selectedDate) { newItem in
+                items.append(newItem)
+            }
+        }
+    }
+
+    private var iPhoneAgenda: some View {
+        ZStack(alignment: .bottomTrailing) {
+            TimelineColor.surfaceLight.ignoresSafeArea()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        header
+                        dateStrip { date in
+                            withAnimation(.snappy(duration: 0.25)) {
+                                appState.selectedDate = date
+                                proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 22) {
+                            ForEach(visibleDates, id: \.self) { date in
+                                AgendaDaySection(
+                                    date: date,
+                                    items: itemsFor(date),
+                                    isToday: calendar.isDateInToday(date)
+                                )
+                                .id(calendar.startOfDay(for: date))
+                            }
+                        }
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                        .padding(.bottom, 100)
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+
+            addButton
+                .padding(.trailing, 22)
+                .padding(.bottom, 20)
+        }
+        .preferredColorScheme(nil)
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "calendar")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(TimelineColor.accent)
+                .frame(width: 38, height: 38)
+                .background(TimelineColor.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+
+            Text("TIMELINE")
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .tracking(3.2)
+                .foregroundStyle(.primary)
+
+            Spacer()
+
+            Button {} label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Sök")
+
+            Button {} label: {
+                Image(systemName: "bell")
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Notiser")
+        }
+        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+        .padding(.top, 8)
+    }
+
+    private func dateStrip(onSelect: @escaping (Date) -> Void) -> some View {
+        HStack(spacing: 7) {
+            ForEach(visibleDates, id: \.self) { date in
+                let selected = calendar.isDate(date, inSameDayAs: appState.selectedDate)
+                Button {
+                    onSelect(date)
+                } label: {
+                    VStack(spacing: 5) {
+                        Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Text(date.formatted(.dateTime.day().locale(Locale(identifier: "sv_SE"))))
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
+                        Text(ISOWeek.label(for: date))
+                            .font(.system(size: 9, weight: .medium))
+                            .opacity(selected ? 0.9 : 0.65)
+                    }
+                    .foregroundStyle(selected ? Color.white : Color.primary)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 76)
+                    .background {
+                        RoundedRectangle(cornerRadius: TimelineMetrics.dateTileRadius)
+                            .fill(selected ? TimelineColor.accent : Color.primary.opacity(0.045))
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date))")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+    }
+
+    private var iPadAgenda: some View {
+        NavigationSplitView {
+            List {
+                ForEach(TimelineTab.allCases) { tab in
+                    Label(tab.rawValue, systemImage: tab.symbol)
+                        .foregroundStyle(tab == .today ? TimelineColor.accent : .primary)
+                }
+                Section("Kalendrar") {
+                    Label("Privat", systemImage: "square.fill")
+                        .foregroundStyle(.blue)
+                    Label("Familj", systemImage: "square.fill")
+                        .foregroundStyle(.pink)
+                    Label("Arbete", systemImage: "square.fill")
+                        .foregroundStyle(.purple)
+                }
+            }
+            .navigationTitle("TIMELINE")
+            .listStyle(.sidebar)
+        } detail: {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Idag och framåt")
+                            .font(.largeTitle.bold())
+                        Text("\(Date.now.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: .now))")
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        appState.selectedDate = .now
+                    } label: {
+                        Text("Idag")
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        showingNewEvent = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+
+                dateStrip { appState.selectedDate = $0 }
+
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(visibleDates.prefix(5), id: \.self) { date in
+                        VStack(alignment: .leading, spacing: 12) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                    .font(.headline)
+                                Text("\(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) · \(ISOWeek.label(for: date))")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+
+                            ForEach(itemsFor(date)) { item in
+                                AgendaEventCard(item: item, compact: true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    }
+                }
+                Spacer()
+            }
+            .padding(24)
+            .background(TimelineColor.surfaceLight.ignoresSafeArea())
+        }
+        .tint(TimelineColor.accent)
+    }
+
+    private var addButton: some View {
+        Button {
+            showingNewEvent = true
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 58, height: 58)
+                .background(TimelineColor.accent, in: Circle())
+                .shadow(color: TimelineColor.accent.opacity(0.28), radius: 12, y: 5)
+        }
+        .accessibilityLabel("Lägg till händelse")
+    }
+
+    private func itemsFor(_ date: Date) -> [AgendaItem] {
+        items
+            .filter { calendar.isDate($0.start, inSameDayAs: date) }
+            .sorted { $0.start < $1.start }
+    }
+}
+
+private struct AgendaDaySection: View {
+    let date: Date
+    let items: [AgendaItem]
+    let isToday: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(isToday ? "Idag" : date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
+                    .font(.system(size: 19, weight: .bold))
+                Text("· \(date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(ISOWeek.label(for: date))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(TimelineColor.accent)
+            }
+
+            if items.isEmpty {
+                Text("Inga händelser")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 12)
+            } else {
+                ForEach(items) { item in
+                    AgendaEventCard(item: item)
+                }
+            }
+        }
+    }
+}
+
+private struct AgendaEventCard: View {
+    let item: AgendaItem
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            RoundedRectangle(cornerRadius: 3)
+                .fill(TimelineColor.event(item.category))
+                .frame(width: 5)
+                .padding(.vertical, 7)
+
+            HStack(alignment: .center, spacing: 12) {
+                Text(item.start.formatted(date: .omitted, time: .shortened))
+                    .font(.system(size: compact ? 11 : 13, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(.primary.opacity(0.85))
+                    .frame(minWidth: compact ? 42 : 48, alignment: .leading)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.title)
+                        .font(.system(size: compact ? 13 : 15, weight: .semibold))
+                        .lineLimit(2)
+                    if let detail = item.detail {
+                        Text(detail)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    } else if let end = item.end {
+                        Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, compact ? 9 : 12)
+        }
+        .background(TimelineColor.event(item.category).opacity(0.13), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct NewAgendaItemSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let initialDate: Date
+    let onSave: (AgendaItem) -> Void
+
+    @State private var title = ""
+    @State private var date: Date
+    @State private var startTime: Date
+    @State private var endTime: Date
+
+    init(initialDate: Date, onSave: @escaping (AgendaItem) -> Void) {
+        self.initialDate = initialDate
+        self.onSave = onSave
+        _date = State(initialValue: initialDate)
+        _startTime = State(initialValue: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
+        _endTime = State(initialValue: Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Händelse") {
+                    TextField("Titel", text: $title)
+                    DatePicker("Datum", selection: $date, displayedComponents: .date)
+                    HStack {
+                        Text("Vecka")
+                        Spacer()
+                        Text(ISOWeek.label(for: date))
+                            .foregroundStyle(.secondary)
+                    }
+                    DatePicker("Börjar", selection: $startTime, displayedComponents: .hourAndMinute)
+                    DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
+                }
+            }
+            .navigationTitle("Ny händelse")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Avbryt") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Lägg till") {
+                        let calendar = Calendar.current
+                        let day = calendar.startOfDay(for: date)
+                        let startParts = calendar.dateComponents([.hour, .minute], from: startTime)
+                        let endParts = calendar.dateComponents([.hour, .minute], from: endTime)
+                        let start = calendar.date(byAdding: startParts, to: day) ?? day
+                        let end = calendar.date(byAdding: endParts, to: day) ?? start
+                        onSave(AgendaItem(title: title.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end, category: .work))
+                        dismiss()
+                    }
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
