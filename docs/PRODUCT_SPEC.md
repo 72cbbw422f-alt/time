@@ -150,6 +150,9 @@ Use EventKit as the source of truth for Apple calendar events and reminders. Do 
 - Do not claim instant cloud propagation: EventKit reflects the local system store; the account provider controls remote sync timing.
 - Avoid writing back changes that originated from an external refresh.
 - Use explicit save/delete flows and surface errors.
+- Identify recurring occurrences by both EventKit event identifier and original occurrence date; never assume `eventIdentifier` alone identifies the displayed occurrence.
+- Apply edits/deletions to the selected occurrence only unless the user explicitly chooses a broader series scope.
+- Re-fetch the exact occurrence from a bounded EventKit query before writing; include detached-occurrence state in conflict checks.
 
 ### Conflict and deletion handling
 - Never silently overwrite external changes.
