@@ -183,8 +183,19 @@ final class CalendarAccessService {
         guard let identifier = item.eventIdentifier else { return nil }
         let searchStart = item.start.addingTimeInterval(-86_400)
         let searchEnd = item.start.addingTimeInterval(86_400)
-        let selectedCalendar = item.calendarIdentifier.flatMap { calendarIdentifier in
-            eventStore.calendars(for: .event).first { $0.calendarIdentifier == calendarIdentifier }
+        let selectedCalendar: EKCalendar?
+        if let calendarIdentifier = item.calendarIdentifier {
+            guard let calendar = eventStore.calendars(for: .event).first(where: {
+                $0.calendarIdentifier == calendarIdentifier
+            }) else {
+                // The original calendar is no longer available. Never broaden
+                // the lookup to every calendar and risk matching another event.
+                return nil
+            }
+            selectedCalendar = calendar
+        } else {
+            // Older/local preview items may not carry a calendar identifier.
+            selectedCalendar = nil
         }
         let predicate = eventStore.predicateForEvents(
             withStart: searchStart,
