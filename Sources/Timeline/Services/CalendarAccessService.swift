@@ -1,6 +1,7 @@
 import EventKit
 import Foundation
 import Observation
+import UIKit
 
 enum CalendarAccessState: Equatable {
     case notDetermined
@@ -150,6 +151,16 @@ final class CalendarAccessService {
         }
     }
 
+    private static func hexString(from cgColor: CGColor) -> String? {
+        let color = UIColor(cgColor: cgColor)
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard color.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }
+        return String(format: "%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
+    }
+
     func fetchEvents(from startDate: Date, to endDate: Date, calendarIdentifiers: Set<String>? = nil) -> [AgendaItem] {
         guard accessState.canReadEvents else { return [] }
         let selectedCalendars: [EKCalendar]?
@@ -176,7 +187,8 @@ final class CalendarAccessService {
                     end: event.endDate,
                     detail: event.location,
                     category: .work,
-                    isAllDay: event.isAllDay
+                    isAllDay: event.isAllDay,
+                    calendarColorHex: Self.hexString(from: event.calendar.cgColor)
                 )
             }
     }
