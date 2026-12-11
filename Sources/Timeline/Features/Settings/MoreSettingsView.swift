@@ -129,7 +129,13 @@ struct MoreSettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .disabled(isUpdatingNotifications)
+                    .disabled(isUpdatingNotifications || !appState.reminderAccess.accessState.canReadReminders)
+
+                    if !appState.reminderAccess.accessState.canReadReminders {
+                        Text("Anslut Apple Påminnelser ovan för att kunna schemalägga notiser.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
 
                     if isUpdatingNotifications {
                         HStack(spacing: 8) {
