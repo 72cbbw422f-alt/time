@@ -166,13 +166,13 @@ struct AgendaView: View {
             }
             .accessibilityLabel("Sök")
 
-            Button {} label: {
+            Button { appState.selectedTab = .more } label: {
                 Image(systemName: "bell")
                     .font(.system(size: 18, weight: .medium))
                     .frame(width: 40, height: 40)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("Notiser")
+            .accessibilityLabel("Notisinställningar")
         }
         .padding(.horizontal, TimelineMetrics.pageHorizontal)
         .padding(.top, 8)
