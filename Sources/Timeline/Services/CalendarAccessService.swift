@@ -94,6 +94,57 @@ final class CalendarAccessService {
         }
     }
 
+    @discardableResult
+    func updateEvent(_ item: AgendaItem) -> Bool {
+        guard accessState.canReadEvents else {
+            lastError = "Full kalenderåtkomst krävs för att ändra händelser."
+            return false
+        }
+        if let end = item.end, end <= item.start {
+            lastError = "Sluttiden måste vara senare än starttiden."
+            return false
+        }
+        guard let event = eventStore.event(withIdentifier: item.id) else {
+            lastError = "Händelsen kunde inte hittas i Apple Kalender. Uppdatera agendan och försök igen."
+            return false
+        }
+
+        event.title = item.title
+        event.startDate = item.start
+        event.endDate = item.end ?? item.start.addingTimeInterval(3600)
+        event.isAllDay = item.isAllDay
+
+        do {
+            try eventStore.save(event, span: .thisEvent)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
+    func deleteEvent(withIdentifier identifier: String) -> Bool {
+        guard accessState.canReadEvents else {
+            lastError = "Full kalenderåtkomst krävs för att ta bort händelser."
+            return false
+        }
+        guard let event = eventStore.event(withIdentifier: identifier) else {
+            lastError = "Händelsen kunde inte hittas i Apple Kalender. Uppdatera agendan och försök igen."
+            return false
+        }
+
+        do {
+            try eventStore.remove(event, span: .thisEvent)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
     func fetchEvents(from startDate: Date, to endDate: Date) -> [AgendaItem] {
         guard accessState.canReadEvents else { return [] }
 
