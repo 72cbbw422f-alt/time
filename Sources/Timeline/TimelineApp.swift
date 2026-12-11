@@ -14,11 +14,43 @@ struct TimelineApp: App {
     }
 }
 
+@MainActor
 @Observable
 final class TimelineAppState {
     var appearance: TimelineAppearance = .system
     var selectedTab: TimelineTab = .today
     var selectedDate: Date = .now
+    let calendarAccess = CalendarAccessService()
+    private(set) var calendarItems: [AgendaItem] = []
+    private(set) var isLoadingCalendar = false
+
+    var isCalendarConnected: Bool {
+        calendarAccess.accessState.canReadEvents
+    }
+
+    func refreshCalendarEvents() {
+        calendarAccess.refreshAuthorizationStatus()
+        guard isCalendarConnected else {
+            calendarItems = []
+            return
+        }
+
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: selectedDate)
+        let end = calendar.date(byAdding: .day, value: 15, to: start) ?? start
+        isLoadingCalendar = true
+        calendarItems = calendarAccess.fetchEvents(from: start, to: end)
+        isLoadingCalendar = false
+    }
+
+    func connectCalendar() async {
+        isLoadingCalendar = true
+        let granted = await calendarAccess.requestFullAccess()
+        if granted {
+            refreshCalendarEvents()
+        }
+        isLoadingCalendar = false
+    }
 }
 
 enum TimelineAppearance: String, CaseIterable, Identifiable {
