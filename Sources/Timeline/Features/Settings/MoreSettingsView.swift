@@ -226,14 +226,6 @@ struct MoreSettingsView: View {
             await appState.refreshReminderNotifications()
             await appState.refreshEventNotifications()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
-            loadCalendars()
-            loadReminderLists()
-            Task {
-                await appState.refreshReminderNotifications()
-                await appState.refreshEventNotifications()
-            }
-        }
     }
 
     private func upcomingCalendarEvents() -> [AgendaItem] {
