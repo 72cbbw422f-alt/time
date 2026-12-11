@@ -35,6 +35,22 @@ final class TimelineAppState {
     let notificationService = LocalNotificationService()
     private(set) var calendarItems: [AgendaItem] = []
     private(set) var isLoadingCalendar = false
+    private var eventStoreObserver: NSObjectProtocol?
+
+    init() {
+        eventStoreObserver = NotificationCenter.default.addObserver(
+            forName: .EKEventStoreChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.refreshCalendarEvents()
+                await self.refreshReminderNotifications()
+                await self.refreshEventNotifications()
+            }
+        }
+    }
 
     var isCalendarConnected: Bool {
         calendarAccess.accessState.canReadEvents
@@ -170,6 +186,7 @@ enum TimelineTab: String, CaseIterable, Identifiable {
 
 struct TimelineRootView: View {
     @Environment(TimelineAppState.self) private var appState
+    @Environment(\\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: Binding(
@@ -197,6 +214,14 @@ struct TimelineRootView: View {
                 .tag(TimelineTab.more)
         }
         .tint(TimelineColor.accent)
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            appState.refreshCalendarEvents()
+            Task {
+                await appState.refreshReminderNotifications()
+                await appState.refreshEventNotifications()
+            }
+        }
     }
 }
 
