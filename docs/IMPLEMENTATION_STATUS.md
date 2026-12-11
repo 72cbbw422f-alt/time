@@ -81,6 +81,7 @@ Last updated: 2026-12-11
 - [x] Publish a lightweight EventKit change revision to visible views; the agenda refreshes its reminder rows without issuing a duplicate calendar fetch.
 - [x] Use the central EventKit change revision in Tasks and Reminders views as well, removing their independent EventKit observers while still refreshing visible reminder data.
 - [x] Publish a calendar-data revision from the central app-state refresh path; day/week/month/year views consume it instead of registering their own EventKit store observer, and calendar visibility changes flow through the same refresh.
+- [x] Debounce calendar-overview EventKit queries across rapid date/mode changes and cancel pending refresh work when the screen disappears, preventing redundant synchronous queries during quick navigation.
 - [x] Route calendar-notification refresh through the central calendar refresh path to avoid duplicate event queries and notification rescheduling on store changes, foreground entry and preference restore.
 - [x] Refresh calendar, reminder and event notification data when the app returns to the foreground.
 - [x] Cancel TIMELINE-owned pending notifications when the corresponding EventKit read access is no longer available.
