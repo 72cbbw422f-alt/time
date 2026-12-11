@@ -164,6 +164,53 @@ struct MoreSettingsView: View {
                     Text("TIMELINE schemalägger notiser för kommande daterade Apple-påminnelser. Datum utan angiven tid får en notis klockan 09.00. Högst 60 kommande notiser schemaläggs åt gången.")
                 }
 
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { appState.notificationService.eventNotificationsEnabled },
+                        set: { enabled in
+                            isUpdatingNotifications = true
+                            Task {
+                                let events = upcomingCalendarEvents()
+                                _ = await appState.notificationService.setEventNotificationsEnabled(enabled, events: events)
+                                isUpdatingNotifications = false
+                            }
+                        }
+                    )) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Kalendernotiser")
+                            Text("Få en notis före kommande händelser i de kalendrar som visas.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .disabled(isUpdatingNotifications || !appState.calendarAccess.accessState.canReadEvents)
+
+                    if appState.calendarAccess.accessState.canReadEvents {
+                        Picker("Påminn mig", selection: Binding(
+                            get: { appState.notificationService.eventLeadTimeMinutes },
+                            set: { minutes in
+                                Task {
+                                    await appState.notificationService.setEventLeadTime(minutes, events: upcomingCalendarEvents())
+                                }
+                            }
+                        )) {
+                            Text("5 minuter före").tag(5)
+                            Text("15 minuter före").tag(15)
+                            Text("30 minuter före").tag(30)
+                            Text("1 timme före").tag(60)
+                        }
+                        .disabled(isUpdatingNotifications || !appState.notificationService.eventNotificationsEnabled)
+                    } else {
+                        Text("Anslut Apple Kalender ovan för att kunna schemalägga kalendernotiser.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                } header: {
+                    Text("Kalendernotiser")
+                } footer: {
+                    Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 60 kommande händelser schemaläggs åt gången.")
+                }
+
                 Section("Om TIMELINE") {
                     LabeledContent("Version", value: "Förhandsversion")
                     LabeledContent("Kalenderdata", value: "Apple Kalender")
@@ -177,12 +224,26 @@ struct MoreSettingsView: View {
             loadReminderLists()
             appState.notificationService.refreshStatus()
             await appState.refreshReminderNotifications()
+            await appState.refreshEventNotifications()
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             loadCalendars()
             loadReminderLists()
-            Task { await appState.refreshReminderNotifications() }
+            Task {
+                await appState.refreshReminderNotifications()
+                await appState.refreshEventNotifications()
+            }
         }
+    }
+
+    private func upcomingCalendarEvents() -> [AgendaItem] {
+        let start = Date.now
+        let end = Calendar.current.date(byAdding: .day, value: 60, to: start) ?? start
+        return appState.calendarAccess.fetchEvents(
+            from: start,
+            to: end,
+            calendarIdentifiers: appState.visibleCalendarIdentifiers
+        )
     }
 
     private var reminderAccessMessage: String {
