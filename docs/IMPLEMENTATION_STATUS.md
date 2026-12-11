@@ -25,9 +25,9 @@ Last updated: 2026-12-11
 - [ ] Add functional search and notification destinations.
 - [ ] Replace preview-only event creation with EventKit.
 
-## Important implementation boundary
+- [x] Add an isolated EventKit authorization/read service (not yet connected to the UI).\n\n## Important implementation boundary
 
-The current agenda is a UI foundation using deterministic in-memory preview data. It does **not** yet read or write Apple Calendar or Apple Reminders. Quick-added preview items are not persisted and will disappear when the app restarts. No IPA or release build has been produced.
+The current agenda is a UI foundation using deterministic in-memory preview data. An EventKit calendar authorization/read service now exists, but it is **not yet connected to the agenda UI**. The app does not yet read or write Apple Calendar from the visible screens, and Apple Reminders integration is not implemented. Quick-added preview items are not persisted and will disappear when the app restarts. No IPA or release build has been produced.
 
 ## Build locally
 
