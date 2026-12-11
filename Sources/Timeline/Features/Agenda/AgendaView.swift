@@ -2,7 +2,6 @@ import SwiftUI
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var items = AgendaPreviewData.items()
     @State private var showingNewEvent = false
 
@@ -29,7 +28,7 @@ struct AgendaView: View {
 
     private var iPhoneAgenda: some View {
         ZStack(alignment: .bottomTrailing) {
-            TimelineColor.surfaceLight.ignoresSafeArea()
+            TimelineColor.canvas.ignoresSafeArea()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
