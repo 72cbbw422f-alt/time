@@ -588,6 +588,7 @@ private struct NewAgendaItemSheet: View {
     @State private var date: Date
     @State private var startTime: Date
     @State private var endTime: Date
+    @State private var recurrenceFrequency = "none"
 
     init(initialDate: Date, existingItem: AgendaItem? = nil, onSave: @escaping (AgendaItem) -> Void) {
         self.initialDate = initialDate
@@ -598,6 +599,7 @@ private struct NewAgendaItemSheet: View {
         _date = State(initialValue: existingItem?.start ?? initialDate)
         _startTime = State(initialValue: existingItem?.start ?? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
         _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
+        _recurrenceFrequency = State(initialValue: existingItem?.recurrenceFrequency ?? "none")
     }
 
     var body: some View {
@@ -615,6 +617,25 @@ private struct NewAgendaItemSheet: View {
                     }
                     DatePicker("Börjar", selection: $startTime, displayedComponents: .hourAndMinute)
                     DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
+                }
+                Section("Upprepning") {
+                    if existingItem?.recurrenceFrequency != nil {
+                        Label("Detta är ett återkommande tillfälle. Ändringar och radering gäller endast detta tillfälle.", systemImage: "repeat")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } else if existingItem == nil {
+                        Picker("Upprepa", selection: $recurrenceFrequency) {
+                            Text("Aldrig").tag("none")
+                            Text("Varje dag").tag("daily")
+                            Text("Varje vecka").tag("weekly")
+                            Text("Varje månad").tag("monthly")
+                            Text("Varje år").tag("yearly")
+                        }
+                    } else {
+                        Text("Händelsen ingår inte i en återkommande serie.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle(existingItem == nil ? "Ny händelse" : "Redigera händelse")
@@ -640,7 +661,9 @@ private struct NewAgendaItemSheet: View {
                             category: existingItem?.category ?? .work,
                             isAllDay: existingItem?.isAllDay ?? false,
                             calendarColorHex: existingItem?.calendarColorHex,
-                            calendarIdentifier: existingItem?.calendarIdentifier
+                            calendarIdentifier: existingItem?.calendarIdentifier,
+                            recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
+                            recurrenceInterval: 1
                         ))
                         if saved { dismiss() }
                     }
