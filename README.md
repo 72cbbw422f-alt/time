@@ -28,7 +28,7 @@ The approved user-provided reference image **“TIMELINE – Dagens agenda och f
 
 The repository now contains an XcodeGen project manifest and an initial SwiftUI app shell. The first agenda implementation includes a continuous seven-day flow, date selector, ISO week labels, an iPad sidebar/multi-day layout, adaptive Light/Dark surfaces and temporary preview events.
 
-**Important:** this is a UI foundation, not a finished calendar app. Preview events are in-memory only. EventKit and Apple Reminders integration are not implemented yet. No IPA has been built or tested.
+**Important:** this is a UI foundation, not a finished calendar app. Preview events are in-memory only. An isolated EventKit calendar authorization/read service has been added, but it is not connected to the visible agenda yet. Apple Reminders integration is not implemented. No IPA has been built or tested.
 
 ## Build locally
 
