@@ -54,6 +54,106 @@ final class ReminderAccessService {
         }
     }
 
+    func availableReminderLists() -> [EKCalendar] {
+        guard accessState.canReadReminders else { return [] }
+        return eventStore.calendars(for: .reminder)
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    @discardableResult
+    func createReminder(title: String, notes: String?, dueDate: Date?, priority: Int) -> Bool {
+        guard accessState.canReadReminders else {
+            lastError = "Full åtkomst till Påminnelser krävs för att skapa påminnelser."
+            return false
+        }
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            lastError = "Ange en titel för påminnelsen."
+            return false
+        }
+        guard let targetList = eventStore.defaultCalendarForNewReminders else {
+            lastError = "Det finns ingen standardlista för nya påminnelser."
+            return false
+        }
+
+        let reminder = EKReminder(eventStore: eventStore)
+        reminder.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        reminder.notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        reminder.calendar = targetList
+        reminder.priority = min(max(priority, 0), 9)
+        if let dueDate {
+            reminder.dueDateComponents = Calendar.current.dateComponents(
+                [.year, .month, .day, .hour, .minute],
+                from: dueDate
+            )
+        }
+
+        do {
+            try eventStore.save(reminder, commit: true)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
+    func updateReminder(_ item: ReminderItem, title: String, notes: String?, dueDate: Date?, priority: Int) -> Bool {
+        guard accessState.canReadReminders else {
+            lastError = "Full åtkomst till Påminnelser krävs för att ändra påminnelser."
+            return false
+        }
+        guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            lastError = "Ange en titel för påminnelsen."
+            return false
+        }
+        guard let reminder = eventStore.calendarItem(withIdentifier: item.id) as? EKReminder else {
+            lastError = "Påminnelsen kunde inte hittas. Uppdatera listan och försök igen."
+            return false
+        }
+
+        reminder.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        reminder.notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        reminder.priority = min(max(priority, 0), 9)
+        if let dueDate {
+            reminder.dueDateComponents = Calendar.current.dateComponents(
+                [.year, .month, .day, .hour, .minute],
+                from: dueDate
+            )
+        } else {
+            reminder.dueDateComponents = nil
+        }
+
+        do {
+            try eventStore.save(reminder, commit: true)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
+    func deleteReminder(withIdentifier identifier: String) -> Bool {
+        guard accessState.canReadReminders else {
+            lastError = "Full åtkomst till Påminnelser krävs för att ta bort påminnelser."
+            return false
+        }
+        guard let reminder = eventStore.calendarItem(withIdentifier: identifier) as? EKReminder else {
+            lastError = "Påminnelsen kunde inte hittas. Uppdatera listan och försök igen."
+            return false
+        }
+        do {
+            try eventStore.remove(reminder, commit: true)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
     @discardableResult
     func completeReminder(withIdentifier identifier: String) -> Bool {
         guard accessState.canReadReminders else {
@@ -99,6 +199,7 @@ final class ReminderAccessService {
                         notes: reminder.notes,
                         dueDate: dueDate,
                         listTitle: reminder.calendar.title,
+                        listIdentifier: reminder.calendar.calendarIdentifier,
                         priority: reminder.priority,
                         isCompleted: reminder.isCompleted
                     )
