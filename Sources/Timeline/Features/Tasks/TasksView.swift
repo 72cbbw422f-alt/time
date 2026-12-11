@@ -5,6 +5,7 @@ struct TasksView: View {
     @Environment(TimelineAppState.self) private var appState
     @State private var items: [ReminderItem] = []
     @State private var isLoading = false
+    @State private var refreshRevision = 0
     @State private var errorMessage: String?
 
     private var service: ReminderAccessService { appState.reminderAccess }
@@ -177,6 +178,8 @@ struct TasksView: View {
 
     @MainActor
     private func refresh() async {
+        refreshRevision &+= 1
+        let revision = refreshRevision
         service.refreshAuthorizationStatus()
         guard service.accessState.canReadReminders else {
             items = []
@@ -184,7 +187,9 @@ struct TasksView: View {
         }
         isLoading = true
         errorMessage = nil
-        items = await service.fetchIncompleteReminders()
+        let fetchedItems = await service.fetchIncompleteReminders()
+        guard revision == refreshRevision else { return }
+        items = fetchedItems
         errorMessage = service.lastError
         isLoading = false
     }
