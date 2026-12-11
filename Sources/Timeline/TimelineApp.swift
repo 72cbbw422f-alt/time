@@ -46,6 +46,7 @@ final class TimelineAppState {
     @discardableResult
     func saveCalendarEvent(_ item: AgendaItem) -> Bool {
         guard calendarAccess.createEvent(item) else { return false }
+        selectedDate = item.start
         refreshCalendarEvents()
         return true
     }
