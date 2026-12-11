@@ -219,7 +219,6 @@ struct RemindersView: View {
         isLoading = true
         loadError = nil
         items = await service.fetchIncompleteReminders()
-        await appState.notificationService.refreshScheduledReminders(items)
         loadError = service.lastError
         isLoading = false
     }
