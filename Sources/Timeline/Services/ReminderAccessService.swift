@@ -89,7 +89,7 @@ final class ReminderAccessService {
         return await withCheckedContinuation { continuation in
             eventStore.fetchReminders(matching: predicate) { reminders in
                 let items = (reminders ?? []).compactMap { reminder -> ReminderItem? in
-                    guard let identifier = reminder.calendarItemIdentifier else { return nil }
+                    let identifier = reminder.calendarItemIdentifier
                     let dueDate = reminder.dueDateComponents.flatMap { components in
                         Calendar.current.date(from: components)
                     }
