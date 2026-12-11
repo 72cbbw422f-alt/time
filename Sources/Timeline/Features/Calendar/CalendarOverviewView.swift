@@ -73,7 +73,10 @@ struct CalendarOverviewView: View {
         .task { refreshEvents() }
         .onChange(of: selectedDate) { _, _ in refreshEvents() }
         .onChange(of: mode) { _, _ in refreshEvents() }
-        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+        .onChange(of: appState.calendarDataRevision) { _, _ in
+            refreshEvents()
+        }
+        .onChange(of: appState.hiddenCalendarIdentifiers) { _, _ in
             refreshEvents()
         }
     }
