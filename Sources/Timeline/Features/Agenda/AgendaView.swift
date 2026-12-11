@@ -83,7 +83,7 @@ struct AgendaView: View {
             Button(pendingDelete?.recurrenceFrequency == nil ? "Ta bort" : "Ta bort detta tillfälle", role: .destructive) {
                 guard let item = pendingDelete else { return }
                 if appState.isCalendarConnected {
-                    if !appState.deleteCalendarEvent(id: item.id) {
+                    if !appState.deleteCalendarEvent(item) {
                         saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte tas bort."
                     }
                 } else {
@@ -624,7 +624,7 @@ private struct NewAgendaItemSheet: View {
                 }
                 Section("Upprepning") {
                     if existingItem?.recurrenceFrequency != nil {
-                        Label("Detta är ett återkommande tillfälle. Dina ändringar gäller bara detta tillfälle. Övriga tillfällen i serien lämnas oförändrade.", systemImage: "repeat")
+                        Label(existingItem?.isDetachedOccurrence == true ? "Detta tillfälle har flyttats från sin ursprungliga tid. Ändringar gäller bara detta tillfälle." : "Detta är ett återkommande tillfälle. Dina ändringar gäller bara detta tillfälle. Övriga tillfällen i serien lämnas oförändrade.", systemImage: "repeat")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else if existingItem == nil {
