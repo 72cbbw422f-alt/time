@@ -115,6 +115,11 @@ final class ReminderAccessService {
             return false
         }
 
+        guard matchesSnapshot(reminder, item: item) else {
+            lastError = "Påminnelsen har ändrats i Apple Påminnelser sedan den öppnades. Dina ändringar sparades inte. Stäng och öppna påminnelsen igen för att hämta den senaste versionen."
+            return false
+        }
+
         reminder.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         reminder.notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
         reminder.priority = min(max(priority, 0), 9)
@@ -134,6 +139,27 @@ final class ReminderAccessService {
         } catch {
             lastError = error.localizedDescription
             return false
+        }
+    }
+
+    private func matchesSnapshot(_ reminder: EKReminder, item: ReminderItem) -> Bool {
+        guard
+            reminder.title == item.title,
+            reminder.notes == item.notes,
+            reminder.priority == item.priority,
+            reminder.isCompleted == item.isCompleted,
+            reminder.calendar.calendarIdentifier == item.listIdentifier
+        else {
+            return false
+        }
+
+        let liveDueDate = reminder.dueDateComponents.flatMap { Calendar.current.date(from: $0) }
+        return normalizedMinuteComponents(liveDueDate) == normalizedMinuteComponents(item.dueDate)
+    }
+
+    private func normalizedMinuteComponents(_ date: Date?) -> DateComponents? {
+        date.map {
+            Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: $0)
         }
     }
 
