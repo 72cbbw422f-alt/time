@@ -76,9 +76,6 @@ struct CalendarOverviewView: View {
         .onChange(of: appState.calendarDataRevision) { _, _ in
             refreshEvents()
         }
-        .onChange(of: appState.hiddenCalendarIdentifiers) { _, _ in
-            refreshEvents()
-        }
     }
 
     private var periodTitle: String {
