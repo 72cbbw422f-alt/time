@@ -6,6 +6,8 @@ import Observation
 @Observable
 final class LocalNotificationService {
     private let center = UNUserNotificationCenter.current()
+    private var reminderOperation: Task<Void, Never>?
+    private var eventOperation: Task<Void, Never>?
     private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     private(set) var isEnabled = UserDefaults.standard.bool(forKey: "timeline.reminderNotificationsEnabled")
     private(set) var eventNotificationsEnabled = UserDefaults.standard.bool(forKey: "timeline.eventNotificationsEnabled")
@@ -60,8 +62,8 @@ final class LocalNotificationService {
         }
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
-        if enabled { await schedule(reminders) }
-        else { await removeNotifications(withPrefix: "timeline.reminder.") }
+        if enabled { await enqueueReminderOperation { await self.performReminderSchedule(reminders) } }
+        else { await enqueueReminderOperation { await self.removeNotifications(withPrefix: "timeline.reminder.") } }
         refreshStatus()
         return true
     }
@@ -74,8 +76,8 @@ final class LocalNotificationService {
         }
         eventNotificationsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
-        if enabled { await scheduleEvents(events) }
-        else { await removeNotifications(withPrefix: "timeline.event.") }
+        if enabled { await enqueueEventOperation { await self.performEventSchedule(events) } }
+        else { await enqueueEventOperation { await self.removeNotifications(withPrefix: "timeline.event.") } }
         refreshStatus()
         return true
     }
@@ -102,12 +104,12 @@ final class LocalNotificationService {
     }
 
     func cancelScheduledReminders() async {
-        await removeNotifications(withPrefix: "timeline.reminder.")
+        await enqueueReminderOperation { await self.removeNotifications(withPrefix: "timeline.reminder.") }
         refreshStatus()
     }
 
     func cancelScheduledEvents() async {
-        await removeNotifications(withPrefix: "timeline.event.")
+        await enqueueEventOperation { await self.removeNotifications(withPrefix: "timeline.event.") }
         refreshStatus()
     }
 
@@ -118,7 +120,7 @@ final class LocalNotificationService {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
             return
         }
-        await schedule(reminders)
+        await enqueueReminderOperation { await self.performReminderSchedule(reminders) }
     }
 
     func refreshScheduledEvents(_ events: [AgendaItem]) async {
@@ -128,10 +130,30 @@ final class LocalNotificationService {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
             return
         }
-        await scheduleEvents(events)
+        await enqueueEventOperation { await self.performEventSchedule(events) }
     }
 
-    private func schedule(_ reminders: [ReminderItem]) async {
+    private func enqueueReminderOperation(_ operation: @escaping @MainActor () async -> Void) async {
+        let previous = reminderOperation
+        let next = Task { @MainActor in
+            if let previous { await previous.value }
+            await operation()
+        }
+        reminderOperation = next
+        await next.value
+    }
+
+    private func enqueueEventOperation(_ operation: @escaping @MainActor () async -> Void) async {
+        let previous = eventOperation
+        let next = Task { @MainActor in
+            if let previous { await previous.value }
+            await operation()
+        }
+        eventOperation = next
+        await next.value
+    }
+
+    private func performReminderSchedule(_ reminders: [ReminderItem]) async {
         await removeNotifications(withPrefix: "timeline.reminder.")
         let now = Date.now
         let upcoming = reminders
@@ -171,7 +193,7 @@ final class LocalNotificationService {
         refreshStatus()
     }
 
-    private func scheduleEvents(_ events: [AgendaItem]) async {
+    private func performEventSchedule(_ events: [AgendaItem]) async {
         await removeNotifications(withPrefix: "timeline.event.")
         let now = Date.now
         let upcoming = events.compactMap { item -> (AgendaItem, Date)? in
