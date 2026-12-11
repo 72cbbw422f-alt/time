@@ -271,7 +271,7 @@ private struct ReminderEditorSheet: View {
                     }
                 } else {
                     Section {
-                        Text("Den nya påminnelsen sparas i din standardlista i Apple Påminnelser.")
+                        Text("Den nya påminnelsen sparas i den valda standardlistan i Apple Påminnelser.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
