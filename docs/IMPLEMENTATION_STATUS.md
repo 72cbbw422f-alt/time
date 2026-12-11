@@ -55,6 +55,7 @@ Last updated: 2026-12-11
 - [x] Keep the editor open when an EventKit save fails.
 - [x] Remove completed reminders from the active list after a successful save.
 - [x] Show list name, due date, notes and high-priority indication.
+- [x] Add a dedicated Uppgifter overview grouped into overdue, today, upcoming and undated reminders; completion writes through to Apple Reminders.
 - [x] Refresh reminders on pull-to-refresh, manual refresh and EventKit store changes.
 - [ ] Verify authorization and reminder fetching on physical iPhone and iPad.
 - [ ] Verify create, edit, complete and delete with real iCloud, Google/Exchange and restricted reminder lists.
@@ -63,7 +64,7 @@ Last updated: 2026-12-11
 
 The agenda reads Apple Calendar with full access and supports creating, editing and deleting events. Creation and editing validate the time range; deletion requires explicit confirmation. Save, update and delete failures are surfaced in the UI. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
 
-Apple Reminders currently lists incomplete reminders and supports create, edit, complete and delete through EventKit. New reminders use the selected default reminder list when it is still available, otherwise the system default; edits preserve the existing list. These flows still require physical-device and account-provider validation. Search, notification destinations, and the Tasks tab are not implemented yet. Default destination identifiers are persisted locally; if a selected calendar/list is no longer available, creation falls back to the system default. More now contains appearance, calendar visibility, default calendar, and default reminder-list settings. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
+Apple Reminders currently lists incomplete reminders and supports create, edit, complete and delete through EventKit. New reminders use the selected default reminder list when it is still available, otherwise the system default; edits preserve the existing list. These flows still require physical-device and account-provider validation. Search and notification destinations are not implemented yet. The Tasks tab now presents the same Apple Reminders source of truth in due-date groups; it does not create duplicate task records. Default destination identifiers are persisted locally; if a selected calendar/list is no longer available, creation falls back to the system default. More now contains appearance, calendar visibility, default calendar, and default reminder-list settings. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
 ## Build locally
 
@@ -82,7 +83,7 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 1. Compile the project and run the ISOWeek tests using the current Xcode toolchain.
 2. Verify EventKit create, edit and delete flows on physical iPhone and iPad devices.
 3. Refresh the agenda when the EventKit store changes outside TIMELINE.
-4. Implement Apple Reminders access and task presentation.
+4. Extend the agenda with clearly differentiated Apple Reminders items without duplicating their source records.
 5. Validate and refine day/week/month/year calendar experiences, including a fuller year-at-a-glance layout.
 6. Compare iPhone and iPad screenshots against the approved reference and tune only to match it.
-7. Implement search, notifications, backup/preferences, and the remaining task/agenda integrations.
+7. Implement search, notifications, backup/preferences, and remaining agenda integrations.
