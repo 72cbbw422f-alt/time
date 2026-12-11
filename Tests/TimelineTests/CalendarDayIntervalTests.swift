@@ -35,4 +35,26 @@ final class CalendarDayIntervalTests: XCTestCase {
         let previous = CalendarDayInterval(containing: date(12, 12), calendar: calendar)
         XCTAssertFalse(previous.overlaps(start: date(13, 0), end: date(13, 0)))
     }
+    func testDayIntervalUses23HoursAcrossSpringDSTTransition() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let date = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 12))!
+        let interval = CalendarDayInterval(containing: date, calendar: stockholm)
+
+        XCTAssertEqual(interval.start, stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 0)))
+        XCTAssertEqual(interval.end, stockholm.date(from: DateComponents(year: 2026, month: 3, day: 30, hour: 0)))
+        XCTAssertEqual(interval.end.timeIntervalSince(interval.start), 23 * 60 * 60)
+    }
+
+    func testDayIntervalUses25HoursAcrossAutumnDSTTransition() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let date = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 12))!
+        let interval = CalendarDayInterval(containing: date, calendar: stockholm)
+
+        XCTAssertEqual(interval.start, stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 0)))
+        XCTAssertEqual(interval.end, stockholm.date(from: DateComponents(year: 2026, month: 10, day: 26, hour: 0)))
+        XCTAssertEqual(interval.end.timeIntervalSince(interval.start), 25 * 60 * 60)
+    }
+
 }
