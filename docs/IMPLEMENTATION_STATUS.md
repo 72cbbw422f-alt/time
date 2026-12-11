@@ -85,7 +85,7 @@ Last updated: 2026-12-11
 - [x] Guard notification permission checks and queued mutations with per-category request revisions, so a stale refresh that resumes after an authorization await cannot enqueue work after a newer disable, cancel or preference restore.
 - [x] Guard asynchronous notification-status callbacks with a revision so older authorization/pending-count responses cannot overwrite newer status.
 - [x] Validate imported backup identifiers: reject blank/oversized values, duplicate hidden-calendar IDs, and unreasonable calendar-filter counts before confirmation or restore.
-- [x] Add unit-test cases for malformed and duplicate backup identifiers, empty defaults and excessive identifier counts (tests committed, not run).
+- [x] Add unit-test cases for malformed and duplicate backup identifiers, empty defaults, excessive identifier counts, overlong calendar/default-list identifiers and the 512-character boundary (tests committed, not run).
 - [x] Remove both pending and already-delivered TIMELINE notifications when a notification category is disabled, cancelled or loses its required notification permission; routine rescheduling only replaces pending requests and preserves Notification Center history.
 - [ ] Verify authorization and reminder fetching on physical iPhone and iPad.
 - [ ] Verify create, edit, complete and delete with real iCloud, Google/Exchange and restricted reminder lists.
@@ -121,6 +121,7 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 7. Validate calendar-event notification authorization, lead times, all-day behavior, cancellation and delivery on a physical iPhone.
 8. Run preference backup unit tests; verify export/import, malformed/unsupported backup rejection, restore confirmation, and notification rescheduling on physical iPhone and iPad.
 9. Verify rapid notification enable/disable, permission denial/revocation, preference restore during refresh, and pending-count accuracy on a physical iPhone.
+10. Verify backup validation rejects identifiers longer than 512 characters and accepts the 512-character boundary; run the full preference-backup test suite.
 
 
 ## Recurring occurrence identity hardening
