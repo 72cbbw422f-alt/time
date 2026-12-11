@@ -75,7 +75,9 @@ struct PreferencesBackupDocument: FileDocument {
         guard let data = configuration.file.regularFileContents else {
             throw TimelinePreferencesBackup.BackupError.invalidData
         }
-        let decoded = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let decoded = try decoder.decode(TimelinePreferencesBackup.self, from: data)
         try decoded.validate()
         backup = decoded
     }
