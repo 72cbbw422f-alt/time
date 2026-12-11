@@ -88,6 +88,14 @@ final class CalendarAccessService {
         event.location = item.detail
         event.calendar = targetCalendar
         event.isAllDay = item.isAllDay
+        if let frequency = item.recurrenceFrequency.flatMap(Self.recurrenceFrequency(from:)) {
+            let end = Calendar.current.date(byAdding: .year, value: 2, to: item.start)
+            event.addRecurrenceRule(EKRecurrenceRule(
+                recurrenceWith: frequency,
+                interval: item.recurrenceInterval,
+                end: end.map { EKRecurrenceEnd(end: $0) }
+            ))
+        }
 
         do {
             try eventStore.save(event, span: .thisEvent)
@@ -168,6 +176,26 @@ final class CalendarAccessService {
         }
     }
 
+    private static func recurrenceFrequency(from name: String) -> EKRecurrenceFrequency? {
+        switch name {
+        case "daily": .daily
+        case "weekly": .weekly
+        case "monthly": .monthly
+        case "yearly": .yearly
+        default: nil
+        }
+    }
+
+    private static func recurrenceName(_ frequency: EKRecurrenceFrequency) -> String {
+        switch frequency {
+        case .daily: "daily"
+        case .weekly: "weekly"
+        case .monthly: "monthly"
+        case .yearly: "yearly"
+        @unknown default: "unknown"
+        }
+    }
+
     private static func hexString(from cgColor: CGColor) -> String? {
         let color = UIColor(cgColor: cgColor)
         var red: CGFloat = 0
@@ -206,7 +234,9 @@ final class CalendarAccessService {
                     category: .work,
                     isAllDay: event.isAllDay,
                     calendarColorHex: Self.hexString(from: event.calendar.cgColor),
-                    calendarIdentifier: event.calendar.calendarIdentifier
+                    calendarIdentifier: event.calendar.calendarIdentifier,
+                    recurrenceFrequency: event.recurrenceRules?.first.map { Self.recurrenceName($0.frequency) },
+                    recurrenceInterval: event.recurrenceRules?.first?.interval ?? 1
                 )
             }
     }
