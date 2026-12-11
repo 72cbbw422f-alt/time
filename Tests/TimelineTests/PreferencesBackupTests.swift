@@ -53,6 +53,36 @@ final class PreferencesBackupTests: XCTestCase {
         XCTAssertThrowsError(try backup.validate())
     }
 
+
+    func testRejectsEmptyCalendarIdentifier() throws {
+        let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": ["calendar-a", "  "]])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertThrowsError(try backup.validate())
+    }
+
+    func testRejectsDuplicateCalendarIdentifiers() throws {
+        let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": ["calendar-a", "calendar-a"]])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertThrowsError(try backup.validate())
+    }
+
+    func testRejectsEmptyDefaultIdentifiers() throws {
+        let data = try encodedBackup(overriding: ["defaultCalendarIdentifier": ""])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertThrowsError(try backup.validate())
+    }
+
+    func testRejectsExcessiveCalendarIdentifierCount() throws {
+        let identifiers = (0..<501).map { "calendar-\\($0)" }
+        let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": identifiers])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertThrowsError(try backup.validate())
+    }
+
     private func encodedBackup(overriding values: [String: Any]) throws -> Data {
         var object: [String: Any] = [
             "schemaVersion": TimelinePreferencesBackup.currentSchemaVersion,
