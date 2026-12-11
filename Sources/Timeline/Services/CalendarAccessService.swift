@@ -81,6 +81,7 @@ final class CalendarAccessService {
         event.title = item.title
         event.startDate = item.start
         event.endDate = item.end ?? item.start.addingTimeInterval(3600)
+        event.location = item.detail
         event.calendar = targetCalendar
         event.isAllDay = item.isAllDay
 
@@ -112,6 +113,7 @@ final class CalendarAccessService {
         event.title = item.title
         event.startDate = item.start
         event.endDate = item.end ?? item.start.addingTimeInterval(3600)
+        event.location = item.detail
         event.isAllDay = item.isAllDay
 
         do {
