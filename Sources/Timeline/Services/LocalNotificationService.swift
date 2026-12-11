@@ -75,7 +75,7 @@ final class LocalNotificationService {
         await enqueueReminderOperation {
             guard revision == self.reminderRequestRevision else { return }
             if enabled { await self.performReminderSchedule(reminders) }
-            else { await self.removeNotifications(withPrefix: "timeline.reminder.") }
+            else { await self.removeAllNotifications(withPrefix: "timeline.reminder.") }
         }
         refreshStatus()
         return revision == reminderRequestRevision
@@ -95,7 +95,7 @@ final class LocalNotificationService {
         await enqueueEventOperation {
             guard revision == self.eventRequestRevision else { return }
             if enabled { await self.performEventSchedule(events) }
-            else { await self.removeNotifications(withPrefix: "timeline.event.") }
+            else { await self.removeAllNotifications(withPrefix: "timeline.event.") }
         }
         refreshStatus()
         return revision == eventRequestRevision
@@ -302,5 +302,14 @@ final class LocalNotificationService {
         let requests = await center.pendingNotificationRequests()
         let identifiers = requests.filter { $0.identifier.hasPrefix(prefix) }.map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    private func removeAllNotifications(withPrefix prefix: String) async {
+        await removeNotifications(withPrefix: prefix)
+        let delivered = await center.deliveredNotifications()
+        let identifiers = delivered
+            .map(\.request.identifier)
+            .filter { $0.hasPrefix(prefix) }
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 }
