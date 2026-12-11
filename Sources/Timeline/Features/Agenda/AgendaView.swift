@@ -667,7 +667,10 @@ private struct NewAgendaItemSheet: View {
                             calendarColorHex: existingItem?.calendarColorHex,
                             calendarIdentifier: existingItem?.calendarIdentifier,
                             recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
-                            recurrenceInterval: 1
+                            recurrenceInterval: existingItem?.recurrenceInterval ?? 1,
+                            eventIdentifier: existingItem?.eventIdentifier,
+                            occurrenceDate: existingItem?.occurrenceDate,
+                            isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
                         ))
                         if saved { dismiss() }
                     }
