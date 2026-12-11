@@ -63,7 +63,7 @@ final class CalendarAccessService {
     }
 
     @discardableResult
-    func createEvent(_ item: AgendaItem) -> Bool {
+    func createEvent(_ item: AgendaItem, preferredCalendarIdentifier: String? = nil) -> Bool {
         guard accessState.canReadEvents else {
             lastError = "Full kalenderåtkomst krävs för att skapa händelser."
             return false
@@ -72,7 +72,10 @@ final class CalendarAccessService {
             lastError = "Sluttiden måste vara senare än starttiden."
             return false
         }
-        guard let targetCalendar = eventStore.defaultCalendarForNewEvents else {
+        let targetCalendar = preferredCalendarIdentifier.flatMap { identifier in
+            eventStore.calendars(for: .event).first { $0.calendarIdentifier == identifier }
+        } ?? eventStore.defaultCalendarForNewEvents
+        guard let targetCalendar else {
             lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
             return false
         }
