@@ -247,12 +247,10 @@ struct CalendarOverviewView: View {
     }
 
     private func eventsFor(_ date: Date) -> [AgendaItem] {
-        let start = calendar.startOfDay(for: date)
-        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
-        return events.filter { item in
-            let itemEnd = item.end ?? item.start
-            return item.start < end && itemEnd > start
-        }.sorted { $0.start < $1.start }
+        let interval = CalendarDayInterval(containing: date, calendar: calendar)
+        return events
+            .filter { interval.overlaps(start: $0.start, end: $0.end ?? $0.start) }
+            .sorted { $0.start < $1.start }
     }
 
     private func calendarEventRow(_ item: AgendaItem) -> some View {
