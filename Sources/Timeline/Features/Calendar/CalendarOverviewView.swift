@@ -252,7 +252,7 @@ struct CalendarOverviewView: View {
     private func calendarEventRow(_ item: AgendaItem) -> some View {
         HStack(spacing: 10) {
             RoundedRectangle(cornerRadius: 2)
-                .fill(TimelineColor.event(item.category))
+                .fill(TimelineColor.event(item))
                 .frame(width: 4)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title).font(.subheadline.weight(.medium))
