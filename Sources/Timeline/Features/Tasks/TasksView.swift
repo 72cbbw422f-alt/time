@@ -183,6 +183,7 @@ struct TasksView: View {
         service.refreshAuthorizationStatus()
         guard service.accessState.canReadReminders else {
             items = []
+            isLoading = false
             return
         }
         isLoading = true
