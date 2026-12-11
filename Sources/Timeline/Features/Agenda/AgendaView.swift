@@ -5,6 +5,8 @@ struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
     @State private var items = AgendaPreviewData.items()
     @State private var showingNewEvent = false
+    @State private var editingItem: AgendaItem?
+    @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
 
     private var calendar: Calendar { Calendar.current }
@@ -45,7 +47,41 @@ struct AgendaView: View {
                 }
             }
         }
-        .alert("Kunde inte spara händelsen", isPresented: Binding(
+        .sheet(item: $editingItem) { item in
+            NewAgendaItemSheet(initialDate: item.start, existingItem: item) { updatedItem in
+                if appState.isCalendarConnected {
+                    if !appState.updateCalendarEvent(updatedItem) {
+                        saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte uppdateras."
+                    }
+                } else if let index = items.firstIndex(where: { $0.id == item.id }) {
+                    items[index] = updatedItem
+                }
+            }
+        }
+        .confirmationDialog(
+            "Ta bort händelsen?",
+            isPresented: Binding(
+                get: { pendingDelete != nil },
+                set: { if !$0 { pendingDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Ta bort", role: .destructive) {
+                guard let item = pendingDelete else { return }
+                if appState.isCalendarConnected {
+                    if !appState.deleteCalendarEvent(id: item.id) {
+                        saveError = appState.calendarAccess.lastError ?? "Händelsen kunde inte tas bort."
+                    }
+                } else {
+                    items.removeAll { $0.id == item.id }
+                }
+                pendingDelete = nil
+            }
+            Button("Avbryt", role: .cancel) { pendingDelete = nil }
+        } message: {
+            Text(pendingDelete?.title ?? "")
+        }
+        .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { saveError != nil },
             set: { if !$0 { saveError = nil } }
         )) {
@@ -74,7 +110,9 @@ struct AgendaView: View {
                                 AgendaDaySection(
                                     date: date,
                                     items: itemsFor(date),
-                                    isToday: calendar.isDateInToday(date)
+                                    isToday: calendar.isDateInToday(date),
+                                    onSelect: { editingItem = $0 },
+                                    onDelete: { pendingDelete = $0 }
                                 )
                                 .id(calendar.startOfDay(for: date))
                             }
@@ -222,7 +260,12 @@ struct AgendaView: View {
                             .background(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
 
                             ForEach(itemsFor(date)) { item in
-                                AgendaEventCard(item: item, compact: true)
+                                AgendaEventCard(
+                                    item: item,
+                                    compact: true,
+                                    onSelect: { editingItem = item },
+                                    onDelete: { pendingDelete = item }
+                                )
                             }
                             Spacer(minLength: 0)
                         }
@@ -327,6 +370,8 @@ private struct AgendaDaySection: View {
     let date: Date
     let items: [AgendaItem]
     let isToday: Bool
+    let onSelect: (AgendaItem) -> Void
+    let onDelete: (AgendaItem) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -349,7 +394,11 @@ private struct AgendaDaySection: View {
                     .padding(.vertical, 12)
             } else {
                 ForEach(items) { item in
-                    AgendaEventCard(item: item)
+                    AgendaEventCard(
+                        item: item,
+                        onSelect: { onSelect(item) },
+                        onDelete: { onDelete(item) }
+                    )
                 }
             }
         }
@@ -359,8 +408,11 @@ private struct AgendaDaySection: View {
 private struct AgendaEventCard: View {
     let item: AgendaItem
     var compact = false
+    let onSelect: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
+        Button(action: onSelect) {
         HStack(spacing: 0) {
             RoundedRectangle(cornerRadius: 3)
                 .fill(TimelineColor.event(item.category))
@@ -397,12 +449,19 @@ private struct AgendaEventCard: View {
         .background(TimelineColor.event(item.category).opacity(0.13), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
         .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
         .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Redigera", systemImage: "pencil", action: onSelect)
+            Button("Ta bort", systemImage: "trash", role: .destructive, action: onDelete)
+        }
     }
 }
 
 private struct NewAgendaItemSheet: View {
     @Environment(\.dismiss) private var dismiss
     let initialDate: Date
+    let existingItem: AgendaItem?
     let onSave: (AgendaItem) -> Void
 
     @State private var title = ""
@@ -410,12 +469,14 @@ private struct NewAgendaItemSheet: View {
     @State private var startTime: Date
     @State private var endTime: Date
 
-    init(initialDate: Date, onSave: @escaping (AgendaItem) -> Void) {
+    init(initialDate: Date, existingItem: AgendaItem? = nil, onSave: @escaping (AgendaItem) -> Void) {
         self.initialDate = initialDate
+        self.existingItem = existingItem
         self.onSave = onSave
-        _date = State(initialValue: initialDate)
-        _startTime = State(initialValue: Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
-        _endTime = State(initialValue: Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
+        _title = State(initialValue: existingItem?.title ?? "")
+        _date = State(initialValue: existingItem?.start ?? initialDate)
+        _startTime = State(initialValue: existingItem?.start ?? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
+        _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
     }
 
     var body: some View {
@@ -434,21 +495,29 @@ private struct NewAgendaItemSheet: View {
                     DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
                 }
             }
-            .navigationTitle("Ny händelse")
+            .navigationTitle(existingItem == nil ? "Ny händelse" : "Redigera händelse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Avbryt") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Lägg till") {
+                    Button(existingItem == nil ? "Lägg till" : "Spara") {
                         let calendar = Calendar.current
                         let day = calendar.startOfDay(for: date)
                         let startParts = calendar.dateComponents([.hour, .minute], from: startTime)
                         let endParts = calendar.dateComponents([.hour, .minute], from: endTime)
                         let start = calendar.date(byAdding: startParts, to: day) ?? day
                         let end = calendar.date(byAdding: endParts, to: day) ?? start
-                        onSave(AgendaItem(title: title.trimmingCharacters(in: .whitespacesAndNewlines), start: start, end: end, category: .work))
+                        onSave(AgendaItem(
+                            id: existingItem?.id ?? UUID().uuidString,
+                            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                            start: start,
+                            end: end,
+                            detail: existingItem?.detail,
+                            category: existingItem?.category ?? .work,
+                            isAllDay: existingItem?.isAllDay ?? false
+                        ))
                         dismiss()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || endTime <= startTime)
