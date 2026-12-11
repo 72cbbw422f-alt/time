@@ -68,6 +68,10 @@ final class CalendarAccessService {
             lastError = "Full kalenderåtkomst krävs för att skapa händelser."
             return false
         }
+        if let end = item.end, end <= item.start {
+            lastError = "Sluttiden måste vara senare än starttiden."
+            return false
+        }
         guard let targetCalendar = eventStore.defaultCalendarForNewEvents else {
             lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
             return false
