@@ -49,7 +49,6 @@ final class TimelineAppState {
                 self.eventStoreRevision &+= 1
                 self.refreshCalendarEvents()
                 await self.refreshReminderNotifications()
-                await self.refreshEventNotifications()
             }
         }
     }
@@ -62,6 +61,7 @@ final class TimelineAppState {
         calendarAccess.refreshAuthorizationStatus()
         guard isCalendarConnected else {
             calendarItems = []
+            Task { await refreshEventNotifications() }
             return
         }
 
@@ -151,7 +151,6 @@ final class TimelineAppState {
         )
         refreshCalendarEvents()
         await refreshReminderNotifications()
-        await refreshEventNotifications()
     }
 
     func refreshEventNotifications() async {
@@ -257,7 +256,6 @@ struct TimelineRootView: View {
             appState.refreshCalendarEvents()
             Task {
                 await appState.refreshReminderNotifications()
-                await appState.refreshEventNotifications()
             }
         }
     }
