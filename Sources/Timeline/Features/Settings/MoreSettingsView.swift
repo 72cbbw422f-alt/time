@@ -12,7 +12,7 @@ struct MoreSettingsView: View {
                 Section("Utseende") {
                     Picker("Tema", selection: Binding(
                         get: { appState.appearance },
-                        set: { appState.appearance = $0 }
+                        set: { appState.setAppearance($0) }
                     )) {
                         Text("Följ systemet").tag(TimelineAppearance.system)
                         Text("Ljust").tag(TimelineAppearance.light)
