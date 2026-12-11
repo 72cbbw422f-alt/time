@@ -8,6 +8,8 @@ final class LocalNotificationService {
     private let center = UNUserNotificationCenter.current()
     private(set) var authorizationStatus: UNAuthorizationStatus = .notDetermined
     private(set) var isEnabled = UserDefaults.standard.bool(forKey: "timeline.reminderNotificationsEnabled")
+    private(set) var eventNotificationsEnabled = UserDefaults.standard.bool(forKey: "timeline.eventNotificationsEnabled")
+    private(set) var eventLeadTimeMinutes = UserDefaults.standard.object(forKey: "timeline.eventLeadTimeMinutes") as? Int ?? 15
     private(set) var lastError: String?
     private(set) var pendingCount = 0
 
@@ -24,47 +26,67 @@ final class LocalNotificationService {
             Task { @MainActor in
                 self?.authorizationStatus = settings.authorizationStatus
                 self?.center.getPendingNotificationRequests { requests in
-                    Task { @MainActor in self?.pendingCount = requests.filter { $0.identifier.hasPrefix("timeline.reminder.") }.count }
+                    Task { @MainActor in
+                        self?.pendingCount = requests.filter {
+                            $0.identifier.hasPrefix("timeline.reminder.") ||
+                            $0.identifier.hasPrefix("timeline.event.")
+                        }.count
+                    }
                 }
             }
+        }
+    }
+
+    private func requestPermissionIfNeeded() async -> Bool {
+        do {
+            let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            authorizationStatus = await center.notificationSettings().authorizationStatus
+            guard granted else {
+                lastError = "Notiser är inte tillåtna. Aktivera dem för TIMELINE i iOS-inställningarna."
+                return false
+            }
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
         }
     }
 
     @discardableResult
     func setEnabled(_ enabled: Bool, reminders: [ReminderItem]) async -> Bool {
         lastError = nil
-        if enabled {
-            do {
-                let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-                let settings = await center.notificationSettings()
-                authorizationStatus = settings.authorizationStatus
-                guard granted else {
-                    isEnabled = false
-                    UserDefaults.standard.set(false, forKey: "timeline.reminderNotificationsEnabled")
-                    lastError = "Notiser är inte tillåtna. Aktivera dem för TIMELINE i iOS-inställningarna."
-                    await removeScheduledNotifications()
-                    return false
-                }
-            } catch {
-                lastError = error.localizedDescription
-                return false
-            }
-        }
-
+        if enabled && !canSchedule && !(await requestPermissionIfNeeded()) { return false }
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
-        if enabled {
-            await schedule(reminders)
-        } else {
-            await removeScheduledNotifications()
-        }
+        if enabled { await schedule(reminders) }
+        else { await removeNotifications(withPrefix: "timeline.reminder.") }
+        refreshStatus()
         return true
+    }
+
+    @discardableResult
+    func setEventNotificationsEnabled(_ enabled: Bool, events: [AgendaItem]) async -> Bool {
+        lastError = nil
+        if enabled && !canSchedule && !(await requestPermissionIfNeeded()) { return false }
+        eventNotificationsEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
+        if enabled { await scheduleEvents(events) }
+        else { await removeNotifications(withPrefix: "timeline.event.") }
+        refreshStatus()
+        return true
+    }
+
+    func setEventLeadTime(_ minutes: Int, events: [AgendaItem]) async {
+        let allowed = [5, 15, 30, 60]
+        guard allowed.contains(minutes) else { return }
+        eventLeadTimeMinutes = minutes
+        UserDefaults.standard.set(minutes, forKey: "timeline.eventLeadTimeMinutes")
+        if eventNotificationsEnabled { await refreshScheduledEvents(events) }
     }
 
     func refreshScheduledReminders(_ reminders: [ReminderItem]) async {
         guard isEnabled else { return }
-        let settings = await center.notificationSettings()
-        authorizationStatus = settings.authorizationStatus
+        authorizationStatus = await center.notificationSettings().authorizationStatus
         guard canSchedule else {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
             return
@@ -72,20 +94,27 @@ final class LocalNotificationService {
         await schedule(reminders)
     }
 
+    func refreshScheduledEvents(_ events: [AgendaItem]) async {
+        guard eventNotificationsEnabled else { return }
+        authorizationStatus = await center.notificationSettings().authorizationStatus
+        guard canSchedule else {
+            lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
+            return
+        }
+        await scheduleEvents(events)
+    }
+
     private func schedule(_ reminders: [ReminderItem]) async {
-        await removeScheduledNotifications()
+        await removeNotifications(withPrefix: "timeline.reminder.")
         let now = Date.now
         let upcoming = reminders
             .filter { !$0.isCompleted }
             .compactMap { item -> (ReminderItem, Date)? in
                 guard let dueDate = item.dueDate else { return nil }
-                let notificationDate: Date
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: dueDate)
-                if parts.hour == 0 && parts.minute == 0 {
-                    notificationDate = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) ?? dueDate
-                } else {
-                    notificationDate = dueDate
-                }
+                let notificationDate = parts.hour == 0 && parts.minute == 0
+                    ? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) ?? dueDate
+                    : dueDate
                 guard notificationDate > now else { return nil }
                 return (item, notificationDate)
             }
@@ -98,18 +127,16 @@ final class LocalNotificationService {
             content.body = item.title
             content.sound = .default
             content.userInfo = ["reminderIdentifier": item.id]
-
             let trigger = UNCalendarNotificationTrigger(
                 dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date),
                 repeats: false
             )
-            let request = UNNotificationRequest(
-                identifier: "timeline.reminder.\(item.id)",
-                content: content,
-                trigger: trigger
-            )
             do {
-                try await center.add(request)
+                try await center.add(UNNotificationRequest(
+                    identifier: "timeline.reminder.\(item.id)",
+                    content: content,
+                    trigger: trigger
+                ))
             } catch {
                 lastError = error.localizedDescription
             }
@@ -117,12 +144,51 @@ final class LocalNotificationService {
         refreshStatus()
     }
 
-    private func removeScheduledNotifications() async {
+    private func scheduleEvents(_ events: [AgendaItem]) async {
+        await removeNotifications(withPrefix: "timeline.event.")
+        let now = Date.now
+        let upcoming = events.compactMap { item -> (AgendaItem, Date)? in
+            let notificationDate: Date
+            if item.isAllDay {
+                notificationDate = Calendar.current.date(
+                    bySettingHour: 9, minute: 0, second: 0,
+                    of: Calendar.current.startOfDay(for: item.start)
+                ) ?? item.start
+            } else {
+                notificationDate = item.start.addingTimeInterval(TimeInterval(-eventLeadTimeMinutes * 60))
+            }
+            guard notificationDate > now else { return nil }
+            return (item, notificationDate)
+        }
+        .sorted { $0.1 < $1.1 }
+        .prefix(60)
+
+        for (item, date) in upcoming {
+            let content = UNMutableNotificationContent()
+            content.title = item.isAllDay ? "Heldagshändelse idag" : "Händelse snart"
+            content.body = item.title
+            content.sound = .default
+            content.userInfo = ["eventIdentifier": item.id]
+            let trigger = UNCalendarNotificationTrigger(
+                dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date),
+                repeats: false
+            )
+            do {
+                try await center.add(UNNotificationRequest(
+                    identifier: "timeline.event.\(item.id)",
+                    content: content,
+                    trigger: trigger
+                ))
+            } catch {
+                lastError = error.localizedDescription
+            }
+        }
+        refreshStatus()
+    }
+
+    private func removeNotifications(withPrefix prefix: String) async {
         let requests = await center.pendingNotificationRequests()
-        let identifiers = requests
-            .filter { $0.identifier.hasPrefix("timeline.reminder.") }
-            .map(\.identifier)
+        let identifiers = requests.filter { $0.identifier.hasPrefix(prefix) }.map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
-        pendingCount = 0
     }
 }
