@@ -1,0 +1,38 @@
+import XCTest
+@testable import Timeline
+
+final class CalendarDayIntervalTests: XCTestCase {
+    private var calendar: Calendar {
+        var value = Calendar(identifier: .gregorian)
+        value.timeZone = TimeZone(secondsFromGMT: 0)!
+        return value
+    }
+
+    private func date(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    func testEventEndingAtMidnightDoesNotOverlapFollowingDay() {
+        let interval = CalendarDayInterval(containing: date(12, 12), calendar: calendar)
+        XCTAssertFalse(interval.overlaps(start: date(12, 23), end: date(13, 0)))
+    }
+
+    func testEventStartingAtMidnightOverlapsFollowingDay() {
+        let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
+        XCTAssertTrue(interval.overlaps(start: date(13, 0), end: date(13, 1)))
+    }
+
+    func testEventSpanningMidnightOverlapsBothDays() {
+        let previous = CalendarDayInterval(containing: date(12, 12), calendar: calendar)
+        let following = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
+        let start = date(12, 23)
+        let end = date(13, 1)
+        XCTAssertTrue(previous.overlaps(start: start, end: end))
+        XCTAssertTrue(following.overlaps(start: start, end: end))
+    }
+
+    func testZeroLengthEventAtMidnightDoesNotOverlapPreviousDay() {
+        let previous = CalendarDayInterval(containing: date(12, 12), calendar: calendar)
+        XCTAssertFalse(previous.overlaps(start: date(13, 0), end: date(13, 0)))
+    }
+}
