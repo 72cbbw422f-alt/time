@@ -154,14 +154,15 @@ struct CalendarOverviewView: View {
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(width: 24)
-                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { _, day in
-                    Text(day)
+                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
+                    Text(entry.element)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
             }
-            ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+            ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                let week = entry.element
                 HStack(spacing: 4) {
                     if let firstDay = week.first {
                         Text(String(ISOWeek.number(for: firstDay)))
@@ -349,14 +350,15 @@ private struct MiniMonthView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
             HStack(spacing: 2) {
-                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { _, day in
-                    Text(day)
+                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
+                    Text(entry.element)
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
             }
-            ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+            ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                let week = entry.element
                 HStack(spacing: 2) {
                     if let first = week.first {
                         Text(String(ISOWeek.number(for: first)))
