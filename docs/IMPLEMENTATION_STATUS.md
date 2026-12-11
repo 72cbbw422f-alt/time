@@ -111,3 +111,11 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 6. Compare iPhone and iPad screenshots against the approved reference and tune only to match it.
 7. Validate calendar-event notification authorization, lead times, all-day behavior, cancellation and delivery on a physical iPhone.
 8. Run preference backup unit tests; verify export/import, malformed/unsupported backup rejection, restore confirmation, and notification rescheduling on physical iPhone and iPad.
+
+
+## Recurring occurrence identity hardening
+
+- Extracted EventKit occurrence identity into the Foundation-only `EventOccurrenceIdentity` domain type. Its stable identifier combines the EventKit event identifier with the original occurrence date when present.
+- Calendar lookup now uses the same identity matcher as agenda row identity, including a one-second tolerance for EventKit date representation and an explicit nil/non-nil distinction.
+- Added unit tests for distinct recurring occurrences, non-recurring IDs, tolerance matching, wrong event IDs, and recurring/non-recurring mismatches.
+- Tests are committed but have not been executed. Physical-device validation is still required for detached/moved occurrences, all-day recurrences, DST transitions, and calendars backed by iCloud/Google/Exchange.
