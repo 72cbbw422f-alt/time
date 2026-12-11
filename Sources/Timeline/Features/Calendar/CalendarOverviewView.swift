@@ -144,9 +144,16 @@ struct CalendarOverviewView: View {
 
     private var monthView: some View {
         let dates = monthGridDates
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 7)
+        let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
+            Array(dates[offset..<min(offset + 7, dates.count)])
+        }
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 7)
         return VStack(spacing: 8) {
             HStack(spacing: 4) {
+                Text("v.")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24)
                 ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { _, day in
                     Text(day)
                         .font(.caption.weight(.semibold))
@@ -154,77 +161,44 @@ struct CalendarOverviewView: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(dates, id: \.self) { date in
-                    let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
-                    let selected = calendar.isDate(date, inSameDayAs: selectedDate)
-                    let hasEvents = !eventsFor(date).isEmpty
-                    Button {
-                        selectedDate = date
-                        mode = .day
-                    } label: {
-                        VStack(spacing: 4) {
-                            Text(date.formatted(.dateTime.day()))
-                                .font(.system(size: 15, weight: selected ? .bold : .regular))
-                            Circle()
-                                .fill(hasEvents ? TimelineColor.accent : .clear)
-                                .frame(width: 4, height: 4)
-                        }
-                        .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 42)
-                        .background(selected ? TimelineColor.accent : .clear, in: RoundedRectangle(cornerRadius: 10))
+            ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                HStack(spacing: 4) {
+                    if let firstDay = week.first {
+                        Text(String(ISOWeek.number(for: firstDay)))
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 24)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!inMonth)
+                    LazyVGrid(columns: columns, spacing: 5) {
+                        ForEach(week, id: \.self) { date in
+                            let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
+                            let selected = calendar.isDate(date, inSameDayAs: selectedDate)
+                            let hasEvents = !eventsFor(date).isEmpty
+                            Button {
+                                selectedDate = date
+                                mode = .day
+                            } label: {
+                                VStack(spacing: 3) {
+                                    Text(date.formatted(.dateTime.day()))
+                                        .font(.system(size: 14, weight: selected ? .bold : .regular))
+                                    Circle()
+                                        .fill(hasEvents ? TimelineColor.accent : .clear)
+                                        .frame(width: 4, height: 4)
+                                }
+                                .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 39)
+                                .background(selected ? TimelineColor.accent : .clear, in: RoundedRectangle(cornerRadius: 9))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!inMonth)
+                        }
+                    }
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal)
-    }
-
-    private var yearView: some View {
-        let year = calendar.component(.year, from: selectedDate)
-        let columns = [GridItem(.flexible()), GridItem(.flexible())]
-        return ScrollView {
-            LazyVGrid(columns: columns, spacing: 16) {
-                ForEach(1...12, id: \.self) { month in
-                    Button {
-                        var components = DateComponents()
-                        components.year = year
-                        components.month = month
-                        components.day = 1
-                        if let date = calendar.date(from: components) {
-                            selectedDate = date
-                            mode = .month
-                        }
-                    } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(DateFormatter.monthName(month, year: year))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
-                            HStack(spacing: 3) {
-                                ForEach(1...7, id: \.self) { weekday in
-                                    Text(["M", "T", "O", "T", "F", "L", "S"][weekday - 1])
-                                        .font(.system(size: 8, weight: .medium))
-                                        .foregroundStyle(.secondary)
-                                        .frame(maxWidth: .infinity)
-                                }
-                            }
-                            Text("Visa månad")
-                                .font(.caption2)
-                                .foregroundStyle(TimelineColor.accent)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal)
-        }
     }
 
     private var monthGridDates: [Date] {
@@ -277,8 +251,8 @@ struct CalendarOverviewView: View {
     }
 
     private func refreshEvents() {
+        appState.calendarAccess.refreshAuthorizationStatus()
         guard appState.calendarAccess.accessState.canReadEvents else {
-            appState.calendarAccess.refreshAuthorizationStatus()
             events = []
             return
         }
