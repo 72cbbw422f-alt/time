@@ -31,6 +31,7 @@ Last updated: 2026-12-11
 - [x] All-day events are labeled as all-day.
 - [x] Events spanning midnight are included in each overlapping day section.
 - [x] Use one shared, Foundation-only half-open calendar-day interval helper for agenda and calendar overlap checks, so an event ending exactly at midnight is not incorrectly repeated on the following day.
+- Added explicit Europe/Stockholm DST boundary tests: the spring transition day is 23 hours and the autumn transition day is 25 hours. Tests are committed but have not been executed.
 - [x] Add unit tests for midnight boundaries, events beginning at midnight, events spanning two days and zero-length events (tests committed, not run).
 - [ ] Verify EventKit behavior on a real iPhone and iPad.
 - [x] Create events in the default Apple Calendar with time validation and surfaced save errors.
