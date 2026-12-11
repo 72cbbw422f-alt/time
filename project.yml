@@ -1,0 +1,36 @@
+name: Timeline
+options:
+  bundleIdPrefix: se.timeline
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: sv
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: TIMELINE
+    INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: TIMELINE behöver åtkomst till dina kalendrar för att visa och hantera dina händelser.
+    INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: TIMELINE behöver åtkomst till dina påminnelser för att samla planeringen på ett ställe.
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+targets:
+  Timeline:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/Timeline
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: se.timeline.app
+        INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
+        CODE_SIGN_STYLE: Automatic
+    scheme:
+      testTargets:
+        - TimelineTests
+  TimelineTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/TimelineTests
+    dependencies:
+      - target: Timeline
