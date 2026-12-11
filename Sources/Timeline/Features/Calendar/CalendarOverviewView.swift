@@ -302,7 +302,7 @@ struct CalendarOverviewView: View {
             start = interval?.start ?? calendar.startOfDay(for: selectedDate)
             end = interval?.end ?? start
         }
-        events = appState.calendarAccess.fetchEvents(from: start, to: end)
+        events = appState.calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: appState.visibleCalendarIdentifiers)
     }
 }
 
