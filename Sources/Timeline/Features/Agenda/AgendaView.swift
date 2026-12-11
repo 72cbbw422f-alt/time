@@ -225,17 +225,43 @@ struct AgendaView: View {
     private var iPadAgenda: some View {
         NavigationSplitView {
             List {
-                ForEach(TimelineTab.allCases) { tab in
-                    Label(tab.rawValue, systemImage: tab.symbol)
-                        .foregroundStyle(tab == .today ? TimelineColor.accent : .primary)
+                Section("Navigering") {
+                    ForEach(TimelineTab.allCases) { tab in
+                        Button {
+                            appState.selectedTab = tab
+                        } label: {
+                            Label(tab.rawValue, systemImage: tab.symbol)
+                                .foregroundStyle(appState.selectedTab == tab ? TimelineColor.accent : .primary)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 Section("Kalendrar") {
-                    Label("Privat", systemImage: "square.fill")
-                        .foregroundStyle(.blue)
-                    Label("Familj", systemImage: "square.fill")
-                        .foregroundStyle(.pink)
-                    Label("Arbete", systemImage: "square.fill")
-                        .foregroundStyle(.purple)
+                    if appState.calendarAccess.accessState.canReadEvents {
+                        ForEach(appState.calendarAccess.availableCalendars(), id: \.calendarIdentifier) { sourceCalendar in
+                            Toggle(isOn: Binding(
+                                get: {
+                                    appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
+                                },
+                                set: { isVisible in
+                                    appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: isVisible)
+                                }
+                            )) {
+                                HStack(spacing: 8) {
+                                    Circle()
+                                        .fill(Color(cgColor: sourceCalendar.cgColor))
+                                        .frame(width: 9, height: 9)
+                                    Text(sourceCalendar.title)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .tint(TimelineColor.accent)
+                        }
+                    } else {
+                        Label("Anslut Apple Kalender för att visa kalendrar", systemImage: "calendar.badge.exclamationmark")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .navigationTitle("TIMELINE")
