@@ -100,10 +100,20 @@ struct RemindersView: View {
     @ViewBuilder
     private func reminderRow(_ item: ReminderItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "circle")
-                .font(.title3)
-                .foregroundStyle(TimelineColor.accent)
-                .padding(.top, 2)
+            Button {
+                guard service.completeReminder(withIdentifier: item.id) else {
+                    loadError = service.lastError ?? "Påminnelsen kunde inte slutföras."
+                    return
+                }
+                items.removeAll { $0.id == item.id }
+            } label: {
+                Image(systemName: "circle")
+                    .font(.title3)
+                    .foregroundStyle(TimelineColor.accent)
+                    .padding(.top, 2)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Markera som klar")
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.title)
                     .font(.body.weight(.medium))
