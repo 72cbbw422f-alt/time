@@ -31,6 +31,10 @@ Last updated: 2026-12-11
 - [x] Delete Apple Calendar events through a destructive confirmation dialog with surfaced errors.
 - [x] Refresh the visible agenda when Apple Calendar reports external store changes.
 - [ ] Replace preview data entirely once connection and empty/error states are validated.
+- [x] Add dedicated calendar navigation for day, ISO week, month and year periods.
+- [x] Add previous/next period navigation and a direct Today action.
+- [x] Add month date selection with event indicators and drill-down to day view.
+- [ ] Validate calendar layouts, event range boundaries and responsiveness on iPhone and iPad.
 
 ## Phase 2 – Apple Reminders (read-only)
 
@@ -47,7 +51,7 @@ Last updated: 2026-12-11
 
 The agenda reads Apple Calendar with full access and supports creating, editing and deleting events. Creation and editing validate the time range; deletion requires explicit confirmation. Save, update and delete failures are surfaced in the UI. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
 
-Apple Reminders currently has read-only integration: TIMELINE lists incomplete reminders but does not yet complete, create, edit or delete them. Search, notification destinations, the Tasks and More tabs, and the final day/week/month/year calendar views are not implemented yet. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
+Apple Reminders currently has read-only integration: TIMELINE lists incomplete reminders but does not yet complete, create, edit or delete them. Search, notification destinations, and the Tasks and More tabs are not implemented yet. Calendar day/week/month/year views are now scaffolded but still need device validation and visual comparison against the approved reference. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
 ## Build locally
 
@@ -67,6 +71,6 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 2. Verify EventKit create, edit and delete flows on physical iPhone and iPad devices.
 3. Refresh the agenda when the EventKit store changes outside TIMELINE.
 4. Implement Apple Reminders access and task presentation.
-5. Build the dedicated day, week, month and year calendar experiences.
+5. Validate and refine day/week/month/year calendar experiences, including a fuller year-at-a-glance layout.
 6. Compare iPhone and iPad screenshots against the approved reference and tune only to match it.
 7. Implement search, notifications and settings destinations.
