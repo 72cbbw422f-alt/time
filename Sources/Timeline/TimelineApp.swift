@@ -32,6 +32,7 @@ final class TimelineAppState {
     }
     let calendarAccess = CalendarAccessService()
     let reminderAccess = ReminderAccessService()
+    let notificationService = LocalNotificationService()
     private(set) var calendarItems: [AgendaItem] = []
     private(set) var isLoadingCalendar = false
 
@@ -102,6 +103,13 @@ final class TimelineAppState {
         }
         UserDefaults.standard.set(Array(hiddenCalendarIdentifiers), forKey: "timeline.hiddenCalendarIdentifiers")
         refreshCalendarEvents()
+    }
+
+    func refreshReminderNotifications() async {
+        reminderAccess.refreshAuthorizationStatus()
+        guard reminderAccess.accessState.canReadReminders else { return }
+        let reminders = await reminderAccess.fetchIncompleteReminders()
+        await notificationService.refreshScheduledReminders(reminders)
     }
 
     func connectCalendar() async {
