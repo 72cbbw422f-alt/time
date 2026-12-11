@@ -6,6 +6,7 @@ struct ReminderItem: Identifiable, Hashable {
     let notes: String?
     let dueDate: Date?
     let listTitle: String
+    let listIdentifier: String
     let priority: Int
     let isCompleted: Bool
 }
