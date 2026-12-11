@@ -35,6 +35,7 @@ final class TimelineAppState {
     let notificationService = LocalNotificationService()
     private(set) var calendarItems: [AgendaItem] = []
     private(set) var isLoadingCalendar = false
+    private(set) var eventStoreRevision = 0
     private var eventStoreObserver: NSObjectProtocol?
 
     init() {
@@ -45,6 +46,7 @@ final class TimelineAppState {
         ) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                self.eventStoreRevision &+= 1
                 self.refreshCalendarEvents()
                 await self.refreshReminderNotifications()
                 await self.refreshEventNotifications()
