@@ -94,7 +94,7 @@ struct TasksView: View {
             }
         }
         .task { await refresh() }
-        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+        .onChange(of: appState.eventStoreRevision) { _, _ in
             Task { await refresh() }
         }
     }
