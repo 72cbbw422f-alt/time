@@ -28,7 +28,7 @@ Last updated: 2026-12-11
 - [ ] Verify EventKit behavior on a real iPhone and iPad.
 - [x] Create events in the default Apple Calendar with time validation and surfaced save errors.
 - [ ] Add event editing and deletion with safe confirmation and error handling.
-- [ ] Refresh visible events on external EventKit store changes.
+- [x] Refresh the visible agenda when Apple Calendar reports external store changes.
 - [ ] Replace preview data entirely once connection and empty/error states are validated.
 
 ## Known limitations
