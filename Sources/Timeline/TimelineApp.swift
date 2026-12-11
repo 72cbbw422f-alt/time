@@ -125,7 +125,7 @@ struct TimelineRootView: View {
                 .tabItem { Label("Idag", systemImage: TimelineTab.today.symbol) }
                 .tag(TimelineTab.today)
 
-            PlaceholderSectionView(title: "Kalender", subtitle: "Dag, vecka, månad och år.")
+            CalendarOverviewView()
                 .tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }
                 .tag(TimelineTab.calendar)
 
