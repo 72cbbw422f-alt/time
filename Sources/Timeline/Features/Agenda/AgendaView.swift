@@ -465,6 +465,7 @@ private struct NewAgendaItemSheet: View {
     let onSave: (AgendaItem) -> Void
 
     @State private var title = ""
+    @State private var detail = ""
     @State private var date: Date
     @State private var startTime: Date
     @State private var endTime: Date
@@ -474,6 +475,7 @@ private struct NewAgendaItemSheet: View {
         self.existingItem = existingItem
         self.onSave = onSave
         _title = State(initialValue: existingItem?.title ?? "")
+        _detail = State(initialValue: existingItem?.detail ?? "")
         _date = State(initialValue: existingItem?.start ?? initialDate)
         _startTime = State(initialValue: existingItem?.start ?? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
         _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
@@ -484,6 +486,7 @@ private struct NewAgendaItemSheet: View {
             Form {
                 Section("Händelse") {
                     TextField("Titel", text: $title)
+                    TextField("Plats / anteckning", text: $detail)
                     DatePicker("Datum", selection: $date, displayedComponents: .date)
                     HStack {
                         Text("Vecka")
@@ -514,7 +517,7 @@ private struct NewAgendaItemSheet: View {
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             start: start,
                             end: end,
-                            detail: existingItem?.detail,
+                            detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
                             category: existingItem?.category ?? .work,
                             isAllDay: existingItem?.isAllDay ?? false
                         ))
