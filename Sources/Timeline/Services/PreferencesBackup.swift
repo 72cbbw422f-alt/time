@@ -45,6 +45,17 @@ struct TimelinePreferencesBackup: Codable {
         guard [5, 15, 30, 60].contains(eventLeadTimeMinutes) else {
             throw BackupError.invalidData
         }
+        guard hiddenCalendarIdentifiers.count <= 500,
+              Set(hiddenCalendarIdentifiers).count == hiddenCalendarIdentifiers.count,
+              hiddenCalendarIdentifiers.allSatisfy(Self.isValidIdentifier),
+              defaultCalendarIdentifier.map(Self.isValidIdentifier) ?? true,
+              defaultReminderListIdentifier.map(Self.isValidIdentifier) ?? true else {
+            throw BackupError.invalidData
+        }
+    }
+
+    private static func isValidIdentifier(_ value: String) -> Bool {
+        !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && value.count <= 512
     }
 
     enum BackupError: LocalizedError {
