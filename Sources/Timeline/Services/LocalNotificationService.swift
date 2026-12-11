@@ -88,6 +88,19 @@ final class LocalNotificationService {
         if eventNotificationsEnabled { await refreshScheduledEvents(events) }
     }
 
+    func restorePreferences(remindersEnabled: Bool, eventsEnabled: Bool, leadTimeMinutes: Int) async {
+        isEnabled = remindersEnabled
+        eventNotificationsEnabled = eventsEnabled
+        eventLeadTimeMinutes = [5, 15, 30, 60].contains(leadTimeMinutes) ? leadTimeMinutes : 15
+        UserDefaults.standard.set(remindersEnabled, forKey: "timeline.reminderNotificationsEnabled")
+        UserDefaults.standard.set(eventsEnabled, forKey: "timeline.eventNotificationsEnabled")
+        UserDefaults.standard.set(eventLeadTimeMinutes, forKey: "timeline.eventLeadTimeMinutes")
+
+        if !remindersEnabled { await cancelScheduledReminders() }
+        if !eventsEnabled { await cancelScheduledEvents() }
+        refreshStatus()
+    }
+
     func cancelScheduledReminders() async {
         await removeNotifications(withPrefix: "timeline.reminder.")
         refreshStatus()
