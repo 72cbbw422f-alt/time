@@ -77,6 +77,7 @@ Last updated: 2026-12-11
 - [x] Refresh upcoming event notifications when calendar data is refreshed and when EventKit reports external changes.
 - [x] Observe EventKit store changes centrally at app-state level so sync continues regardless of the currently visible tab.
 - [x] Publish a lightweight EventKit change revision to visible views; the agenda refreshes its reminder rows without issuing a duplicate calendar fetch.
+- [x] Use the central EventKit change revision in Tasks and Reminders views as well, removing their independent EventKit observers while still refreshing visible reminder data.
 - [x] Publish a calendar-data revision from the central app-state refresh path; day/week/month/year views consume it instead of registering their own EventKit store observer, and calendar visibility changes flow through the same refresh.
 - [x] Route calendar-notification refresh through the central calendar refresh path to avoid duplicate event queries and notification rescheduling on store changes, foreground entry and preference restore.
 - [x] Refresh calendar, reminder and event notification data when the app returns to the foreground.
