@@ -8,6 +8,7 @@ struct AgendaView: View {
     @State private var editingItem: AgendaItem?
     @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
+    @State private var reminderItems: [ReminderItem] = []
 
     private var calendar: Calendar { Calendar.current }
 
@@ -29,12 +30,15 @@ struct AgendaView: View {
         }
         .task {
             appState.refreshCalendarEvents()
+            await refreshReminders()
         }
         .onChange(of: appState.selectedDate) { _, _ in
             appState.refreshCalendarEvents()
+            Task { await refreshReminders() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             appState.refreshCalendarEvents()
+            Task { await refreshReminders() }
         }
         .sheet(isPresented: $showingNewEvent) {
             NewAgendaItemSheet(initialDate: appState.selectedDate) { newItem in
@@ -110,9 +114,11 @@ struct AgendaView: View {
                                 AgendaDaySection(
                                     date: date,
                                     items: itemsFor(date),
+                                    reminders: remindersFor(date),
                                     isToday: calendar.isDateInToday(date),
                                     onSelect: { editingItem = $0 },
-                                    onDelete: { pendingDelete = $0 }
+                                    onDelete: { pendingDelete = $0 },
+                                    onCompleteReminder: completeReminder
                                 )
                                 .id(calendar.startOfDay(for: date))
                             }
@@ -267,6 +273,11 @@ struct AgendaView: View {
                                     onDelete: { pendingDelete = item }
                                 )
                             }
+                            ForEach(remindersFor(date)) { reminder in
+                                ReminderAgendaCard(item: reminder, compact: true) {
+                                    completeReminder(reminder)
+                                }
+                            }
                             Spacer(minLength: 0)
                         }
                         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -354,6 +365,41 @@ struct AgendaView: View {
         .accessibilityLabel("Lägg till händelse")
     }
 
+    private func remindersFor(_ date: Date) -> [ReminderItem] {
+        guard appState.reminderAccess.accessState.canReadReminders else { return [] }
+        let dayStart = calendar.startOfDay(for: date)
+        let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+        let isFirstVisibleDay = calendar.isDate(date, inSameDayAs: visibleDates.first ?? date)
+        return reminderItems.filter { item in
+            guard let dueDate = item.dueDate else { return false }
+            return (dueDate >= dayStart && dueDate < dayEnd) ||
+                (isFirstVisibleDay && dueDate < dayStart)
+        }.sorted {
+            switch ($0.dueDate, $1.dueDate) {
+            case let (left?, right?): return left < right
+            default: return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+            }
+        }
+    }
+
+    private func completeReminder(_ item: ReminderItem) {
+        guard appState.reminderAccess.completeReminder(withIdentifier: item.id) else {
+            saveError = appState.reminderAccess.lastError ?? "Påminnelsen kunde inte slutföras."
+            return
+        }
+        reminderItems.removeAll { $0.id == item.id }
+    }
+
+    @MainActor
+    private func refreshReminders() async {
+        appState.reminderAccess.refreshAuthorizationStatus()
+        guard appState.reminderAccess.accessState.canReadReminders else {
+            reminderItems = []
+            return
+        }
+        reminderItems = await appState.reminderAccess.fetchIncompleteReminders()
+    }
+
     private func itemsFor(_ date: Date) -> [AgendaItem] {
         let dayStart = calendar.startOfDay(for: date)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
@@ -369,9 +415,11 @@ struct AgendaView: View {
 private struct AgendaDaySection: View {
     let date: Date
     let items: [AgendaItem]
+    let reminders: [ReminderItem]
     let isToday: Bool
     let onSelect: (AgendaItem) -> Void
     let onDelete: (AgendaItem) -> Void
+    let onCompleteReminder: (ReminderItem) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -387,8 +435,8 @@ private struct AgendaDaySection: View {
                     .foregroundStyle(TimelineColor.accent)
             }
 
-            if items.isEmpty {
-                Text("Inga händelser")
+            if items.isEmpty && reminders.isEmpty {
+                Text("Inga händelser eller uppgifter")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 12)
@@ -400,7 +448,67 @@ private struct AgendaDaySection: View {
                         onDelete: { onDelete(item) }
                     )
                 }
+                ForEach(reminders) { reminder in
+                    ReminderAgendaCard(item: reminder) {
+                        onCompleteReminder(reminder)
+                    }
+                }
             }
+        }
+    }
+}
+
+private struct ReminderAgendaCard: View {
+    let item: ReminderItem
+    var compact = false
+    let onComplete: () -> Void
+
+    private var isOverdue: Bool {
+        guard let dueDate = item.dueDate else { return false }
+        return dueDate < Calendar.current.startOfDay(for: .now)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: onComplete) {
+                Image(systemName: "circle")
+                    .font(.system(size: compact ? 16 : 18, weight: .medium))
+                    .foregroundStyle(isOverdue ? .red : TimelineColor.accent)
+                    .frame(width: 25)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Markera \(item.title) som klar")
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Image(systemName: "checklist")
+                        .font(.caption.weight(.semibold))
+                    Text(item.title)
+                        .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                        .lineLimit(2)
+                }
+                HStack(spacing: 5) {
+                    Text(isOverdue ? "Försenad" : "Påminnelse")
+                    Text("·")
+                    Text(item.listTitle)
+                    if item.priority == 1 {
+                        Text("· Hög prioritet")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(isOverdue ? .red : .secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, compact ? 8 : 10)
+        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .overlay(alignment: .leading) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(isOverdue ? Color.red : TimelineColor.accent)
+                .frame(width: 4)
+                .padding(.vertical, 6)
         }
     }
 }
