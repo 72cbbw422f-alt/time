@@ -452,7 +452,7 @@ struct AgendaView: View {
         return displayedItems
             .filter { item in
                 let itemEnd = item.end ?? item.start
-                return item.start < dayEnd && itemEnd >= dayStart
+                return item.start < dayEnd && itemEnd > dayStart
             }
             .sorted { $0.start < $1.start }
     }
