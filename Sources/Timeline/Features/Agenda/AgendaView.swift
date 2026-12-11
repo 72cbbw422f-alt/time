@@ -150,7 +150,7 @@ struct AgendaView: View {
                 .padding(.trailing, 22)
                 .padding(.bottom, 20)
         }
-        .preferredColorScheme(nil)
+        
     }
 
     private var header: some View {
