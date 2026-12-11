@@ -166,7 +166,7 @@ struct TimelineRootView: View {
                 .tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }
                 .tag(TimelineTab.calendar)
 
-            PlaceholderSectionView(title: "Uppgifter", subtitle: "Din planering samlad på ett ställe.")
+            TasksView()
                 .tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }
                 .tag(TimelineTab.tasks)
 
