@@ -117,8 +117,8 @@ final class CalendarAccessService {
             return false
         }
         guard item.id == originalItem.id,
-              let event = eventStore.event(withIdentifier: originalItem.id) else {
-            lastError = "Händelsen finns inte längre i Apple Kalender. Uppdatera agendan och öppna den igen."
+              let event = findEvent(for: originalItem) else {
+            lastError = "Det valda tillfället kunde inte hittas i Apple Kalender. Uppdatera agendan och öppna det igen."
             return false
         }
 
@@ -157,7 +157,7 @@ final class CalendarAccessService {
     }
 
     @discardableResult
-    func deleteEvent(withIdentifier identifier: String) -> Bool {
+    func deleteEvent(_ item: AgendaItem) -> Bool {
         guard accessState.canReadEvents else {
             lastError = "Full kalenderåtkomst krävs för att ta bort händelser."
             return false
@@ -175,6 +175,38 @@ final class CalendarAccessService {
             lastError = error.localizedDescription
             return false
         }
+    }
+
+    private func findEvent(for item: AgendaItem) -> EKEvent? {
+        guard let identifier = item.eventIdentifier else { return nil }
+        let calendar = Calendar.current
+        let searchStart = item.start.addingTimeInterval(-86_400)
+        let searchEnd = item.start.addingTimeInterval(86_400)
+        let selectedCalendar = item.calendarIdentifier.flatMap { calendarIdentifier in
+            eventStore.calendars(for: .event).first { $0.calendarIdentifier == calendarIdentifier }
+        }
+        let predicate = eventStore.predicateForEvents(
+            withStart: searchStart,
+            end: searchEnd,
+            calendars: selectedCalendar.map { [$0] }
+        )
+        return eventStore.events(matching: predicate).first { event in
+            guard event.eventIdentifier == identifier else { return false }
+            switch (event.occurrenceDate, item.occurrenceDate) {
+            case let (eventDate?, itemDate?):
+                return abs(eventDate.timeIntervalSince(itemDate)) < 1
+            case (nil, nil):
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    private static func occurrenceIdentifier(for event: EKEvent) -> String {
+        guard let identifier = event.eventIdentifier else { return UUID().uuidString }
+        guard let occurrenceDate = event.occurrenceDate else { return identifier }
+        return "\(identifier)::\(occurrenceDate.timeIntervalSince1970)"
     }
 
     private static func recurrenceFrequency(from name: String) -> EKRecurrenceFrequency? {
@@ -227,7 +259,7 @@ final class CalendarAccessService {
             .sorted { $0.startDate < $1.startDate }
             .map { event in
                 AgendaItem(
-                    id: event.eventIdentifier ?? UUID().uuidString,
+                    id: Self.occurrenceIdentifier(for: event),
                     title: event.title?.isEmpty == false ? event.title : "Namnlös händelse",
                     start: event.startDate,
                     end: event.endDate,
