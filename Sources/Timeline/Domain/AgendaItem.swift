@@ -18,6 +18,7 @@ struct AgendaItem: Identifiable, Hashable {
     let detail: String?
     let category: AgendaCategory
     let isAllDay: Bool
+    let calendarColorHex: String?
 
     init(
         id: String = UUID().uuidString,
@@ -26,7 +27,8 @@ struct AgendaItem: Identifiable, Hashable {
         end: Date? = nil,
         detail: String? = nil,
         category: AgendaCategory,
-        isAllDay: Bool = false
+        isAllDay: Bool = false,
+        calendarColorHex: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -35,6 +37,7 @@ struct AgendaItem: Identifiable, Hashable {
         self.detail = detail
         self.category = category
         self.isAllDay = isAllDay
+        self.calendarColorHex = calendarColorHex
     }
 }
 
