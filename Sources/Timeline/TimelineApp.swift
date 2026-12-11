@@ -43,6 +43,13 @@ final class TimelineAppState {
         isLoadingCalendar = false
     }
 
+    @discardableResult
+    func saveCalendarEvent(_ item: AgendaItem) -> Bool {
+        guard calendarAccess.createEvent(item) else { return false }
+        refreshCalendarEvents()
+        return true
+    }
+
     func connectCalendar() async {
         isLoadingCalendar = true
         let granted = await calendarAccess.requestFullAccess()
