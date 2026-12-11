@@ -124,13 +124,13 @@ final class LocalNotificationService {
         if !remindersEnabled {
             await enqueueReminderOperation {
                 guard reminderRevision == self.reminderRequestRevision else { return }
-                await self.removeNotifications(withPrefix: "timeline.reminder.")
+                await self.removeAllNotifications(withPrefix: "timeline.reminder.")
             }
         }
         if !eventsEnabled {
             await enqueueEventOperation {
                 guard eventRevision == self.eventRequestRevision else { return }
-                await self.removeNotifications(withPrefix: "timeline.event.")
+                await self.removeAllNotifications(withPrefix: "timeline.event.")
             }
         }
         refreshStatus()
@@ -141,7 +141,7 @@ final class LocalNotificationService {
         let revision = reminderRequestRevision
         await enqueueReminderOperation {
             guard revision == self.reminderRequestRevision else { return }
-            await self.removeNotifications(withPrefix: "timeline.reminder.")
+            await self.removeAllNotifications(withPrefix: "timeline.reminder.")
         }
         refreshStatus()
     }
@@ -151,7 +151,7 @@ final class LocalNotificationService {
         let revision = eventRequestRevision
         await enqueueEventOperation {
             guard revision == self.eventRequestRevision else { return }
-            await self.removeNotifications(withPrefix: "timeline.event.")
+            await self.removeAllNotifications(withPrefix: "timeline.event.")
         }
         refreshStatus()
     }
@@ -166,7 +166,7 @@ final class LocalNotificationService {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
             await enqueueReminderOperation {
                 guard revision == self.reminderRequestRevision else { return }
-                await self.removeNotifications(withPrefix: "timeline.reminder.")
+                await self.removeAllNotifications(withPrefix: "timeline.reminder.")
             }
             return
         }
@@ -186,7 +186,7 @@ final class LocalNotificationService {
             lastError = "Notisbehörigheten är avstängd i iOS-inställningarna."
             await enqueueEventOperation {
                 guard revision == self.eventRequestRevision else { return }
-                await self.removeNotifications(withPrefix: "timeline.event.")
+                await self.removeAllNotifications(withPrefix: "timeline.event.")
             }
             return
         }
