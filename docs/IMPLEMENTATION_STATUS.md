@@ -26,13 +26,14 @@ Last updated: 2026-12-11
 - [x] All-day events are labeled as all-day.
 - [x] Events spanning midnight are included in each overlapping day section.
 - [ ] Verify EventKit behavior on a real iPhone and iPad.
-- [ ] Add event creation, editing and deletion with safe save/error handling.
+- [x] Create events in the default Apple Calendar with time validation and surfaced save errors.
+- [ ] Add event editing and deletion with safe confirmation and error handling.
 - [ ] Refresh visible events on external EventKit store changes.
 - [ ] Replace preview data entirely once connection and empty/error states are validated.
 
 ## Known limitations
 
-The current calendar integration is **read-only**. With full calendar access, the agenda displays Apple Calendar events for the selected date and following 14 days. Without full access, deterministic in-memory preview data remains visible. The quick-add sheet is still a temporary local preview flow; it does not write to Apple Calendar and is not persistent.
+The agenda reads Apple Calendar with full access and can create a new event in the system default calendar. Creation validates the time range and reports save failures. Editing and deletion are not implemented. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
 
 Search, notification destinations, the other main tabs, Apple Reminders integration, and the final day/week/month/year calendar views are not implemented yet. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
@@ -51,7 +52,7 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 ## Next engineering tasks
 
 1. Compile the project and run the ISOWeek tests using the current Xcode toolchain.
-2. Implement persistent EventKit event creation, editing and deletion, including validation and surfaced errors.
+2. Implement EventKit event editing and deletion, including confirmation and surfaced errors.
 3. Refresh the agenda when the EventKit store changes outside TIMELINE.
 4. Implement Apple Reminders access and task presentation.
 5. Build the dedicated day, week, month and year calendar experiences.
