@@ -5,6 +5,8 @@ struct MoreSettingsView: View {
     @Environment(TimelineAppState.self) private var appState
     @State private var calendars: [EKCalendar] = []
     @State private var isConnecting = false
+    @State private var reminderLists: [EKCalendar] = []
+    @State private var isConnectingReminders = false
 
     var body: some View {
         NavigationStack {
@@ -26,6 +28,15 @@ struct MoreSettingsView: View {
                             Text("Inga kalendrar hittades.")
                                 .foregroundStyle(.secondary)
                         } else {
+                            Picker("Standardkalender för nya händelser", selection: Binding(
+                                get: { appState.defaultCalendarIdentifier },
+                                set: { appState.setDefaultCalendar($0) }
+                            )) {
+                                Text("Apple Kalenders standard").tag(nil as String?)
+                                ForEach(calendars, id: \.calendarIdentifier) { calendar in
+                                    Text(calendar.title).tag(calendar.calendarIdentifier as String?)
+                                }
+                            }
                             ForEach(calendars, id: \.calendarIdentifier) { calendar in
                                 Toggle(isOn: visibilityBinding(for: calendar)) {
                                     VStack(alignment: .leading, spacing: 2) {
@@ -58,6 +69,43 @@ struct MoreSettingsView: View {
                     Text("Dölj kalendrar som du inte vill se i agendan och kalenderns vyer. Händelserna finns kvar i Apple Kalender.")
                 }
 
+                Section {
+                    if appState.reminderAccess.accessState.canReadReminders {
+                        if reminderLists.isEmpty {
+                            Text("Inga påminnelselistor hittades.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Picker("Standardlista för nya påminnelser", selection: Binding(
+                                get: { appState.defaultReminderListIdentifier },
+                                set: { appState.setDefaultReminderList($0) }
+                            )) {
+                                Text("Apple Påminnelsers standard").tag(nil as String?)
+                                ForEach(reminderLists, id: \.calendarIdentifier) { list in
+                                    Text(list.title).tag(list.calendarIdentifier as String?)
+                                }
+                            }
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(reminderAccessMessage)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            if appState.reminderAccess.accessState == .notDetermined {
+                                Button {
+                                    Task { await connectReminders() }
+                                } label: {
+                                    if isConnectingReminders { ProgressView() } else { Text("Anslut Apple Påminnelser") }
+                                }
+                                .disabled(isConnectingReminders)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Påminnelser")
+                } footer: {
+                    Text("Välj var nya påminnelser ska sparas. Befintliga påminnelser behåller alltid sin nuvarande lista.")
+                }
+
                 Section("Om TIMELINE") {
                     LabeledContent("Version", value: "Förhandsversion")
                     LabeledContent("Kalenderdata", value: "Apple Kalender")
@@ -66,9 +114,24 @@ struct MoreSettingsView: View {
             }
             .navigationTitle("Mer")
         }
-        .task { loadCalendars() }
+        .task {
+            loadCalendars()
+            loadReminderLists()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
             loadCalendars()
+            loadReminderLists()
+        }
+    }
+
+    private var reminderAccessMessage: String {
+        switch appState.reminderAccess.accessState {
+        case .notDetermined: "Anslut Apple Påminnelser för att välja standardlista."
+        case .writeOnly: "Full åtkomst krävs för att visa och välja påminnelselistor."
+        case .denied: "Åtkomst nekad. Ändra behörigheten i iOS-inställningarna."
+        case .restricted: "Påminnelser är begränsade på enheten."
+        case .unknown: "Behörighetsstatus kunde inte fastställas."
+        case .fullAccess: ""
         }
     }
 
@@ -99,6 +162,19 @@ struct MoreSettingsView: View {
     private func loadCalendars() {
         appState.calendarAccess.refreshAuthorizationStatus()
         calendars = appState.calendarAccess.availableCalendars()
+    }
+
+    private func loadReminderLists() {
+        appState.reminderAccess.refreshAuthorizationStatus()
+        reminderLists = appState.reminderAccess.availableReminderLists()
+    }
+
+    @MainActor
+    private func connectReminders() async {
+        isConnectingReminders = true
+        _ = await appState.reminderAccess.requestFullAccess()
+        loadReminderLists()
+        isConnectingReminders = false
     }
 
     @MainActor
