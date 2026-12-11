@@ -20,6 +20,8 @@ struct AgendaItem: Identifiable, Hashable {
     let isAllDay: Bool
     let calendarColorHex: String?
     let calendarIdentifier: String?
+    let recurrenceFrequency: String?
+    let recurrenceInterval: Int
 
     init(
         id: String = UUID().uuidString,
@@ -30,7 +32,9 @@ struct AgendaItem: Identifiable, Hashable {
         category: AgendaCategory,
         isAllDay: Bool = false,
         calendarColorHex: String? = nil,
-        calendarIdentifier: String? = nil
+        calendarIdentifier: String? = nil,
+        recurrenceFrequency: String? = nil,
+        recurrenceInterval: Int = 1
     ) {
         self.id = id
         self.title = title
@@ -41,6 +45,8 @@ struct AgendaItem: Identifiable, Hashable {
         self.isAllDay = isAllDay
         self.calendarColorHex = calendarColorHex
         self.calendarIdentifier = calendarIdentifier
+        self.recurrenceFrequency = recurrenceFrequency
+        self.recurrenceInterval = max(1, recurrenceInterval)
     }
 }
 
