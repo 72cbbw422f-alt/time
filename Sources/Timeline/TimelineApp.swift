@@ -36,6 +36,7 @@ final class TimelineAppState {
     private(set) var calendarItems: [AgendaItem] = []
     private(set) var isLoadingCalendar = false
     private(set) var eventStoreRevision = 0
+    private(set) var calendarDataRevision = 0
     private var eventStoreObserver: NSObjectProtocol?
     private var reminderRefreshRevision = 0
     private var eventNotificationRefreshRevision = 0
@@ -63,6 +64,7 @@ final class TimelineAppState {
         calendarAccess.refreshAuthorizationStatus()
         guard isCalendarConnected else {
             calendarItems = []
+            calendarDataRevision &+= 1
             Task { await refreshEventNotifications() }
             return
         }
@@ -72,6 +74,7 @@ final class TimelineAppState {
         let end = calendar.date(byAdding: .day, value: 15, to: start) ?? start
         isLoadingCalendar = true
         calendarItems = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
+        calendarDataRevision &+= 1
         isLoadingCalendar = false
         Task { await refreshEventNotifications() }
     }
