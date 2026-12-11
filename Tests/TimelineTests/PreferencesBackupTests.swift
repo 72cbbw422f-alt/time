@@ -83,6 +83,33 @@ final class PreferencesBackupTests: XCTestCase {
         XCTAssertThrowsError(try backup.validate())
     }
 
+
+    func testRejectsOversizedCalendarIdentifier() throws {
+        let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": [String(repeating: "a", count: 513)]])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertThrowsError(try backup.validate())
+    }
+
+    func testRejectsOversizedDefaultReminderListIdentifier() throws {
+        let data = try encodedBackup(overriding: ["defaultReminderListIdentifier": String(repeating: "r", count: 513)])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertThrowsError(try backup.validate())
+    }
+
+    func testAcceptsMaximumIdentifierLength() throws {
+        let identifier = String(repeating: "x", count: 512)
+        let data = try encodedBackup(overriding: [
+            "hiddenCalendarIdentifiers": [identifier],
+            "defaultCalendarIdentifier": identifier,
+            "defaultReminderListIdentifier": identifier
+        ])
+        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
+
+        XCTAssertNoThrow(try backup.validate())
+    }
+
     private func encodedBackup(overriding values: [String: Any]) throws -> Data {
         var object: [String: Any] = [
             "schemaVersion": TimelinePreferencesBackup.currentSchemaVersion,
