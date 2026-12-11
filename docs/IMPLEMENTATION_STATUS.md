@@ -11,23 +11,30 @@ Last updated: 2026-12-11
 - [x] ISO 8601 week utility implemented.
 - [x] ISO week boundary tests added.
 - [x] Initial responsive iPhone/iPad agenda UI added.
-- [x] Temporary preview events and local-only quick-add flow added.
 
-## Phase 1 – Design-faithful app shell
+## Phase 1 – Agenda and calendar access
 
 - [x] Continuous agenda structure for today and the following days.
 - [x] Date strip with week number on every visible date.
 - [x] Week number shown in each day heading.
 - [x] iPad sidebar and multi-day columns scaffolded.
 - [x] Light/Dark adaptive system surfaces.
-- [ ] Compare against the original reference image on actual iPhone and iPad screenshots.
-- [ ] Tune exact spacing, typography, colors and card proportions after visual comparison.
-- [ ] Add functional search and notification destinations.
-- [ ] Replace preview-only event creation with EventKit.
+- [x] EventKit full-calendar authorization request.
+- [x] Agenda requests calendar permission explicitly from an in-context connection prompt.
+- [x] Authorized Apple Calendar events are fetched for the selected date range and displayed in the agenda.
+- [x] Calendar permission states have user-facing explanations.
+- [x] All-day events are labeled as all-day.
+- [x] Events spanning midnight are included in each overlapping day section.
+- [ ] Verify EventKit behavior on a real iPhone and iPad.
+- [ ] Add event creation, editing and deletion with safe save/error handling.
+- [ ] Refresh visible events on external EventKit store changes.
+- [ ] Replace preview data entirely once connection and empty/error states are validated.
 
-- [x] Add an isolated EventKit authorization/read service (not yet connected to the UI).\n\n## Important implementation boundary
+## Known limitations
 
-The current agenda is a UI foundation using deterministic in-memory preview data. An EventKit calendar authorization/read service now exists, but it is **not yet connected to the agenda UI**. The app does not yet read or write Apple Calendar from the visible screens, and Apple Reminders integration is not implemented. Quick-added preview items are not persisted and will disappear when the app restarts. No IPA or release build has been produced.
+The current calendar integration is **read-only**. With full calendar access, the agenda displays Apple Calendar events for the selected date and following 14 days. Without full access, deterministic in-memory preview data remains visible. The quick-add sheet is still a temporary local preview flow; it does not write to Apple Calendar and is not persistent.
+
+Search, notification destinations, the other main tabs, Apple Reminders integration, and the final day/week/month/year calendar views are not implemented yet. The iPad layout is an initial scaffold and has not been compared against the approved reference image on-device. No IPA or release build has been produced, and no Xcode compilation or test run has been verified in this environment.
 
 ## Build locally
 
@@ -43,8 +50,10 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 
 ## Next engineering tasks
 
-1. Inspect and validate the generated Xcode project and compile on the current Xcode toolchain.
-2. Run the ISOWeek unit tests.
-3. Compare iPhone and iPad screenshots to the approved reference; adjust only to match it.
-4. Implement EventKit authorization and read-only event fetching behind a repository/service boundary.
-5. Connect the agenda to real calendar data only after permissions and error states are handled.
+1. Compile the project and run the ISOWeek tests using the current Xcode toolchain.
+2. Implement persistent EventKit event creation, editing and deletion, including validation and surfaced errors.
+3. Refresh the agenda when the EventKit store changes outside TIMELINE.
+4. Implement Apple Reminders access and task presentation.
+5. Build the dedicated day, week, month and year calendar experiences.
+6. Compare iPhone and iPad screenshots against the approved reference and tune only to match it.
+7. Implement search, notifications and settings destinations.
