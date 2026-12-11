@@ -124,7 +124,10 @@ final class TimelineAppState {
 
     func refreshEventNotifications() async {
         calendarAccess.refreshAuthorizationStatus()
-        guard calendarAccess.accessState.canReadEvents else { return }
+        guard calendarAccess.accessState.canReadEvents else {
+            await notificationService.cancelScheduledEvents()
+            return
+        }
         let start = Date.now
         let end = Calendar.current.date(byAdding: .day, value: 60, to: start) ?? start
         let events = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
@@ -133,7 +136,10 @@ final class TimelineAppState {
 
     func refreshReminderNotifications() async {
         reminderAccess.refreshAuthorizationStatus()
-        guard reminderAccess.accessState.canReadReminders else { return }
+        guard reminderAccess.accessState.canReadReminders else {
+            await notificationService.cancelScheduledReminders()
+            return
+        }
         let reminders = await reminderAccess.fetchIncompleteReminders()
         await notificationService.refreshScheduledReminders(reminders)
     }
@@ -186,7 +192,7 @@ enum TimelineTab: String, CaseIterable, Identifiable {
 
 struct TimelineRootView: View {
     @Environment(TimelineAppState.self) private var appState
-    @Environment(\\.scenePhase) private var scenePhase
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: Binding(
