@@ -185,7 +185,6 @@ struct TasksView: View {
         isLoading = true
         errorMessage = nil
         items = await service.fetchIncompleteReminders()
-        await appState.notificationService.refreshScheduledReminders(items)
         errorMessage = service.lastError
         isLoading = false
     }
