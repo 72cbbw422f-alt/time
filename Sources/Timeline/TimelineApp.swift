@@ -1,5 +1,6 @@
 import SwiftUI
 import Observation
+import EventKit
 
 @main
 struct TimelineApp: App {
@@ -20,6 +21,13 @@ final class TimelineAppState {
     var appearance: TimelineAppearance = .system
     var selectedTab: TimelineTab = .today
     var selectedDate: Date = .now
+    var hiddenCalendarIdentifiers: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "timeline.hiddenCalendarIdentifiers") ?? [])
+
+    var visibleCalendarIdentifiers: Set<String>? {
+        let all = Set(calendarAccess.availableCalendars().map(\.calendarIdentifier))
+        let visible = all.subtracting(hiddenCalendarIdentifiers)
+        return hiddenCalendarIdentifiers.isEmpty ? nil : visible
+    }
     let calendarAccess = CalendarAccessService()
     let reminderAccess = ReminderAccessService()
     private(set) var calendarItems: [AgendaItem] = []
@@ -40,7 +48,7 @@ final class TimelineAppState {
         let start = calendar.startOfDay(for: selectedDate)
         let end = calendar.date(byAdding: .day, value: 15, to: start) ?? start
         isLoadingCalendar = true
-        calendarItems = calendarAccess.fetchEvents(from: start, to: end)
+        calendarItems = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
         isLoadingCalendar = false
     }
 
@@ -65,6 +73,16 @@ final class TimelineAppState {
         guard calendarAccess.deleteEvent(withIdentifier: id) else { return false }
         refreshCalendarEvents()
         return true
+    }
+
+    func setCalendarVisible(_ identifier: String, isVisible: Bool) {
+        if isVisible {
+            hiddenCalendarIdentifiers.remove(identifier)
+        } else {
+            hiddenCalendarIdentifiers.insert(identifier)
+        }
+        UserDefaults.standard.set(Array(hiddenCalendarIdentifiers), forKey: "timeline.hiddenCalendarIdentifiers")
+        refreshCalendarEvents()
     }
 
     func connectCalendar() async {
@@ -137,7 +155,7 @@ struct TimelineRootView: View {
                 .tabItem { Label("Påminnelser", systemImage: TimelineTab.reminders.symbol) }
                 .tag(TimelineTab.reminders)
 
-            PlaceholderSectionView(title: "Mer", subtitle: "Inställningar och kalenderhantering.")
+            MoreSettingsView()
                 .tabItem { Label("Mer", systemImage: TimelineTab.more.symbol) }
                 .tag(TimelineTab.more)
         }
