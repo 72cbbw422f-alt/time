@@ -54,6 +54,28 @@ final class ReminderAccessService {
         }
     }
 
+    @discardableResult
+    func completeReminder(withIdentifier identifier: String) -> Bool {
+        guard accessState.canReadReminders else {
+            lastError = "Full åtkomst till Påminnelser krävs för att slutföra en påminnelse."
+            return false
+        }
+        guard let reminder = eventStore.calendarItem(withIdentifier: identifier) as? EKReminder else {
+            lastError = "Påminnelsen kunde inte hittas. Uppdatera listan och försök igen."
+            return false
+        }
+        reminder.isCompleted = true
+        reminder.completionDate = .now
+        do {
+            try eventStore.save(reminder, commit: true)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
     func fetchIncompleteReminders() async -> [ReminderItem] {
         refreshAuthorizationStatus()
         guard accessState.canReadReminders else { return [] }
