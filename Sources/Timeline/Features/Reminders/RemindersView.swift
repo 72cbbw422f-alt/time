@@ -84,7 +84,7 @@ struct RemindersView: View {
         }
         .sheet(isPresented: $showingNewReminder) {
             ReminderEditorSheet { title, notes, dueDate, priority in
-                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, priority: priority) else {
+                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, priority: priority, preferredListIdentifier: appState.defaultReminderListIdentifier) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte skapas."
                     return false
                 }
