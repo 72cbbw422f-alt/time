@@ -65,6 +65,7 @@ Last updated: 2026-12-11
 - [x] Add opt-in UserNotifications scheduling for upcoming dated reminders, including authorization state and cancellation when disabled.
 - [ ] Verify authorization and reminder fetching on physical iPhone and iPad.
 - [ ] Verify create, edit, complete and delete with real iCloud, Google/Exchange and restricted reminder lists.
+- [ ] Verify local notification permission, scheduling, cancellation and delivery on a physical iPhone.
 
 ## Known limitations
 
@@ -92,4 +93,4 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 4. Validate agenda reminder grouping, overdue handling, calendar colors and completion on device; include undated reminders in a deliberate dedicated area if desired.
 5. Validate and refine day/week/month/year calendar experiences, including a fuller year-at-a-glance layout.
 6. Compare iPhone and iPad screenshots against the approved reference and tune only to match it.
-7. Implement search, notifications, backup/preferences, and remaining agenda integrations.
+7. Implement calendar-event notifications with configurable lead times, backup/preferences, and remaining agenda integrations.
