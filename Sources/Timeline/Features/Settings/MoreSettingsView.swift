@@ -8,6 +8,12 @@ struct MoreSettingsView: View {
     @State private var reminderLists: [EKCalendar] = []
     @State private var isConnectingReminders = false
     @State private var isUpdatingNotifications = false
+    @State private var backupDocument: PreferencesBackupDocument?
+    @State private var isExportingBackup = false
+    @State private var isImportingBackup = false
+    @State private var pendingBackup: TimelinePreferencesBackup?
+    @State private var isConfirmingRestore = false
+    @State private var backupMessage: String?
 
     var body: some View {
         NavigationStack {
@@ -211,6 +217,24 @@ struct MoreSettingsView: View {
                     Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 60 kommande händelser schemaläggs åt gången.")
                 }
 
+                Section {
+                    Button {
+                        backupDocument = PreferencesBackupDocument(backup: appState.makePreferencesBackup())
+                        isExportingBackup = true
+                    } label: {
+                        Label("Exportera inställningar", systemImage: "square.and.arrow.up")
+                    }
+                    Button {
+                        isImportingBackup = true
+                    } label: {
+                        Label("Importera inställningar", systemImage: "square.and.arrow.down")
+                    }
+                } header: {
+                    Text("Säkerhetskopia")
+                } footer: {
+                    Text("Exporten innehåller TIMELINE:s tema, kalenderfilter, standardval och notisinställningar. Händelser och påminnelser i Apple Kalender och Apple Påminnelser ingår inte. Import ersätter motsvarande TIMELINE-inställningar efter bekräftelse.")
+                }
+
                 Section("Om TIMELINE") {
                     LabeledContent("Version", value: "Förhandsversion")
                     LabeledContent("Kalenderdata", value: "Apple Kalender")
@@ -219,12 +243,74 @@ struct MoreSettingsView: View {
             }
             .navigationTitle("Mer")
         }
+        .fileExporter(
+            isPresented: $isExportingBackup,
+            document: backupDocument,
+            contentType: .json,
+            defaultFilename: "TIMELINE-installningar"
+        ) { result in
+            if case .failure(let error) = result {
+                backupMessage = "Säkerhetskopian kunde inte exporteras: \(error.localizedDescription)"
+            }
+            backupDocument = nil
+        }
+        .fileImporter(
+            isPresented: $isImportingBackup,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            handleBackupImport(result)
+        }
+        .confirmationDialog(
+            "Ersätta TIMELINE:s inställningar?",
+            isPresented: $isConfirmingRestore,
+            titleVisibility: .visible
+        ) {
+            Button("Återställ inställningar", role: .destructive) {
+                guard let backup = pendingBackup else { return }
+                Task {
+                    await appState.restorePreferences(from: backup)
+                    loadCalendars()
+                    loadReminderLists()
+                    pendingBackup = nil
+                    backupMessage = "TIMELINE:s inställningar har återställts."
+                }
+            }
+            Button("Avbryt", role: .cancel) { pendingBackup = nil }
+        } message: {
+            Text("Nuvarande tema, kalenderfilter, standardval och notisinställningar ersätts. Dina Apple-händelser och påminnelser påverkas inte.")
+        }
+        .alert("Säkerhetskopia", isPresented: Binding(
+            get: { backupMessage != nil },
+            set: { if !$0 { backupMessage = nil } }
+        )) {
+            Button("OK") { backupMessage = nil }
+        } message: {
+            Text(backupMessage ?? "")
+        }
         .task {
             loadCalendars()
             loadReminderLists()
             appState.notificationService.refreshStatus()
             await appState.refreshReminderNotifications()
             await appState.refreshEventNotifications()
+        }
+    }
+
+    private func handleBackupImport(_ result: Result<[URL], Error>) {
+        do {
+            guard let url = try result.get().first else { return }
+            let didAccess = url.startAccessingSecurityScopedResource()
+            defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
+            let data = try Data(contentsOf: url)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            let backup = try decoder.decode(TimelinePreferencesBackup.self, from: data)
+            try backup.validate()
+            pendingBackup = backup
+            isConfirmingRestore = true
+        } catch {
+            backupMessage = "Filen kunde inte läsas som en giltig TIMELINE-säkerhetskopia: \(error.localizedDescription)"
         }
     }
 
