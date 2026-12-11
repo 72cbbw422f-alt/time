@@ -55,7 +55,9 @@ final class LocalNotificationService {
     @discardableResult
     func setEnabled(_ enabled: Bool, reminders: [ReminderItem]) async -> Bool {
         lastError = nil
-        if enabled && !canSchedule && !(await requestPermissionIfNeeded()) { return false }
+        if enabled && !canSchedule {
+            guard await requestPermissionIfNeeded() else { return false }
+        }
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
         if enabled { await schedule(reminders) }
