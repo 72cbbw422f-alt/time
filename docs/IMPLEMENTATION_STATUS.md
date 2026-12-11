@@ -52,6 +52,7 @@ Last updated: 2026-12-11
 - [ ] Validate calendar layouts, event range boundaries and responsiveness on iPhone and iPad.
 - [x] Add per-calendar visibility controls in More settings.
 - [x] Replace placeholder calendar names in the iPad sidebar with the user's actual EventKit calendars, source colors and live visibility toggles; make sidebar navigation entries actionable.
+- [x] Keep the iPad agenda heading and ISO week label synchronized with the shared selected date instead of always displaying today's date.
 - [x] Persist hidden calendar identifiers and apply filters to agenda and calendar views.
 - [x] Choose and persist the default destination calendar for newly created events, with system-default fallback.
 - [x] Add persistent System/Light/Dark appearance selection.
