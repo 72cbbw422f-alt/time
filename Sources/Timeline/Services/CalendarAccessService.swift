@@ -147,13 +147,20 @@ final class CalendarAccessService {
         }
     }
 
-    func fetchEvents(from startDate: Date, to endDate: Date) -> [AgendaItem] {
+    func fetchEvents(from startDate: Date, to endDate: Date, calendarIdentifiers: Set<String>? = nil) -> [AgendaItem] {
         guard accessState.canReadEvents else { return [] }
+        let selectedCalendars: [EKCalendar]?
+        if let calendarIdentifiers {
+            selectedCalendars = eventStore.calendars(for: .event).filter { calendarIdentifiers.contains($0.calendarIdentifier) }
+            if selectedCalendars?.isEmpty == true { return [] }
+        } else {
+            selectedCalendars = nil
+        }
 
         let predicate = eventStore.predicateForEvents(
             withStart: startDate,
             end: endDate,
-            calendars: nil
+            calendars: selectedCalendars
         )
 
         return eventStore.events(matching: predicate)
