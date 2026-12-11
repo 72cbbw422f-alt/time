@@ -37,8 +37,9 @@ struct AgendaView: View {
             appState.refreshCalendarEvents()
             Task { await refreshReminders() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
-            appState.refreshCalendarEvents()
+        .onChange(of: appState.eventStoreRevision) { _, _ in
+            // Calendar data is refreshed centrally by TimelineAppState.
+            // The agenda only refreshes its separately loaded reminder rows here.
             Task { await refreshReminders() }
         }
         .sheet(isPresented: $showingSearch) {
