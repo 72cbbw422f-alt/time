@@ -53,6 +53,7 @@ final class TimelineAppState {
         isLoadingCalendar = true
         calendarItems = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
         isLoadingCalendar = false
+        Task { await refreshEventNotifications() }
     }
 
     @discardableResult
@@ -103,6 +104,15 @@ final class TimelineAppState {
         }
         UserDefaults.standard.set(Array(hiddenCalendarIdentifiers), forKey: "timeline.hiddenCalendarIdentifiers")
         refreshCalendarEvents()
+    }
+
+    func refreshEventNotifications() async {
+        calendarAccess.refreshAuthorizationStatus()
+        guard calendarAccess.accessState.canReadEvents else { return }
+        let start = Date.now
+        let end = Calendar.current.date(byAdding: .day, value: 60, to: start) ?? start
+        let events = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
+        await notificationService.refreshScheduledEvents(events)
     }
 
     func refreshReminderNotifications() async {
