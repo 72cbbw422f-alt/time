@@ -150,3 +150,10 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - Exact event lookup now treats a missing original calendar as a hard lookup failure. It does not broaden a calendar-scoped query to every available calendar, avoiding accidental matches after calendar removal or account disconnection.
 - If an item has no calendar identifier (for example, local preview data), the lookup may still use the bounded all-calendar query; EventKit-backed fetched events carry their calendar identifier.
 - This is a defensive code-path change and still needs device validation with removed calendars, account disconnection, and calendar moves.
+
+
+## Automated iOS test workflow
+
+- Added a GitHub Actions workflow on macOS that installs XcodeGen, generates the Xcode project from `project.yml`, then builds the app and runs the `Timeline` unit-test scheme on an iPhone 16 simulator.
+- Workflow runs for pushes and pull requests to `main`, and can also be started manually.
+- The first hosted run must complete before treating the workflow as validated. No local Xcode build or IPA has been produced in this environment.
