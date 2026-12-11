@@ -62,6 +62,34 @@ final class CalendarAccessService {
         return eventStore.calendars(for: .event)
     }
 
+    @discardableResult
+    func createEvent(_ item: AgendaItem) -> Bool {
+        guard accessState.canReadEvents else {
+            lastError = "Full kalenderåtkomst krävs för att skapa händelser."
+            return false
+        }
+        guard let targetCalendar = eventStore.defaultCalendarForNewEvents else {
+            lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
+            return false
+        }
+
+        let event = EKEvent(eventStore: eventStore)
+        event.title = item.title
+        event.startDate = item.start
+        event.endDate = item.end ?? item.start.addingTimeInterval(3600)
+        event.calendar = targetCalendar
+        event.isAllDay = item.isAllDay
+
+        do {
+            try eventStore.save(event, span: .thisEvent)
+            lastError = nil
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
     func fetchEvents(from startDate: Date, to endDate: Date) -> [AgendaItem] {
         guard accessState.canReadEvents else { return [] }
 
