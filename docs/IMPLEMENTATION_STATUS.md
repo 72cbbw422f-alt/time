@@ -53,6 +53,7 @@ Last updated: 2026-12-11
 - [x] Persist hidden calendar identifiers and apply filters to agenda and calendar views.
 - [x] Choose and persist the default destination calendar for newly created events, with system-default fallback.
 - [x] Add persistent System/Light/Dark appearance selection.
+- [x] Keep the iPhone agenda inside the app-level appearance preference instead of resetting its preferred color scheme locally.
 
 ## Phase 2 – Apple Reminders
 
