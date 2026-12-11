@@ -181,7 +181,6 @@ final class CalendarAccessService {
 
     private func findEvent(for item: AgendaItem) -> EKEvent? {
         guard let identifier = item.eventIdentifier else { return nil }
-        let calendar = Calendar.current
         let searchStart = item.start.addingTimeInterval(-86_400)
         let searchEnd = item.start.addingTimeInterval(86_400)
         let selectedCalendar = item.calendarIdentifier.flatMap { calendarIdentifier in
