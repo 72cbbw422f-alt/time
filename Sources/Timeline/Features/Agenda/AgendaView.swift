@@ -10,6 +10,7 @@ struct AgendaView: View {
     @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
     @State private var reminderItems: [ReminderItem] = []
+    @State private var reminderRefreshRevision = 0
 
     private var calendar: Calendar { Calendar.current }
 
@@ -407,12 +408,16 @@ struct AgendaView: View {
 
     @MainActor
     private func refreshReminders() async {
+        reminderRefreshRevision &+= 1
+        let revision = reminderRefreshRevision
         appState.reminderAccess.refreshAuthorizationStatus()
         guard appState.reminderAccess.accessState.canReadReminders else {
             reminderItems = []
             return
         }
-        reminderItems = await appState.reminderAccess.fetchIncompleteReminders()
+        let fetchedItems = await appState.reminderAccess.fetchIncompleteReminders()
+        guard revision == reminderRefreshRevision else { return }
+        reminderItems = fetchedItems
     }
 
     private func itemsFor(_ date: Date) -> [AgendaItem] {
