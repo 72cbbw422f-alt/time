@@ -46,6 +46,7 @@ Last updated: 2026-12-11
 - [ ] Replace preview data entirely once connection and empty/error states are validated.
 - [x] Add dedicated calendar navigation for day, ISO week, month and year periods.
 - [x] Add previous/next period navigation and a direct Today action.
+- [x] Share the selected date between the calendar overview and the continuous agenda; selecting a calendar event opens the matching agenda date.
 - [x] Add month date selection with event indicators, ISO week-number gutter and drill-down to day view.
 - [x] Add a year-at-a-glance grid with compact month calendars and ISO week numbers.
 - [ ] Validate calendar layouts, event range boundaries and responsiveness on iPhone and iPad.
