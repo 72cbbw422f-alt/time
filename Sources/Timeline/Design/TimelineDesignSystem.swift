@@ -4,7 +4,8 @@ enum TimelineColor {
     static let accent = Color(red: 0.12, green: 0.43, blue: 0.96)
     static let navy = Color(red: 0.035, green: 0.055, blue: 0.105)
     static let surfaceDark = Color(red: 0.075, green: 0.095, blue: 0.15)
-    static let surfaceLight = Color(red: 0.965, green: 0.972, blue: 0.985)
+    static let canvas = Color(uiColor: .systemBackground)
+    static let card = Color(uiColor: .secondarySystemBackground)
     static let textSecondary = Color.secondary
 
     static func event(_ category: AgendaCategory) -> Color {
