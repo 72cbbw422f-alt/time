@@ -198,6 +198,9 @@ Apple-owned data:
 TIMELINE-owned data:
 - Appearance preference.
 - Selected/hidden calendars.
+- Default calendar and reminder-list selections.
+- Notification opt-in settings and calendar-notification lead time.
+- User-exportable, versioned JSON backup of TIMELINE-owned preferences only; restore must be explicitly confirmed and must never overwrite Apple-owned EventKit records.
 - Default calendar.
 - Agenda display preferences.
 - App-only tasks if implemented.
