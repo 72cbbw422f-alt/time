@@ -17,6 +17,18 @@ enum TimelineColor {
         case .health: Color(red: 0.20, green: 0.65, blue: 0.40)
         }
     }
+
+    static func event(_ item: AgendaItem) -> Color {
+        guard let hex = item.calendarColorHex,
+              let value = UInt64(hex, radix: 16) else {
+            return event(item.category)
+        }
+        return Color(
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255
+        )
+    }
 }
 
 enum TimelineMetrics {
