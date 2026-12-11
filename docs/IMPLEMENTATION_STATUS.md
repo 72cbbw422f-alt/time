@@ -119,3 +119,10 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - Calendar lookup now uses the same identity matcher as agenda row identity, including a one-second tolerance for EventKit date representation and an explicit nil/non-nil distinction.
 - Added unit tests for distinct recurring occurrences, non-recurring IDs, tolerance matching, wrong event IDs, and recurring/non-recurring mismatches.
 - Tests are committed but have not been executed. Physical-device validation is still required for detached/moved occurrences, all-day recurrences, DST transitions, and calendars backed by iCloud/Google/Exchange.
+
+
+### Fail-closed calendar lookup
+
+- Exact event lookup now treats a missing original calendar as a hard lookup failure. It does not broaden a calendar-scoped query to every available calendar, avoiding accidental matches after calendar removal or account disconnection.
+- If an item has no calendar identifier (for example, local preview data), the lookup may still use the bounded all-calendar query; EventKit-backed fetched events carry their calendar identifier.
+- This is a defensive code-path change and still needs device validation with removed calendars, account disconnection, and calendar moves.
