@@ -89,11 +89,10 @@ final class CalendarAccessService {
         event.calendar = targetCalendar
         event.isAllDay = item.isAllDay
         if let frequency = item.recurrenceFrequency.flatMap(Self.recurrenceFrequency(from:)) {
-            let end = Calendar.current.date(byAdding: .year, value: 2, to: item.start)
             event.addRecurrenceRule(EKRecurrenceRule(
                 recurrenceWith: frequency,
                 interval: item.recurrenceInterval,
-                end: end.map { EKRecurrenceEnd(end: $0) }
+                end: nil
             ))
         }
 
