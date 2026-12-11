@@ -191,23 +191,19 @@ final class CalendarAccessService {
             end: searchEnd,
             calendars: selectedCalendar.map { [$0] }
         )
+        let identity = EventOccurrenceIdentity(eventIdentifier: identifier, occurrenceDate: item.occurrenceDate)
         return eventStore.events(matching: predicate).first { event in
-            guard event.eventIdentifier == identifier else { return false }
-            switch (event.occurrenceDate, item.occurrenceDate) {
-            case let (eventDate?, itemDate?):
-                return abs(eventDate.timeIntervalSince(itemDate)) < 1
-            case (nil, nil):
-                return true
-            default:
-                return false
-            }
+            guard let eventIdentifier = event.eventIdentifier else { return false }
+            return identity.matches(eventIdentifier: eventIdentifier, occurrenceDate: event.occurrenceDate)
         }
     }
 
     private static func occurrenceIdentifier(for event: EKEvent) -> String {
         guard let identifier = event.eventIdentifier else { return UUID().uuidString }
-        guard let occurrenceDate = event.occurrenceDate else { return identifier }
-        return "\(identifier)::\(occurrenceDate.timeIntervalSince1970)"
+        return EventOccurrenceIdentity(
+            eventIdentifier: identifier,
+            occurrenceDate: event.occurrenceDate
+        ).stableID
     }
 
     private static func recurrenceFrequency(from name: String) -> EKRecurrenceFrequency? {
