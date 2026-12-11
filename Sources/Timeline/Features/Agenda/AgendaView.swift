@@ -73,14 +73,14 @@ struct AgendaView: View {
             }
         }
         .confirmationDialog(
-            "Ta bort händelsen?",
+            (pendingDelete?.recurrenceFrequency == nil ? "Ta bort händelsen?" : "Ta bort detta tillfälle?"),
             isPresented: Binding(
                 get: { pendingDelete != nil },
                 set: { if !$0 { pendingDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Ta bort", role: .destructive) {
+            Button(pendingDelete?.recurrenceFrequency == nil ? "Ta bort" : "Ta bort detta tillfälle", role: .destructive) {
                 guard let item = pendingDelete else { return }
                 if appState.isCalendarConnected {
                     if !appState.deleteCalendarEvent(id: item.id) {
@@ -93,7 +93,11 @@ struct AgendaView: View {
             }
             Button("Avbryt", role: .cancel) { pendingDelete = nil }
         } message: {
-            Text(pendingDelete?.title ?? "")
+            Text(pendingDelete.map { item in
+                item.recurrenceFrequency == nil
+                    ? item.title
+                    : "\(item.title)\nEndast det valda tillfället tas bort. Övriga tillfällen i serien behålls."
+            } ?? "")
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { saveError != nil },
@@ -620,7 +624,7 @@ private struct NewAgendaItemSheet: View {
                 }
                 Section("Upprepning") {
                     if existingItem?.recurrenceFrequency != nil {
-                        Label("Detta är ett återkommande tillfälle. Ändringar och radering gäller endast detta tillfälle.", systemImage: "repeat")
+                        Label("Detta är ett återkommande tillfälle. Dina ändringar gäller bara detta tillfälle. Övriga tillfällen i serien lämnas oförändrade.", systemImage: "repeat")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else if existingItem == nil {
@@ -638,7 +642,7 @@ private struct NewAgendaItemSheet: View {
                     }
                 }
             }
-            .navigationTitle(existingItem == nil ? "Ny händelse" : "Redigera händelse")
+            .navigationTitle(existingItem == nil ? "Ny händelse" : (existingItem?.recurrenceFrequency == nil ? "Redigera händelse" : "Redigera tillfälle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
