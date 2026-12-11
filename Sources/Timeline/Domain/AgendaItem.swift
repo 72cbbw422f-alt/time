@@ -11,7 +11,7 @@ enum AgendaCategory: String, CaseIterable, Identifiable {
 }
 
 struct AgendaItem: Identifiable, Hashable {
-    let id: UUID
+    let id: String
     let title: String
     let start: Date
     let end: Date?
@@ -20,7 +20,7 @@ struct AgendaItem: Identifiable, Hashable {
     let isAllDay: Bool
 
     init(
-        id: UUID = UUID(),
+        id: String = UUID().uuidString,
         title: String,
         start: Date,
         end: Date? = nil,
