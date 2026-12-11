@@ -122,6 +122,36 @@ final class TimelineAppState {
         refreshCalendarEvents()
     }
 
+    func makePreferencesBackup() -> TimelinePreferencesBackup {
+        TimelinePreferencesBackup(
+            appearance: appearance.rawValue,
+            hiddenCalendarIdentifiers: hiddenCalendarIdentifiers.sorted(),
+            defaultCalendarIdentifier: defaultCalendarIdentifier,
+            defaultReminderListIdentifier: defaultReminderListIdentifier,
+            reminderNotificationsEnabled: notificationService.isEnabled,
+            eventNotificationsEnabled: notificationService.eventNotificationsEnabled,
+            eventLeadTimeMinutes: notificationService.eventLeadTimeMinutes
+        )
+    }
+
+    func restorePreferences(from backup: TimelinePreferencesBackup) async {
+        guard let restoredAppearance = TimelineAppearance(rawValue: backup.appearance) else { return }
+        setAppearance(restoredAppearance)
+        hiddenCalendarIdentifiers = Set(backup.hiddenCalendarIdentifiers)
+        UserDefaults.standard.set(backup.hiddenCalendarIdentifiers, forKey: "timeline.hiddenCalendarIdentifiers")
+        setDefaultCalendar(backup.defaultCalendarIdentifier)
+        setDefaultReminderList(backup.defaultReminderListIdentifier)
+
+        await notificationService.restorePreferences(
+            remindersEnabled: backup.reminderNotificationsEnabled,
+            eventsEnabled: backup.eventNotificationsEnabled,
+            leadTimeMinutes: backup.eventLeadTimeMinutes
+        )
+        refreshCalendarEvents()
+        await refreshReminderNotifications()
+        await refreshEventNotifications()
+    }
+
     func refreshEventNotifications() async {
         calendarAccess.refreshAuthorizationStatus()
         guard calendarAccess.accessState.canReadEvents else {
