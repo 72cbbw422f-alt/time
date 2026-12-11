@@ -21,6 +21,7 @@ final class TimelineAppState {
     var selectedTab: TimelineTab = .today
     var selectedDate: Date = .now
     let calendarAccess = CalendarAccessService()
+    let reminderAccess = ReminderAccessService()
     private(set) var calendarItems: [AgendaItem] = []
     private(set) var isLoadingCalendar = false
 
@@ -132,7 +133,7 @@ struct TimelineRootView: View {
                 .tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }
                 .tag(TimelineTab.tasks)
 
-            PlaceholderSectionView(title: "Påminnelser", subtitle: "Påminnelser från Apple Reminders.")
+            RemindersView()
                 .tabItem { Label("Påminnelser", systemImage: TimelineTab.reminders.symbol) }
                 .tag(TimelineTab.reminders)
 
