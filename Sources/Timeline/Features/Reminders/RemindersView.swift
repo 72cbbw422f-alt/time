@@ -84,8 +84,8 @@ struct RemindersView: View {
             Task { await refresh() }
         }
         .sheet(isPresented: $showingNewReminder) {
-            ReminderEditorSheet { title, notes, dueDate, priority in
-                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, priority: priority, preferredListIdentifier: appState.defaultReminderListIdentifier) else {
+            ReminderEditorSheet { title, notes, dueDate, hasTime, priority in
+                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, hasTime: hasTime, priority: priority, preferredListIdentifier: appState.defaultReminderListIdentifier) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte skapas."
                     return false
                 }
@@ -94,8 +94,8 @@ struct RemindersView: View {
             }
         }
         .sheet(item: $editingReminder) { item in
-            ReminderEditorSheet(reminder: item) { title, notes, dueDate, priority in
-                guard service.updateReminder(item, title: title, notes: notes, dueDate: dueDate, priority: priority) else {
+            ReminderEditorSheet(reminder: item) { title, notes, dueDate, hasTime, priority in
+                guard service.updateReminder(item, title: title, notes: notes, dueDate: dueDate, hasTime: hasTime, priority: priority) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte uppdateras."
                     return false
                 }
@@ -194,7 +194,7 @@ struct RemindersView: View {
                     Text(item.listTitle)
                     if let dueDate = item.dueDate {
                         Text("·")
-                        Text(dueDate.formatted(date: .abbreviated, time: .shortened))
+                        Text(item.hasTime ? dueDate.formatted(date: .abbreviated, time: .shortened) : dueDate.formatted(date: .abbreviated, time: .omitted))
                     } else {
                         Text("· Utan förfallodatum")
                     }
@@ -233,11 +233,12 @@ struct RemindersView: View {
 private struct ReminderEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     let reminder: ReminderItem?
-    let onSave: (String, String?, Date?, Int) -> Bool
+    let onSave: (String, String?, Date?, Bool, Int) -> Bool
 
     @State private var title: String
     @State private var notes: String
     @State private var hasDueDate: Bool
+    @State private var hasTime: Bool
     @State private var dueDate: Date
     @State private var priority: Int
 
@@ -247,6 +248,7 @@ private struct ReminderEditorSheet: View {
         _title = State(initialValue: reminder?.title ?? "")
         _notes = State(initialValue: reminder?.notes ?? "")
         _hasDueDate = State(initialValue: reminder?.dueDate != nil)
+        _hasTime = State(initialValue: reminder?.hasTime ?? true)
         _dueDate = State(initialValue: reminder?.dueDate ?? .now)
         _priority = State(initialValue: reminder?.priority ?? 0)
     }
@@ -268,7 +270,8 @@ private struct ReminderEditorSheet: View {
                 Section("Förfallodatum") {
                     Toggle("Ange datum", isOn: $hasDueDate)
                     if hasDueDate {
-                        DatePicker("Förfaller", selection: $dueDate)
+                        Toggle("Ange klockslag", isOn: $hasTime)
+                        DatePicker("Förfaller", selection: $dueDate, displayedComponents: hasTime ? [.date, .hourAndMinute] : [.date])
                     }
                 }
                 if let reminder {
@@ -296,6 +299,7 @@ private struct ReminderEditorSheet: View {
                             title.trimmingCharacters(in: .whitespacesAndNewlines),
                             cleanNotes.isEmpty ? nil : cleanNotes,
                             hasDueDate ? dueDate : nil,
+                            hasTime,
                             priority
                         ) else { return }
                         dismiss()
