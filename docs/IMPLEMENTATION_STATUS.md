@@ -158,7 +158,7 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 
 - Added a GitHub Actions workflow on macOS that installs XcodeGen, generates the Xcode project from `project.yml`, then builds the app and runs the `Timeline` unit-test scheme on an iPhone 16 simulator.
 - Workflow runs for pushes and pull requests to `main`, and can also be started manually.
-- The first hosted run must complete before treating the workflow as validated. No local Xcode build or IPA has been produced in this environment.
+- The first hosted run reached `xcodebuild test` but failed before compilation because the runner did not provide the hard-coded iPhone 16 simulator. The workflow now discovers an available iPhone simulator dynamically; the corrected run is pending. No local Xcode build or IPA has been produced in this environment.
 
 
 ## Overnight event time ranges
