@@ -425,7 +425,7 @@ struct AgendaView: View {
     }
 
     private func completeReminder(_ item: ReminderItem) {
-        guard appState.reminderAccess.completeReminder(withIdentifier: item.id) else {
+        guard appState.reminderAccess.completeReminder(item) else {
             saveError = appState.reminderAccess.lastError ?? "Påminnelsen kunde inte slutföras."
             return
         }
