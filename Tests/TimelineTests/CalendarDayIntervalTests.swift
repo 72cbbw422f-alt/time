@@ -13,8 +13,8 @@ final class CalendarDayIntervalTests: XCTestCase {
     }
 
     func testEventEndingAtMidnightDoesNotOverlapFollowingDay() {
-        let interval = CalendarDayInterval(containing: date(12, 12), calendar: calendar)
-        XCTAssertFalse(interval.overlaps(start: date(12, 23), end: date(13, 0)))
+        let followingDay = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
+        XCTAssertFalse(followingDay.overlaps(start: date(12, 23), end: date(13, 0)))
     }
 
     func testEventStartingAtMidnightOverlapsFollowingDay() {
@@ -35,6 +35,7 @@ final class CalendarDayIntervalTests: XCTestCase {
         let previous = CalendarDayInterval(containing: date(12, 12), calendar: calendar)
         XCTAssertFalse(previous.overlaps(start: date(13, 0), end: date(13, 0)))
     }
+
     func testDayIntervalUses23HoursAcrossSpringDSTTransition() {
         var stockholm = Calendar(identifier: .gregorian)
         stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
@@ -56,5 +57,4 @@ final class CalendarDayIntervalTests: XCTestCase {
         XCTAssertEqual(interval.end, stockholm.date(from: DateComponents(year: 2026, month: 10, day: 26, hour: 0)))
         XCTAssertEqual(interval.end.timeIntervalSince(interval.start), 25 * 60 * 60)
     }
-
 }
