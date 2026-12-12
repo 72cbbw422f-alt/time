@@ -619,13 +619,24 @@ private struct NewAgendaItemSheet: View {
     @State private var date: Date
     @State private var startTime: Date
     @State private var endTime: Date
+    @State private var isAllDay = false
     @State private var recurrenceFrequency = "none"
 
-    private var hasValidTimeRange: Bool {
+    private var resolvedTimeRange: AgendaEventTimeRange? {
         let calendar = Calendar.current
-        let start = calendar.dateComponents([.hour, .minute], from: startTime)
-        let end = calendar.dateComponents([.hour, .minute], from: endTime)
-        return start.hour != end.hour || start.minute != end.minute
+        if isAllDay {
+            return AgendaEventTimeRange.allDay(on: date, calendar: calendar)
+        }
+        return AgendaEventTimeRange.make(
+            date: date,
+            startTime: startTime,
+            endTime: endTime,
+            calendar: calendar
+        )
+    }
+
+    private var hasValidTimeRange: Bool {
+        resolvedTimeRange != nil
     }
 
     init(initialDate: Date, existingItem: AgendaItem? = nil, onSave: @escaping (AgendaItem) -> Bool) {
@@ -637,6 +648,7 @@ private struct NewAgendaItemSheet: View {
         _date = State(initialValue: existingItem?.start ?? initialDate)
         _startTime = State(initialValue: existingItem?.start ?? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
         _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
+        _isAllDay = State(initialValue: existingItem?.isAllDay ?? false)
         _recurrenceFrequency = State(initialValue: existingItem?.recurrenceFrequency ?? "none")
     }
 
@@ -653,8 +665,11 @@ private struct NewAgendaItemSheet: View {
                         Text(ISOWeek.label(for: date))
                             .foregroundStyle(.secondary)
                     }
-                    DatePicker("Börjar", selection: $startTime, displayedComponents: .hourAndMinute)
-                    DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
+                    Toggle("Heldag", isOn: $isAllDay)
+                    if !isAllDay {
+                        DatePicker("Börjar", selection: $startTime, displayedComponents: .hourAndMinute)
+                        DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
+                    }
                 }
                 Section("Upprepning") {
                     if existingItem?.isRecurringOccurrence == true {
@@ -684,13 +699,7 @@ private struct NewAgendaItemSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existingItem == nil ? "Lägg till" : "Spara") {
-                        let calendar = Calendar.current
-                        guard let timeRange = AgendaEventTimeRange.make(
-                            date: date,
-                            startTime: startTime,
-                            endTime: endTime,
-                            calendar: calendar
-                        ) else { return }
+                        guard let timeRange = resolvedTimeRange else { return }
                         let saved = onSave(AgendaItem(
                             id: existingItem?.id ?? UUID().uuidString,
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -698,7 +707,7 @@ private struct NewAgendaItemSheet: View {
                             end: timeRange.end,
                             detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
                             category: existingItem?.category ?? .work,
-                            isAllDay: existingItem?.isAllDay ?? false,
+                            isAllDay: isAllDay,
                             calendarColorHex: existingItem?.calendarColorHex,
                             calendarIdentifier: existingItem?.calendarIdentifier,
                             recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
