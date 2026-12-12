@@ -76,7 +76,15 @@ struct AgendaEventTimeRange: Equatable {
             repeatedTimePolicy: .first,
             direction: .forward
         ) {
-            return exact
+            let expected = calendar.dateComponents([.year, .month, .day], from: day)
+            let actual = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: exact)
+            if actual.year == expected.year,
+               actual.month == expected.month,
+               actual.day == expected.day,
+               actual.hour == hour,
+               actual.minute == minute {
+                return exact
+            }
         }
 
         // Represent the intended wall-clock time on a UTC timeline. This lets
