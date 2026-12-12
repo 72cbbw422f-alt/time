@@ -70,9 +70,20 @@ final class ReminderAccessService {
             lastError = "Ange en titel för påminnelsen."
             return false
         }
-        let targetList = preferredListIdentifier.flatMap { identifier in
-            eventStore.calendars(for: .reminder).first { $0.calendarIdentifier == identifier }
-        } ?? eventStore.defaultCalendarForNewReminders
+        let preferredList: EKCalendar?
+        if let identifier = preferredListIdentifier {
+            preferredList = eventStore.calendars(for: .reminder).first {
+                $0.calendarIdentifier == identifier
+            }
+        } else {
+            preferredList = nil
+        }
+        let targetList: EKCalendar?
+        if let preferredList {
+            targetList = preferredList
+        } else {
+            targetList = eventStore.defaultCalendarForNewReminders
+        }
         guard let targetList else {
             lastError = "Det finns ingen standardlista för nya påminnelser."
             return false
