@@ -26,6 +26,12 @@ struct AgendaItem: Identifiable, Hashable {
     let occurrenceDate: Date?
     let isDetachedOccurrence: Bool
 
+    /// True for a normal recurring occurrence and for an occurrence EventKit
+    /// has detached after it was moved or edited independently.
+    var isRecurringOccurrence: Bool {
+        recurrenceFrequency != nil || isDetachedOccurrence
+    }
+
     init(
         id: String = UUID().uuidString,
         title: String,
