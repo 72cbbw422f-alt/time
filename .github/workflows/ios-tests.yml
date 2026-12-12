@@ -35,7 +35,7 @@ jobs:
 
       - name: Build and run unit tests
         run: |
-          SIMULATOR_ID="$(xcrun simctl list devices available | sed -nE 's/.*iPhone.*\\(([A-F0-9-]{36})\\).*/\\1/p' | head -n 1)"
+          SIMULATOR_ID="$(xcrun simctl list devices available | sed -nE 's/.*iPhone.*\(([A-F0-9-]{36})\).*/\1/p' | head -n 1)"
           if [ -z "$SIMULATOR_ID" ]; then
             echo "No available iPhone simulator was found on this runner."
             xcrun simctl list devices available
