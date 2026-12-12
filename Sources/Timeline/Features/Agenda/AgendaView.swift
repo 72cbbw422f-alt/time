@@ -678,16 +678,17 @@ private struct NewAgendaItemSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existingItem == nil ? "Lägg till" : "Spara") {
                         let calendar = Calendar.current
-                        let day = calendar.startOfDay(for: date)
-                        let startParts = calendar.dateComponents([.hour, .minute], from: startTime)
-                        let endParts = calendar.dateComponents([.hour, .minute], from: endTime)
-                        let start = calendar.date(byAdding: startParts, to: day) ?? day
-                        let end = calendar.date(byAdding: endParts, to: day) ?? start
+                        guard let timeRange = AgendaEventTimeRange.make(
+                            date: date,
+                            startTime: startTime,
+                            endTime: endTime,
+                            calendar: calendar
+                        ) else { return }
                         let saved = onSave(AgendaItem(
                             id: existingItem?.id ?? UUID().uuidString,
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                            start: start,
-                            end: end,
+                            start: timeRange.start,
+                            end: timeRange.end,
                             detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
                             category: existingItem?.category ?? .work,
                             isAllDay: existingItem?.isAllDay ?? false,
@@ -701,7 +702,7 @@ private struct NewAgendaItemSheet: View {
                         ))
                         if saved { dismiss() }
                     }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || endTime <= startTime)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || endTime == startTime)
                 }
             }
         }
