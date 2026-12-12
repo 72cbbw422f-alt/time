@@ -88,6 +88,10 @@ final class ReminderAccessService {
             lastError = "Det finns ingen standardlista för nya påminnelser."
             return false
         }
+        guard targetList.allowsContentModifications else {
+            lastError = "Den valda påminnelselistan är skrivskyddad. Välj en lista där du får skapa påminnelser."
+            return false
+        }
 
         let reminder = EKReminder(eventStore: eventStore)
         reminder.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -129,6 +133,10 @@ final class ReminderAccessService {
 
         guard matchesSnapshot(reminder, item: item) else {
             lastError = "Påminnelsen har ändrats i Apple Påminnelser sedan den öppnades. Dina ändringar sparades inte. Stäng och öppna påminnelsen igen för att hämta den senaste versionen."
+            return false
+        }
+        guard reminder.calendar.allowsContentModifications else {
+            lastError = "Påminnelsen ligger i en skrivskyddad lista och kan inte ändras här."
             return false
         }
 
@@ -197,6 +205,10 @@ final class ReminderAccessService {
             lastError = "Påminnelsen har ändrats i Apple Påminnelser sedan listan hämtades. Den togs inte bort. Uppdatera listan och försök igen."
             return false
         }
+        guard reminder.calendar.allowsContentModifications else {
+            lastError = "Påminnelsen ligger i en skrivskyddad lista och kan inte tas bort här."
+            return false
+        }
         do {
             try eventStore.remove(reminder, commit: true)
             lastError = nil
@@ -219,6 +231,10 @@ final class ReminderAccessService {
         }
         guard matchesSnapshot(reminder, item: item) else {
             lastError = "Påminnelsen har ändrats i Apple Påminnelser sedan listan hämtades. Den markerades inte som klar. Uppdatera listan och försök igen."
+            return false
+        }
+        guard reminder.calendar.allowsContentModifications else {
+            lastError = "Påminnelsen ligger i en skrivskyddad lista och kan inte markeras som klar här."
             return false
         }
         reminder.isCompleted = true
