@@ -173,3 +173,11 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - Nonexistent local times during the spring-forward gap use `nextTimePreservingSmallerComponents`; repeated times during the autumn transition use the first occurrence. This policy is explicit and deterministic.
 - Overnight detection compares the selected clock components, then resolves the end time on the next local calendar day.
 - Added Stockholm tests for a nonexistent spring time (02:30 resolves to 03:30) and the first occurrence of repeated autumn 02:30 (UTC offset +02:00). Tests are committed but have not been executed.
+
+
+## Detached recurring occurrence handling
+
+- Added `AgendaItem.isRecurringOccurrence`, which recognizes both regular recurrence instances (recurrence rule present) and detached exceptions that EventKit marks with `isDetached`.
+- Updated agenda edit and delete confirmations to keep detached exceptions identified as individual recurring-series occurrences. The UI now explicitly says “Redigera tillfälle” and “Ta bort detta tillfälle” for moved exceptions, and the delete confirmation explains that the remaining series is retained.
+- Added unit tests for detached occurrence classification and ordinary one-off events. Tests are committed but have not been executed.
+- This is a UI/model classification fix; the EventKit write path remains scoped to `.thisEvent`. Physical-device validation is still required to confirm EventKit's detached occurrence metadata across iCloud, Google and Exchange calendars.
