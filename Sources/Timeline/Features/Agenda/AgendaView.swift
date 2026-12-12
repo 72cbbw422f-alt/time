@@ -621,6 +621,13 @@ private struct NewAgendaItemSheet: View {
     @State private var endTime: Date
     @State private var recurrenceFrequency = "none"
 
+    private var hasValidTimeRange: Bool {
+        let calendar = Calendar.current
+        let start = calendar.dateComponents([.hour, .minute], from: startTime)
+        let end = calendar.dateComponents([.hour, .minute], from: endTime)
+        return start.hour != end.hour || start.minute != end.minute
+    }
+
     init(initialDate: Date, existingItem: AgendaItem? = nil, onSave: @escaping (AgendaItem) -> Bool) {
         self.initialDate = initialDate
         self.existingItem = existingItem
@@ -702,7 +709,7 @@ private struct NewAgendaItemSheet: View {
                         ))
                         if saved { dismiss() }
                     }
-                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || endTime == startTime)
+                    .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
             }
         }
