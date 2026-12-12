@@ -1,0 +1,86 @@
+# TIMELINE – First test release QA handover
+
+Last reviewed: 2026-12-12  
+Default branch: `main`  
+Current HEAD after documentation update: `9ccb3937262b32bbd084d3f2023f15ca33d6243b`
+
+## Confirmed automated verification
+
+GitHub Actions workflow: `.github/workflows/ios-tests.yml`  
+Latest inspected run: [49007144302](https://github.com/72cbbw422f-alt/time/actions/runs/49007144302)  
+Run number: 63  
+Commit tested: `34f204705d3afb5620c34162de208d0af6d90491`  
+Result: **success**  
+Job: Build and test iOS app  
+Simulator test result: **45 tests, 0 failures**
+
+The workflow currently checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app. No workflow artifact was attached to the inspected run.
+
+## Implemented functional areas
+
+- Continuous agenda using EventKit calendar events and due Apple Reminders.
+- Calendar event create/edit/delete with validation, error reporting and stale-change protection.
+- All-day event handling, multi-day overlap rules and Stockholm daylight-saving boundary handling.
+- Daily, weekly, monthly and yearly recurrence creation.
+- Occurrence-aware recurring event identity; current edit/delete scope is the selected occurrence only.
+- Day/week/month/year calendar views and ISO week numbering.
+- Apple Reminders create/edit/complete/delete flows and task grouping.
+- Calendar and reminder local notifications with separate opt-in settings.
+- Calendar visibility and default destination preferences.
+- System/Light/Dark appearance.
+- Versioned JSON preference backup and restore.
+- Search across a bounded calendar range and incomplete reminders.
+- Central EventKit store-change observation and foreground refresh.
+- Guards for stale asynchronous fetches and serialized notification mutations.
+
+## Release blockers and required validation
+
+### P0 – Physical-device and account validation
+
+- [ ] Install and launch on a physical iPhone.
+- [ ] Install and launch on a physical iPad; validate the wide layout and navigation.
+- [ ] Compare both layouts against the approved reference image. Treat the reference as binding; do not redesign.
+- [ ] Verify calendar authorization states, denial, revocation and re-grant.
+- [ ] Verify reminders authorization independently from calendar authorization.
+- [ ] Verify create/edit/delete against real iCloud, Google and Exchange calendars where available.
+- [ ] Verify read-only calendars and restricted reminder lists never expose unsupported write actions.
+- [ ] Verify external changes while an event/reminder editor is open are rejected safely without losing the user's draft.
+- [ ] Verify recurring events and detached exceptions on real accounts. Confirm selected-occurrence wording and behavior.
+- [ ] Verify notification permission, scheduling, delivery, cancellation and permission revocation on device.
+- [ ] Verify preference backup export/import, malformed backup rejection and explicit restore confirmation.
+- [ ] Exercise large calendars and reminder lists; check scrolling, navigation, refresh and memory/performance.
+
+### P1 – Complete functional review
+
+- [ ] Review every navigation destination and its empty, loading, denied and error states.
+- [ ] Review agenda date selection, today action, day/week/month/year transitions and week-number consistency.
+- [ ] Review event editor validation, all-day behavior, recurrence controls and save/delete confirmations.
+- [ ] Review reminder/task grouping, due-date edge cases, completion and list selection.
+- [ ] Review search result scope, filtering and navigation into existing records.
+- [ ] Review settings persistence, defaults, appearance, notifications and backup.
+- [ ] Confirm no feature has regressed between recent commits.
+
+### P2 – Device build and distribution pipeline
+
+- [ ] Decide the signing/distribution method available to the owner.
+- [ ] Add a separate archive/export workflow only after signing credentials and the target distribution method are known.
+- [ ] Ensure the workflow produces a device-installable artifact and exposes it as a downloadable Actions artifact or release.
+- [ ] Verify bundle identifier, version/build number, entitlements and permission usage strings.
+- [ ] Do not label a simulator build or unsigned archive as an installable IPA.
+
+## Known limitations to retain in release notes
+
+- Series-wide edit/delete choice is not implemented; recurring edits/deletions affect the selected occurrence only.
+- Physical-device EventKit, account-provider and notification behavior is not yet verified.
+- Calendar day/week/month/year and iPad layouts still require visual and interaction validation against the approved reference.
+- When full EventKit access is unavailable, deterministic in-memory preview data remains visible; preview additions are not persistent.
+- The current GitHub Actions workflow is simulator-test-only. It does not sign, archive or export an installable IPA.
+
+## Working rules
+
+1. Preserve existing functionality; do not remove agreed features to simplify implementation.
+2. Keep changes scoped, reviewable and documented.
+3. Run the full iOS Simulator test workflow after meaningful code changes.
+4. Do not call the app release-ready based only on unit tests.
+5. Do not promise an IPA until a signed, device-installable artifact has actually been produced and verified.
+6. Keep the approved TIMELINE design reference as the visual source of truth.
