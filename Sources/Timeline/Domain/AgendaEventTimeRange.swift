@@ -1,8 +1,11 @@
 import Foundation
 
-/// Builds an event interval from a selected date and two clock times.
-/// An end time earlier than the start time means the event ends the next day.
-/// Equal clock times are rejected to avoid guessing between zero and 24 hours.
+/// Builds an event interval from a selected local date and two clock times.
+/// An end clock time earlier than the start means the event ends the next day.
+/// Equal clock times are rejected as ambiguous (zero or 24 hours).
+///
+/// DST policy is explicit: nonexistent local times move forward while
+/// preserving smaller components; repeated local times use the first occurrence.
 struct AgendaEventTimeRange: Equatable {
     let start: Date
     let end: Date
@@ -15,24 +18,51 @@ struct AgendaEventTimeRange: Equatable {
     ) -> AgendaEventTimeRange? {
         let startComponents = calendar.dateComponents([.hour, .minute], from: startTime)
         let endComponents = calendar.dateComponents([.hour, .minute], from: endTime)
-        guard startComponents.hour != endComponents.hour ||
-              startComponents.minute != endComponents.minute else {
+        guard let startHour = startComponents.hour,
+              let startMinute = startComponents.minute,
+              let endHour = endComponents.hour,
+              let endMinute = endComponents.minute else {
+            return nil
+        }
+        guard startHour != endHour || startMinute != endMinute else {
             return nil
         }
 
         let dayStart = calendar.startOfDay(for: date)
-        guard let start = calendar.date(byAdding: startComponents, to: dayStart),
-              var end = calendar.date(byAdding: endComponents, to: dayStart) else {
+        guard let start = calendar.date(
+            bySettingHour: startHour,
+            minute: startMinute,
+            second: 0,
+            of: dayStart,
+            matchingPolicy: .nextTimePreservingSmallerComponents,
+            repeatedTimePolicy: .first,
+            direction: .forward
+        ) else {
             return nil
         }
 
-        if end <= start {
-            guard let nextDayEnd = calendar.date(byAdding: .day, value: 1, to: end) else {
+        let isOvernight = (endHour, endMinute) < (startHour, startMinute)
+        let endDay: Date
+        if isOvernight {
+            guard let nextDay = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
                 return nil
             }
-            end = nextDayEnd
+            endDay = nextDay
+        } else {
+            endDay = dayStart
         }
-        guard end > start else { return nil }
+
+        guard let end = calendar.date(
+            bySettingHour: endHour,
+            minute: endMinute,
+            second: 0,
+            of: endDay,
+            matchingPolicy: .nextTimePreservingSmallerComponents,
+            repeatedTimePolicy: .first,
+            direction: .forward
+        ), end > start else {
+            return nil
+        }
         return AgendaEventTimeRange(start: start, end: end)
     }
 }
