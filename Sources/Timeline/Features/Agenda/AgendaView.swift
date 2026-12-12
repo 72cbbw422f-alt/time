@@ -75,14 +75,14 @@ struct AgendaView: View {
             }
         }
         .confirmationDialog(
-            (pendingDelete?.recurrenceFrequency == nil ? "Ta bort händelsen?" : "Ta bort detta tillfälle?"),
+            (pendingDelete?.isRecurringOccurrence != true ? "Ta bort händelsen?" : "Ta bort detta tillfälle?"),
             isPresented: Binding(
                 get: { pendingDelete != nil },
                 set: { if !$0 { pendingDelete = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button(pendingDelete?.recurrenceFrequency == nil ? "Ta bort" : "Ta bort detta tillfälle", role: .destructive) {
+            Button(pendingDelete?.isRecurringOccurrence != true ? "Ta bort" : "Ta bort detta tillfälle", role: .destructive) {
                 guard let item = pendingDelete else { return }
                 if appState.isCalendarConnected {
                     if !appState.deleteCalendarEvent(item) {
@@ -96,7 +96,7 @@ struct AgendaView: View {
             Button("Avbryt", role: .cancel) { pendingDelete = nil }
         } message: {
             Text(pendingDelete.map { item in
-                item.recurrenceFrequency == nil
+                item.isRecurringOccurrence != true
                     ? item.title
                     : "\(item.title)\nEndast det valda tillfället tas bort. Övriga tillfällen i serien behålls."
             } ?? "")
@@ -657,7 +657,7 @@ private struct NewAgendaItemSheet: View {
                     DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
                 }
                 Section("Upprepning") {
-                    if existingItem?.recurrenceFrequency != nil {
+                    if existingItem?.isRecurringOccurrence == true {
                         Label(existingItem?.isDetachedOccurrence == true ? "Detta tillfälle har flyttats från sin ursprungliga tid. Ändringar gäller bara detta tillfälle." : "Detta är ett återkommande tillfälle. Dina ändringar gäller bara detta tillfälle. Övriga tillfällen i serien lämnas oförändrade.", systemImage: "repeat")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -676,7 +676,7 @@ private struct NewAgendaItemSheet: View {
                     }
                 }
             }
-            .navigationTitle(existingItem == nil ? "Ny händelse" : (existingItem?.recurrenceFrequency == nil ? "Redigera händelse" : "Redigera tillfälle"))
+            .navigationTitle(existingItem == nil ? "Ny händelse" : (existingItem?.isRecurringOccurrence != true ? "Redigera händelse" : "Redigera tillfälle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
