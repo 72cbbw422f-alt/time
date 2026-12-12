@@ -3,8 +3,8 @@ import EventKit
 
 struct MoreSettingsView: View {
     @Environment(TimelineAppState.self) private var appState
-    @Environment(\\.scenePhase) private var scenePhase
-    @State private var calendars: [EKCalendar] =
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var calendars: [EKCalendar] = []
     @State private var isConnecting = false
     @State private var reminderLists: [EKCalendar] = []
     @State private var isConnectingReminders = false
@@ -373,6 +373,7 @@ struct MoreSettingsView: View {
     private func loadCalendars() {
         appState.calendarAccess.refreshAuthorizationStatus()
         calendars = appState.calendarAccess.availableCalendars()
+        guard appState.calendarAccess.accessState.canReadEvents else { return }
         if let selected = appState.defaultCalendarIdentifier,
            !calendars.contains(where: { $0.calendarIdentifier == selected }) {
             appState.setDefaultCalendar(nil)
@@ -382,6 +383,7 @@ struct MoreSettingsView: View {
     private func loadReminderLists() {
         appState.reminderAccess.refreshAuthorizationStatus()
         reminderLists = appState.reminderAccess.availableReminderLists()
+        guard appState.reminderAccess.accessState.canReadReminders else { return }
         if let selected = appState.defaultReminderListIdentifier,
            !reminderLists.contains(where: { $0.calendarIdentifier == selected }) {
             appState.setDefaultReminderList(nil)
