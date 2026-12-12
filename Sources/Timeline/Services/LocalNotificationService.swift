@@ -223,10 +223,9 @@ final class LocalNotificationService {
             .filter { !$0.isCompleted }
             .compactMap { item -> (ReminderItem, Date)? in
                 guard let dueDate = item.dueDate else { return nil }
-                let parts = Calendar.current.dateComponents([.hour, .minute], from: dueDate)
-                let notificationDate = parts.hour == 0 && parts.minute == 0
-                    ? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) ?? dueDate
-                    : dueDate
+                let notificationDate = item.hasTime
+                    ? dueDate
+                    : Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: dueDate) ?? dueDate
                 guard notificationDate > now else { return nil }
                 return (item, notificationDate)
             }
