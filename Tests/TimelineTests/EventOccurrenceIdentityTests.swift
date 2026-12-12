@@ -54,4 +54,25 @@ final class EventOccurrenceIdentityTests: XCTestCase {
 
         XCTAssertFalse(recurring.matches(eventIdentifier: "event-123", occurrenceDate: nil))
     }
+    func testDetachedOccurrenceIsStillRecognizedAsRecurring() {
+        let item = AgendaItem(
+            title: "Flyttat möte",
+            start: Date(timeIntervalSince1970: 1_800_000_000),
+            end: Date(timeIntervalSince1970: 1_800_003_600),
+            category: .work,
+            isDetachedOccurrence: true
+        )
+        XCTAssertTrue(item.isRecurringOccurrence)
+    }
+
+    func testOrdinaryEventIsNotRecognizedAsRecurring() {
+        let item = AgendaItem(
+            title: "Engångsmöte",
+            start: Date(timeIntervalSince1970: 1_800_000_000),
+            end: Date(timeIntervalSince1970: 1_800_003_600),
+            category: .work
+        )
+        XCTAssertFalse(item.isRecurringOccurrence)
+    }
 }
+
