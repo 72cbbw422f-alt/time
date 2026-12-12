@@ -41,7 +41,7 @@ struct AgendaEventTimeRange: Equatable {
             return nil
         }
 
-        let isOvernight = (endHour, endMinute) < (startHour, startMinute)
+        let isOvernight = endHour < startHour || (endHour == startHour && endMinute < startMinute)
         let endDay: Date
         if isOvernight {
             guard let nextDay = calendar.date(byAdding: .day, value: 1, to: dayStart) else {
