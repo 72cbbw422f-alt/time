@@ -95,9 +95,10 @@ final class ReminderAccessService {
         reminder.calendar = targetList
         reminder.priority = min(max(priority, 0), 9)
         if let dueDate {
-            reminder.dueDateComponents = Calendar.current.dateComponents(
-                hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day],
-                from: dueDate
+            reminder.dueDateComponents = ReminderDueDateComponents.make(
+                from: dueDate,
+                hasTime: hasTime,
+                calendar: .current
             )
         }
 
@@ -135,9 +136,10 @@ final class ReminderAccessService {
         reminder.notes = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
         reminder.priority = min(max(priority, 0), 9)
         if let dueDate {
-            reminder.dueDateComponents = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute],
-                from: dueDate
+            reminder.dueDateComponents = ReminderDueDateComponents.make(
+                from: dueDate,
+                hasTime: hasTime,
+                calendar: .current
             )
         } else {
             reminder.dueDateComponents = nil
