@@ -3,7 +3,8 @@ import EventKit
 
 struct MoreSettingsView: View {
     @Environment(TimelineAppState.self) private var appState
-    @State private var calendars: [EKCalendar] = []
+    @Environment(\\.scenePhase) private var scenePhase
+    @State private var calendars: [EKCalendar] =
     @State private var isConnecting = false
     @State private var reminderLists: [EKCalendar] = []
     @State private var isConnectingReminders = false
@@ -289,11 +290,16 @@ struct MoreSettingsView: View {
             Text(backupMessage ?? "")
         }
         .task {
-            loadCalendars()
-            loadReminderLists()
-            appState.notificationService.refreshStatus()
+            refreshSettingsData()
             await appState.refreshReminderNotifications()
             await appState.refreshEventNotifications()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            // Permissions and default lists may have changed in iOS Settings
+            // while TIMELINE was inactive.
+            refreshSettingsData()
+            appState.notificationService.refreshStatus()
         }
     }
 
@@ -359,14 +365,27 @@ struct MoreSettingsView: View {
         )
     }
 
+    private func refreshSettingsData() {
+        loadCalendars()
+        loadReminderLists()
+    }
+
     private func loadCalendars() {
         appState.calendarAccess.refreshAuthorizationStatus()
         calendars = appState.calendarAccess.availableCalendars()
+        if let selected = appState.defaultCalendarIdentifier,
+           !calendars.contains(where: { $0.calendarIdentifier == selected }) {
+            appState.setDefaultCalendar(nil)
+        }
     }
 
     private func loadReminderLists() {
         appState.reminderAccess.refreshAuthorizationStatus()
         reminderLists = appState.reminderAccess.availableReminderLists()
+        if let selected = appState.defaultReminderListIdentifier,
+           !reminderLists.contains(where: { $0.calendarIdentifier == selected }) {
+            appState.setDefaultReminderList(nil)
+        }
     }
 
     @MainActor
@@ -374,6 +393,7 @@ struct MoreSettingsView: View {
         isConnectingReminders = true
         _ = await appState.reminderAccess.requestFullAccess()
         loadReminderLists()
+        await appState.refreshReminderNotifications()
         isConnectingReminders = false
     }
 
