@@ -4,9 +4,9 @@ import Foundation
 /// An end clock time earlier than the start means the event ends the next day.
 /// Equal clock times are rejected as ambiguous (zero or 24 hours).
 ///
-/// DST policy is explicit: nonexistent local times move forward through the
-/// spring-forward gap while retaining the selected minute offset; repeated
-/// local times use the first occurrence.
+/// Nonexistent local times inside a spring-forward gap are shifted by the
+/// size of that gap (02:30 becomes 03:30 in Stockholm). Repeated autumn
+/// times use the first occurrence.
 struct AgendaEventTimeRange: Equatable {
     let start: Date
     let end: Date
@@ -61,10 +61,6 @@ struct AgendaEventTimeRange: Equatable {
         return AgendaEventTimeRange(start: start, end: end)
     }
 
-    /// Resolves an exact local clock time where possible. If the time is
-    /// inside a spring-forward gap, Calendar's nextTime policy finds the
-    /// first valid clock time; adding the requested minute preserves the
-    /// smaller clock component (for example, 02:30 becomes 03:30).
     private static func resolveClockTime(
         hour: Int,
         minute: Int,
@@ -83,7 +79,54 @@ struct AgendaEventTimeRange: Equatable {
             return exact
         }
 
-        guard let firstValidTime = calendar.date(
+        // Represent the intended wall-clock time on a UTC timeline. This lets
+        // us compare it with the wall-clock interval skipped by a DST jump.
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(secondsFromGMT: 0)!
+        let dateParts = calendar.dateComponents([.year, .month, .day], from: day)
+        var intendedParts = DateComponents()
+        intendedParts.year = dateParts.year
+        intendedParts.month = dateParts.month
+        intendedParts.day = dateParts.day
+        intendedParts.hour = hour
+        intendedParts.minute = minute
+        guard let intendedWallTime = utc.date(from: intendedParts) else {
+            return nil
+        }
+
+        let timeZone = calendar.timeZone
+        let searchStart = day.addingTimeInterval(-1)
+        if let transition = timeZone.nextDaylightSavingTimeTransition(after: searchStart) {
+            let beforeOffset = timeZone.secondsFromGMT(for: transition.addingTimeInterval(-1))
+            let afterOffset = timeZone.secondsFromGMT(for: transition.addingTimeInterval(1))
+            let gap = afterOffset - beforeOffset
+
+            if gap > 0 {
+                let skippedWallStart = transition.addingTimeInterval(TimeInterval(beforeOffset))
+                let skippedWallEnd = transition.addingTimeInterval(TimeInterval(afterOffset))
+                if intendedWallTime >= skippedWallStart && intendedWallTime < skippedWallEnd {
+                    let shiftedWallTime = intendedWallTime.addingTimeInterval(TimeInterval(gap))
+                    let shiftedParts = utc.dateComponents([.hour, .minute], from: shiftedWallTime)
+                    guard let shiftedHour = shiftedParts.hour,
+                          let shiftedMinute = shiftedParts.minute else {
+                        return nil
+                    }
+                    return calendar.date(
+                        bySettingHour: shiftedHour,
+                        minute: shiftedMinute,
+                        second: 0,
+                        of: day,
+                        matchingPolicy: .strict,
+                        repeatedTimePolicy: .first,
+                        direction: .forward
+                    )
+                }
+            }
+        }
+
+        // Retain a deterministic fallback for calendars with non-DST
+        // discontinuities that Foundation can still resolve.
+        return calendar.date(
             bySettingHour: hour,
             minute: minute,
             second: 0,
@@ -91,11 +134,7 @@ struct AgendaEventTimeRange: Equatable {
             matchingPolicy: .nextTime,
             repeatedTimePolicy: .first,
             direction: .forward
-        ) else {
-            return nil
-        }
-
-        return calendar.date(byAdding: .minute, value: minute, to: firstValidTime)
+        )
     }
 
     /// Builds the exclusive one-day interval used by EventKit for an all-day event.
