@@ -4,8 +4,8 @@ import Foundation
 /// An end clock time earlier than the start means the event ends the next day.
 /// Equal clock times are rejected as ambiguous (zero or 24 hours).
 ///
-/// DST policy is explicit: nonexistent local times move forward while
-/// preserving smaller components; repeated local times use the first occurrence.
+/// DST policy is explicit: nonexistent local times move forward to the next
+/// matching clock time; repeated local times use the first occurrence.
 struct AgendaEventTimeRange: Equatable {
     let start: Date
     let end: Date
@@ -34,7 +34,7 @@ struct AgendaEventTimeRange: Equatable {
             minute: startMinute,
             second: 0,
             of: dayStart,
-            matchingPolicy: .nextTimePreservingSmallerComponents,
+            matchingPolicy: .nextTime,
             repeatedTimePolicy: .first,
             direction: .forward
         ) else {
@@ -57,7 +57,7 @@ struct AgendaEventTimeRange: Equatable {
             minute: endMinute,
             second: 0,
             of: endDay,
-            matchingPolicy: .nextTimePreservingSmallerComponents,
+            matchingPolicy: .nextTime,
             repeatedTimePolicy: .first,
             direction: .forward
         ), end > start else {
@@ -65,6 +65,7 @@ struct AgendaEventTimeRange: Equatable {
         }
         return AgendaEventTimeRange(start: start, end: end)
     }
+
     /// Builds the exclusive one-day interval used by EventKit for an all-day event.
     static func allDay(on date: Date, calendar: Calendar) -> AgendaEventTimeRange? {
         let start = calendar.startOfDay(for: date)
@@ -73,5 +74,4 @@ struct AgendaEventTimeRange: Equatable {
         }
         return AgendaEventTimeRange(start: start, end: end)
     }
-
 }
