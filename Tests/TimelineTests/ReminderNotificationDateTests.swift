@@ -53,4 +53,33 @@ final class ReminderNotificationDateTests: XCTestCase {
         XCTAssertEqual(components.minute, 0)
     }
 
+
+    func testDateOnlyReminderDueTodayIsNotOverdue() {
+        let now = date(2026, 12, 12, 15)
+        let due = date(2026, 12, 12, 0)
+        XCTAssertEqual(ReminderDueDateGroup.classify(dueDate: due, hasTime: false, now: now, calendar: calendar), .today)
+    }
+
+    func testTimedReminderEarlierTodayIsOverdue() {
+        let now = date(2026, 12, 12, 15)
+        let due = date(2026, 12, 12, 14)
+        XCTAssertEqual(ReminderDueDateGroup.classify(dueDate: due, hasTime: true, now: now, calendar: calendar), .overdue)
+    }
+
+    func testTimedReminderLaterTodayRemainsToday() {
+        let now = date(2026, 12, 12, 15)
+        let due = date(2026, 12, 12, 16)
+        XCTAssertEqual(ReminderDueDateGroup.classify(dueDate: due, hasTime: true, now: now, calendar: calendar), .today)
+    }
+
+    func testDateOnlyReminderFromPreviousDayIsOverdue() {
+        let now = date(2026, 12, 12, 0)
+        let due = date(2026, 12, 11, 0)
+        XCTAssertEqual(ReminderDueDateGroup.classify(dueDate: due, hasTime: false, now: now, calendar: calendar), .overdue)
+    }
+
+    func testUndatedReminderHasItsOwnGroup() {
+        XCTAssertEqual(ReminderDueDateGroup.classify(dueDate: nil, hasTime: false, now: date(2026, 12, 12, 15), calendar: calendar), .undated)
+    }
+
 }
