@@ -61,7 +61,7 @@ final class ReminderAccessService {
     }
 
     @discardableResult
-    func createReminder(title: String, notes: String?, dueDate: Date?, priority: Int, preferredListIdentifier: String? = nil) -> Bool {
+    func createReminder(title: String, notes: String?, dueDate: Date?, hasTime: Bool, priority: Int, preferredListIdentifier: String? = nil) -> Bool {
         guard accessState.canReadReminders else {
             lastError = "Full åtkomst till Påminnelser krävs för att skapa påminnelser."
             return false
@@ -96,7 +96,7 @@ final class ReminderAccessService {
         reminder.priority = min(max(priority, 0), 9)
         if let dueDate {
             reminder.dueDateComponents = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute],
+                hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day],
                 from: dueDate
             )
         }
@@ -112,7 +112,7 @@ final class ReminderAccessService {
     }
 
     @discardableResult
-    func updateReminder(_ item: ReminderItem, title: String, notes: String?, dueDate: Date?, priority: Int) -> Bool {
+    func updateReminder(_ item: ReminderItem, title: String, notes: String?, dueDate: Date?, hasTime: Bool, priority: Int) -> Bool {
         guard accessState.canReadReminders else {
             lastError = "Full åtkomst till Påminnelser krävs för att ändra påminnelser."
             return false
@@ -165,13 +165,19 @@ final class ReminderAccessService {
             return false
         }
 
-        let liveDueDate = reminder.dueDateComponents.flatMap { Calendar.current.date(from: $0) }
-        return normalizedMinuteComponents(liveDueDate) == normalizedMinuteComponents(item.dueDate)
+        let liveComponents = reminder.dueDateComponents
+        let liveHasTime = liveComponents?.hour != nil || liveComponents?.minute != nil
+        guard liveHasTime == item.hasTime else { return false }
+        let liveDueDate = liveComponents.flatMap { Calendar.current.date(from: $0) }
+        return normalizedMinuteComponents(liveDueDate, hasTime: liveHasTime) == normalizedMinuteComponents(item.dueDate, hasTime: item.hasTime)
     }
 
-    private func normalizedMinuteComponents(_ date: Date?) -> DateComponents? {
+    private func normalizedMinuteComponents(_ date: Date?, hasTime: Bool) -> DateComponents? {
         date.map {
-            Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: $0)
+            Calendar.current.dateComponents(
+                hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day],
+                from: $0
+            )
         }
     }
 
@@ -231,14 +237,17 @@ final class ReminderAccessService {
             eventStore.fetchReminders(matching: predicate) { reminders in
                 let items = (reminders ?? []).compactMap { reminder -> ReminderItem? in
                     let identifier = reminder.calendarItemIdentifier
-                    let dueDate = reminder.dueDateComponents.flatMap { components in
+                    let dueComponents = reminder.dueDateComponents
+                    let dueDate = dueComponents.flatMap { components in
                         Calendar.current.date(from: components)
                     }
+                    let hasTime = dueComponents?.hour != nil || dueComponents?.minute != nil
                     return ReminderItem(
                         id: identifier,
                         title: reminder.title.isEmpty ? "Namnlös påminnelse" : reminder.title,
                         notes: reminder.notes,
                         dueDate: dueDate,
+                        hasTime: hasTime,
                         listTitle: reminder.calendar.title,
                         listIdentifier: reminder.calendar.calendarIdentifier,
                         priority: reminder.priority,
