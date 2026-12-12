@@ -11,3 +11,15 @@ enum ReminderNotificationDate {
         )
     }
 }
+
+
+/// Builds EventKit due-date components without accidentally turning a date-only
+/// reminder into a timed reminder at midnight.
+enum ReminderDueDateComponents {
+    static func make(from date: Date, hasTime: Bool, calendar: Calendar) -> DateComponents {
+        calendar.dateComponents(
+            hasTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day],
+            from: date
+        )
+    }
+}
