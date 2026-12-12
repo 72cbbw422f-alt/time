@@ -34,6 +34,28 @@ final class AgendaEventTimeRangeTests: XCTestCase {
         XCTAssertEqual(range.end, date(13, 1, 30))
     }
 
+    func testAllDayRangeCoversOneLocalCalendarDay() throws {
+        let range = try XCTUnwrap(AgendaEventTimeRange.allDay(on: date(12, 14), calendar: calendar))
+        XCTAssertEqual(range.start, date(12, 0))
+        XCTAssertEqual(range.end, date(13, 0))
+    }
+
+    func testAllDayRangeUses23HoursOnSpringDSTDay() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let selectedDay = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 12))!
+        let range = try XCTUnwrap(AgendaEventTimeRange.allDay(on: selectedDay, calendar: stockholm))
+        XCTAssertEqual(range.end.timeIntervalSince(range.start), 23 * 60 * 60)
+    }
+
+    func testAllDayRangeUses25HoursOnAutumnDSTDay() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let selectedDay = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 12))!
+        let range = try XCTUnwrap(AgendaEventTimeRange.allDay(on: selectedDay, calendar: stockholm))
+        XCTAssertEqual(range.end.timeIntervalSince(range.start), 25 * 60 * 60)
+    }
+
     func testEqualClockTimesAreRejectedAsAmbiguous() {
         XCTAssertNil(AgendaEventTimeRange.make(
             date: date(12, 0),
