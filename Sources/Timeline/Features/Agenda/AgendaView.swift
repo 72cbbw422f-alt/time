@@ -328,7 +328,7 @@ struct AgendaView: View {
                 Spacer()
             }
             .padding(24)
-            .background(TimelineColor.surfaceLight.ignoresSafeArea())
+            .background(TimelineColor.canvas.ignoresSafeArea())
         }
         .tint(TimelineColor.accent)
     }
