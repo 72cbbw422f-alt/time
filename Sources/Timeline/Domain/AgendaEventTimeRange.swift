@@ -105,20 +105,11 @@ struct AgendaEventTimeRange: Equatable {
                 let skippedWallStart = transition.addingTimeInterval(TimeInterval(beforeOffset))
                 let skippedWallEnd = transition.addingTimeInterval(TimeInterval(afterOffset))
                 if intendedWallTime >= skippedWallStart && intendedWallTime < skippedWallEnd {
-                    let shiftedWallTime = intendedWallTime.addingTimeInterval(TimeInterval(gap))
-                    let shiftedParts = utc.dateComponents([.hour, .minute], from: shiftedWallTime)
-                    guard let shiftedHour = shiftedParts.hour,
-                          let shiftedMinute = shiftedParts.minute else {
-                        return nil
-                    }
-                    return calendar.date(
-                        bySettingHour: shiftedHour,
-                        minute: shiftedMinute,
-                        second: 0,
-                        of: day,
-                        matchingPolicy: .strict,
-                        repeatedTimePolicy: .first,
-                        direction: .forward
+                    // Preserve the position within the skipped interval. For
+                    // example, 02:30 in a one-hour gap maps to transition + 30m,
+                    // which is 03:30 local time after the clock jumps forward.
+                    return transition.addingTimeInterval(
+                        intendedWallTime.timeIntervalSince(skippedWallStart)
                     )
                 }
             }
