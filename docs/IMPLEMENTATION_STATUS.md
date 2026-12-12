@@ -25,6 +25,7 @@ Last updated: 2026-12-11
 - [x] Show due Apple Reminders in the continuous agenda as visually distinct task cards; overdue items are surfaced on the first visible day.
 - [x] Complete reminders directly from the agenda through EventKit.
 - [x] Read each Apple calendar's source color and apply it to event cards in agenda and calendar list views, with category fallback.
+- [x] Use the same resolved source-calendar color for both the event-card accent stripe and its tinted background, with category fallback.
 - [x] Use the source calendar color for month-view event indicators.
 - [x] Complete reminders directly from the agenda through EventKit.
 - [x] Calendar permission states have user-facing explanations.
