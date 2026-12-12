@@ -184,17 +184,13 @@ final class ReminderAccessService {
     }
 
     @discardableResult
-    func deleteReminder(_ item: ReminderItem) -> Bool {
+    func deleteReminder(withIdentifier identifier: String) -> Bool {
         guard accessState.canReadReminders else {
             lastError = "Full åtkomst till Påminnelser krävs för att ta bort påminnelser."
             return false
         }
-        guard let reminder = eventStore.calendarItem(withIdentifier: item.id) as? EKReminder else {
+        guard let reminder = eventStore.calendarItem(withIdentifier: identifier) as? EKReminder else {
             lastError = "Påminnelsen kunde inte hittas. Uppdatera listan och försök igen."
-            return false
-        }
-        guard matchesSnapshot(reminder, item: item) else {
-            lastError = "Påminnelsen har ändrats i Apple Påminnelser sedan listan hämtades. Den togs inte bort. Uppdatera listan och försök igen."
             return false
         }
         do {
@@ -208,17 +204,13 @@ final class ReminderAccessService {
     }
 
     @discardableResult
-    func completeReminder(_ item: ReminderItem) -> Bool {
+    func completeReminder(withIdentifier identifier: String) -> Bool {
         guard accessState.canReadReminders else {
             lastError = "Full åtkomst till Påminnelser krävs för att slutföra en påminnelse."
             return false
         }
-        guard let reminder = eventStore.calendarItem(withIdentifier: item.id) as? EKReminder else {
+        guard let reminder = eventStore.calendarItem(withIdentifier: identifier) as? EKReminder else {
             lastError = "Påminnelsen kunde inte hittas. Uppdatera listan och försök igen."
-            return false
-        }
-        guard matchesSnapshot(reminder, item: item) else {
-            lastError = "Påminnelsen har ändrats i Apple Påminnelser sedan listan hämtades. Den markerades inte som klar. Uppdatera listan och försök igen."
             return false
         }
         reminder.isCompleted = true

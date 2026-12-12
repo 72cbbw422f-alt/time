@@ -124,20 +124,7 @@ final class CalendarAccessService {
 
         // Re-read immediately before writing. Never overwrite a change made elsewhere
         // after this editor was opened.
-        let liveEnd = event.endDate
-        let unchanged =
-            (event.title ?? "") == originalItem.title &&
-            event.startDate == originalItem.start &&
-            liveEnd == (originalItem.end ?? originalItem.start.addingTimeInterval(3600)) &&
-            event.location == originalItem.detail &&
-            event.isAllDay == originalItem.isAllDay &&
-            event.calendar.calendarIdentifier == originalItem.calendarIdentifier &&
-            event.occurrenceDate == originalItem.occurrenceDate &&
-            event.isDetached == originalItem.isDetachedOccurrence &&
-            (event.recurrenceRules?.first.map { Self.recurrenceName($0.frequency) }) == originalItem.recurrenceFrequency &&
-            (event.recurrenceRules?.first?.interval ?? 1) == originalItem.recurrenceInterval
-
-        guard unchanged else {
+        guard matchesSnapshot(event, item: originalItem) else {
             lastError = "Händelsen har ändrats i Apple Kalender sedan du öppnade den. Dina ändringar sparades inte. Uppdatera agendan och öppna händelsen igen."
             return false
         }
@@ -168,6 +155,10 @@ final class CalendarAccessService {
             lastError = "Det valda tillfället kunde inte hittas i Apple Kalender. Uppdatera agendan och försök igen."
             return false
         }
+        guard matchesSnapshot(event, item: item) else {
+            lastError = "Händelsen har ändrats i Apple Kalender sedan agendan hämtades. Den togs inte bort. Uppdatera agendan och försök igen."
+            return false
+        }
 
         do {
             try eventStore.remove(event, span: .thisEvent)
@@ -177,6 +168,19 @@ final class CalendarAccessService {
             lastError = error.localizedDescription
             return false
         }
+    }
+
+    private func matchesSnapshot(_ event: EKEvent, item: AgendaItem) -> Bool {
+        (event.title ?? "") == item.title &&
+        event.startDate == item.start &&
+        event.endDate == (item.end ?? item.start.addingTimeInterval(3600)) &&
+        event.location == item.detail &&
+        event.isAllDay == item.isAllDay &&
+        event.calendar.calendarIdentifier == item.calendarIdentifier &&
+        event.occurrenceDate == item.occurrenceDate &&
+        event.isDetached == item.isDetachedOccurrence &&
+        (event.recurrenceRules?.first.map { Self.recurrenceName($0.frequency) }) == item.recurrenceFrequency &&
+        (event.recurrenceRules?.first?.interval ?? 1) == item.recurrenceInterval
     }
 
     private func findEvent(for item: AgendaItem) -> EKEvent? {

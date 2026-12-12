@@ -110,7 +110,7 @@ struct RemindersView: View {
         ) {
             Button("Ta bort", role: .destructive) {
                 guard let item = pendingDelete else { return }
-                if service.deleteReminder(item) {
+                if service.deleteReminder(withIdentifier: item.id) {
                     items.removeAll { $0.id == item.id }
                 } else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte tas bort."
@@ -167,7 +167,7 @@ struct RemindersView: View {
     private func reminderRow(_ item: ReminderItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Button {
-                guard service.completeReminder(item) else {
+                guard service.completeReminder(withIdentifier: item.id) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte slutföras."
                     return
                 }
