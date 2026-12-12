@@ -82,7 +82,7 @@ final class ReminderAccessService {
         if let preferredList {
             targetList = preferredList
         } else {
-            targetList = eventStore.defaultCalendarForNewReminders
+            targetList = eventStore.defaultCalendarForNewReminders()
         }
         guard let targetList else {
             lastError = "Det finns ingen standardlista för nya påminnelser."
