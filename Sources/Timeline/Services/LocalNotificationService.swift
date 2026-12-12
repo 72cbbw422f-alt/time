@@ -6,6 +6,10 @@ import Observation
 @Observable
 final class LocalNotificationService {
     private let center = UNUserNotificationCenter.current()
+    // iOS supports a limited number of pending local notifications per app.
+    // Keep headroom for other app features and system-managed requests.
+    private static let maximumScheduledReminders = 30
+    private static let maximumScheduledEvents = 30
     private var reminderOperation: Task<Void, Never>?
     private var eventOperation: Task<Void, Never>?
     private var reminderRequestRevision = 0
@@ -232,7 +236,7 @@ final class LocalNotificationService {
                 return (item, notificationDate)
             }
             .sorted { $0.1 < $1.1 }
-            .prefix(60)
+            .prefix(Self.maximumScheduledReminders)
 
         for (item, date) in upcoming {
             let content = UNMutableNotificationContent()
@@ -274,7 +278,7 @@ final class LocalNotificationService {
             return (item, notificationDate)
         }
         .sorted { $0.1 < $1.1 }
-        .prefix(60)
+        .prefix(Self.maximumScheduledEvents)
 
         for (item, date) in upcoming {
             let content = UNMutableNotificationContent()
