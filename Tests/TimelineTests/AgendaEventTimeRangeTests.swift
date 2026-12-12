@@ -42,4 +42,40 @@ final class AgendaEventTimeRangeTests: XCTestCase {
             calendar: calendar
         ))
     }
+    func testNonexistentSpringDSTTimeMovesForwardPreservingMinutes() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let selectedDay = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 12))!
+        let startTime = stockholm.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 2, minute: 30))!
+        let endTime = stockholm.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 4))!
+
+        let range = try XCTUnwrap(AgendaEventTimeRange.make(
+            date: selectedDay,
+            startTime: startTime,
+            endTime: endTime,
+            calendar: stockholm
+        ))
+        let components = stockholm.dateComponents([.hour, .minute], from: range.start)
+        XCTAssertEqual(components.hour, 3)
+        XCTAssertEqual(components.minute, 30)
+    }
+
+    func testRepeatedAutumnDSTTimeUsesFirstOccurrence() throws {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let selectedDay = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 12))!
+        let startTime = stockholm.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 2, minute: 30))!
+        let endTime = stockholm.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 3, minute: 30))!
+
+        let range = try XCTUnwrap(AgendaEventTimeRange.make(
+            date: selectedDay,
+            startTime: startTime,
+            endTime: endTime,
+            calendar: stockholm
+        ))
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: range.start), 2 * 60 * 60)
+        XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: range.end), 60 * 60)
+        XCTAssertEqual(range.end.timeIntervalSince(range.start), 2 * 60 * 60)
+    }
 }
+
