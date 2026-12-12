@@ -65,4 +65,13 @@ struct AgendaEventTimeRange: Equatable {
         }
         return AgendaEventTimeRange(start: start, end: end)
     }
+    /// Builds the exclusive one-day interval used by EventKit for an all-day event.
+    static func allDay(on date: Date, calendar: Calendar) -> AgendaEventTimeRange? {
+        let start = calendar.startOfDay(for: date)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start), end > start else {
+            return nil
+        }
+        return AgendaEventTimeRange(start: start, end: end)
+    }
+
 }
