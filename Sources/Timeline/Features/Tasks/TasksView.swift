@@ -13,27 +13,46 @@ struct TasksView: View {
 
     private var overdue: [ReminderItem] {
         items.filter { item in
-            guard let due = item.dueDate else { return false }
-            return due < calendar.startOfDay(for: .now)
+            ReminderDueDateGroup.classify(
+                dueDate: item.dueDate,
+                hasTime: item.hasTime,
+                now: .now,
+                calendar: calendar
+            ) == .overdue
         }
     }
 
     private var dueToday: [ReminderItem] {
         items.filter { item in
-            guard let due = item.dueDate else { return false }
-            return calendar.isDateInToday(due)
+            ReminderDueDateGroup.classify(
+                dueDate: item.dueDate,
+                hasTime: item.hasTime,
+                now: .now,
+                calendar: calendar
+            ) == .today
         }
     }
 
     private var upcoming: [ReminderItem] {
         items.filter { item in
-            guard let due = item.dueDate else { return false }
-            return due >= (calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now)) ?? .now)
+            ReminderDueDateGroup.classify(
+                dueDate: item.dueDate,
+                hasTime: item.hasTime,
+                now: .now,
+                calendar: calendar
+            ) == .upcoming
         }
     }
 
     private var withoutDate: [ReminderItem] {
-        items.filter { $0.dueDate == nil }
+        items.filter { item in
+            ReminderDueDateGroup.classify(
+                dueDate: item.dueDate,
+                hasTime: item.hasTime,
+                now: .now,
+                calendar: calendar
+            ) == .undated
+        }
     }
 
     var body: some View {
