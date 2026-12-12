@@ -596,7 +596,7 @@ private struct AgendaEventCard: View {
             .padding(.horizontal, 12)
             .padding(.vertical, compact ? 9 : 12)
         }
-        .background(TimelineColor.event(item.category).opacity(0.13), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .background(TimelineColor.event(item).opacity(0.13), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
         .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
         .accessibilityElement(children: .combine)
         }
