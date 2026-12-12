@@ -73,6 +73,11 @@ final class CalendarAccessService {
             lastError = "Sluttiden måste vara senare än starttiden."
             return false
         }
+        if item.recurrenceFrequency.flatMap(Self.recurrenceFrequency(from:)) != nil,
+           item.recurrenceInterval < 1 {
+            lastError = "Upprepningsintervallet måste vara minst 1."
+            return false
+        }
         let targetCalendar = preferredCalendarIdentifier.flatMap { identifier in
             eventStore.calendars(for: .event).first { $0.calendarIdentifier == identifier }
         } ?? eventStore.defaultCalendarForNewEvents
