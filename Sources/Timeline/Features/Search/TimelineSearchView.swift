@@ -9,6 +9,7 @@ struct TimelineSearchView: View {
     @State private var events: [AgendaItem] = []
     @State private var reminders: [ReminderItem] = []
     @State private var isLoading = true
+    @State private var loadRevision = 0
 
     private var normalizedQuery: String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -115,10 +116,15 @@ struct TimelineSearchView: View {
         .task {
             await loadSearchData()
         }
+        .onChange(of: appState.calendarDataRevision) { _, _ in
+            Task { await loadSearchData() }
+        }
     }
 
     @MainActor
     private func loadSearchData() async {
+        loadRevision &+= 1
+        let revision = loadRevision
         isLoading = true
         appState.calendarAccess.refreshAuthorizationStatus()
         if appState.isCalendarConnected {
@@ -136,10 +142,13 @@ struct TimelineSearchView: View {
 
         appState.reminderAccess.refreshAuthorizationStatus()
         if appState.reminderAccess.accessState.canReadReminders {
-            reminders = await appState.reminderAccess.fetchIncompleteReminders()
+            let fetchedReminders = await appState.reminderAccess.fetchIncompleteReminders()
+            guard revision == loadRevision else { return }
+            reminders = fetchedReminders
         } else {
             reminders = []
         }
+        guard revision == loadRevision else { return }
         isLoading = false
     }
 }
