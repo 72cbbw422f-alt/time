@@ -151,7 +151,7 @@ struct TasksView: View {
             ForEach(sectionItems) { item in
                 HStack(spacing: 12) {
                     Button {
-                        guard service.completeReminder(withIdentifier: item.id) else {
+                        guard service.completeReminder(item) else {
                             errorMessage = service.lastError ?? "Uppgiften kunde inte slutföras."
                             return
                         }
