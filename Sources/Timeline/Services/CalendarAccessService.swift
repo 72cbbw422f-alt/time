@@ -85,6 +85,10 @@ final class CalendarAccessService {
             lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
             return false
         }
+        guard targetCalendar.allowsContentModifications else {
+            lastError = "Den valda kalendern är skrivskyddad. Välj en kalender där du får skapa händelser."
+            return false
+        }
 
         let event = EKEvent(eventStore: eventStore)
         event.title = item.title
@@ -133,6 +137,10 @@ final class CalendarAccessService {
             lastError = "Händelsen har ändrats i Apple Kalender sedan du öppnade den. Dina ändringar sparades inte. Uppdatera agendan och öppna händelsen igen."
             return false
         }
+        guard event.calendar.allowsContentModifications else {
+            lastError = "Händelsen ligger i en skrivskyddad kalender och kan inte ändras här."
+            return false
+        }
 
         event.title = item.title
         event.startDate = item.start
@@ -162,6 +170,10 @@ final class CalendarAccessService {
         }
         guard matchesSnapshot(event, item: item) else {
             lastError = "Händelsen har ändrats i Apple Kalender sedan agendan hämtades. Den togs inte bort. Uppdatera agendan och försök igen."
+            return false
+        }
+        guard event.calendar.allowsContentModifications else {
+            lastError = "Händelsen ligger i en skrivskyddad kalender och kan inte tas bort här."
             return false
         }
 
