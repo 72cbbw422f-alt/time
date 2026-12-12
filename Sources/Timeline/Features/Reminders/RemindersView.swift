@@ -242,7 +242,7 @@ private struct ReminderEditorSheet: View {
     @State private var dueDate: Date
     @State private var priority: Int
 
-    init(reminder: ReminderItem? = nil, onSave: @escaping (String, String?, Date?, Int) -> Bool) {
+    init(reminder: ReminderItem? = nil, onSave: @escaping (String, String?, Date?, Bool, Int) -> Bool) {
         self.reminder = reminder
         self.onSave = onSave
         _title = State(initialValue: reminder?.title ?? "")
