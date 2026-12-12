@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-12  
 Default branch: `main`  
-Current HEAD after documentation update: `9ccb3937262b32bbd084d3f2023f15ca33d6243b`
+QA baseline reviewed: `34f204705d3afb5620c34162de208d0af6d90491`. Follow-up commits update repository documentation and migrate notification status reads to async APIs.
 
 ## Confirmed automated verification
 
