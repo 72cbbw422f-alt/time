@@ -33,20 +33,17 @@ final class LocalNotificationService {
     func refreshStatus() {
         statusRequestRevision &+= 1
         let revision = statusRequestRevision
-        center.getNotificationSettings { [weak self] settings in
-            Task { @MainActor in
-                guard let self, revision == self.statusRequestRevision else { return }
-                self.authorizationStatus = settings.authorizationStatus
-                self.center.getPendingNotificationRequests { [weak self] requests in
-                    Task { @MainActor in
-                        guard let self, revision == self.statusRequestRevision else { return }
-                        self.pendingCount = requests.filter {
-                            $0.identifier.hasPrefix("timeline.reminder.") ||
-                            $0.identifier.hasPrefix("timeline.event.")
-                        }.count
-                    }
-                }
-            }
+        Task { @MainActor in
+            let settings = await center.notificationSettings()
+            guard revision == statusRequestRevision else { return }
+            authorizationStatus = settings.authorizationStatus
+
+            let requests = await center.pendingNotificationRequests()
+            guard revision == statusRequestRevision else { return }
+            pendingCount = requests.filter {
+                $0.identifier.hasPrefix("timeline.reminder.") ||
+                $0.identifier.hasPrefix("timeline.event.")
+            }.count
         }
     }
 
