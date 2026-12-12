@@ -29,4 +29,28 @@ final class ReminderNotificationDateTests: XCTestCase {
         let result = try XCTUnwrap(ReminderNotificationDate.resolve(dueDate: dueDate, hasTime: true, calendar: calendar))
         XCTAssertEqual(result, dueDate)
     }
+
+    func testDateOnlyDueDateComponentsOmitClockTime() {
+        let components = ReminderDueDateComponents.make(
+            from: date(2026, 12, 12, 0),
+            hasTime: false,
+            calendar: calendar
+        )
+        XCTAssertEqual(components.year, 2026)
+        XCTAssertEqual(components.month, 12)
+        XCTAssertEqual(components.day, 12)
+        XCTAssertNil(components.hour)
+        XCTAssertNil(components.minute)
+    }
+
+    func testTimedMidnightDueDateComponentsPreserveExplicitMidnight() {
+        let components = ReminderDueDateComponents.make(
+            from: date(2026, 12, 12, 0),
+            hasTime: true,
+            calendar: calendar
+        )
+        XCTAssertEqual(components.hour, 0)
+        XCTAssertEqual(components.minute, 0)
+    }
+
 }
