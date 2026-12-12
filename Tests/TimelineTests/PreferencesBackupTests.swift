@@ -34,67 +34,56 @@ final class PreferencesBackupTests: XCTestCase {
 
     func testRejectsUnsupportedSchemaVersion() throws {
         let data = try encodedBackup(overriding: ["schemaVersion": 99])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
     func testRejectsUnknownAppearance() throws {
         let data = try encodedBackup(overriding: ["appearance": "neon"])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
     func testRejectsUnsupportedEventLeadTime() throws {
         let data = try encodedBackup(overriding: ["eventLeadTimeMinutes": 7])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
-
     func testRejectsEmptyCalendarIdentifier() throws {
         let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": ["calendar-a", "  "]])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
     func testRejectsDuplicateCalendarIdentifiers() throws {
         let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": ["calendar-a", "calendar-a"]])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
     func testRejectsEmptyDefaultIdentifiers() throws {
         let data = try encodedBackup(overriding: ["defaultCalendarIdentifier": ""])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
     func testRejectsExcessiveCalendarIdentifierCount() throws {
         let identifiers = (0..<501).map { "calendar-\($0)" }
         let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": identifiers])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
-
     func testRejectsOversizedCalendarIdentifier() throws {
         let data = try encodedBackup(overriding: ["hiddenCalendarIdentifiers": [String(repeating: "a", count: 513)]])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
     func testRejectsOversizedDefaultReminderListIdentifier() throws {
         let data = try encodedBackup(overriding: ["defaultReminderListIdentifier": String(repeating: "r", count: 513)])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertThrowsError(try backup.validate())
     }
 
@@ -105,9 +94,14 @@ final class PreferencesBackupTests: XCTestCase {
             "defaultCalendarIdentifier": identifier,
             "defaultReminderListIdentifier": identifier
         ])
-        let backup = try JSONDecoder().decode(TimelinePreferencesBackup.self, from: data)
-
+        let backup = try decoder().decode(TimelinePreferencesBackup.self, from: data)
         XCTAssertNoThrow(try backup.validate())
+    }
+
+    private func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
     }
 
     private func encodedBackup(overriding values: [String: Any]) throws -> Data {
