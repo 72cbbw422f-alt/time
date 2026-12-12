@@ -156,9 +156,9 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 
 ## Automated iOS test workflow
 
-- Added a GitHub Actions workflow on macOS that installs XcodeGen, generates the Xcode project from `project.yml`, then builds the app and runs the `Timeline` unit-test scheme on an iPhone 16 simulator.
+- Added a GitHub Actions workflow on macOS that installs XcodeGen, generates the Xcode project from `project.yml`, then builds the app and runs the `Timeline` unit-test scheme on an automatically selected available iPhone simulator.
 - Workflow runs for pushes and pull requests to `main`, and can also be started manually.
-- The first hosted run reached `xcodebuild test` but failed before compilation because the runner did not provide the hard-coded iPhone 16 simulator. The workflow now discovers an available iPhone simulator dynamically; the corrected run is pending. No local Xcode build or IPA has been produced in this environment.
+- The simulator-selection issue is resolved. Hosted run 26 reached Swift compilation and exposed an invalid `TimelineColor.surfaceLight` reference in the iPad agenda. The reference has been corrected to the existing system-background token `TimelineColor.canvas`; a new CI run is required to verify compilation and execute tests. No IPA has been produced.
 
 
 ## Overnight event time ranges
