@@ -157,3 +157,11 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - Added a GitHub Actions workflow on macOS that installs XcodeGen, generates the Xcode project from `project.yml`, then builds the app and runs the `Timeline` unit-test scheme on an iPhone 16 simulator.
 - Workflow runs for pushes and pull requests to `main`, and can also be started manually.
 - The first hosted run must complete before treating the workflow as validated. No local Xcode build or IPA has been produced in this environment.
+
+
+## Overnight event time ranges
+
+- Added a Foundation-only `AgendaEventTimeRange` builder shared by the agenda editor and unit tests.
+- Creating or editing an event whose end clock time is earlier than its start now produces an end date on the following local calendar day. This enables overnight shifts and events without changing the existing event model or EventKit source-of-truth design.
+- Equal start and end clock times are rejected as ambiguous rather than silently interpreted as either a zero-length event or a 24-hour event; the save action is disabled for this case.
+- Added tests for normal same-day ranges, overnight ranges and equal-time rejection. Tests are committed but have not been executed.
