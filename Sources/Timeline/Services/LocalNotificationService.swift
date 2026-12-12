@@ -262,15 +262,12 @@ final class LocalNotificationService {
         await removeNotifications(withPrefix: "timeline.event.")
         let now = Date.now
         let upcoming = events.compactMap { item -> (AgendaItem, Date)? in
-            let notificationDate: Date
-            if item.isAllDay {
-                notificationDate = Calendar.current.date(
-                    bySettingHour: 9, minute: 0, second: 0,
-                    of: Calendar.current.startOfDay(for: item.start)
-                ) ?? item.start
-            } else {
-                notificationDate = item.start.addingTimeInterval(TimeInterval(-eventLeadTimeMinutes * 60))
-            }
+            guard let notificationDate = EventNotificationDate.resolve(
+                start: item.start,
+                isAllDay: item.isAllDay,
+                leadTimeMinutes: eventLeadTimeMinutes,
+                calendar: .current
+            ) else { return nil }
             guard notificationDate > now else { return nil }
             return (item, notificationDate)
         }
