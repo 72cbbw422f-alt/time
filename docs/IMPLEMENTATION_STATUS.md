@@ -197,6 +197,8 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - All 45 unit tests passed with 0 failures.
 - Local notification scheduling is capped at 30 reminders and 30 calendar events (60 total), preserving headroom within the iOS pending-notification limit.
 - Calendar event creation rejects recurrence intervals below 1 before calling EventKit.
+- Calendar deletion now re-fetches the exact occurrence and compares its original snapshot (title, dates, location, all-day state, calendar, recurrence and detached-occurrence metadata) before removing it; stale deletion is rejected.
+- The calendar overview currently provides day, ISO week, month and year modes. Its year overview shows compact month grids with ISO week numbers; visual and interaction validation against the approved iPad/iPhone references remains outstanding.
 - Added date-aware reminder grouping: timed reminders whose time has passed today are overdue; date-only reminders due today remain in Today; future timed reminders today remain in Today; undated reminders remain separate.
 - Added five regression tests for these reminder grouping rules.
 - Date-only Apple Reminders retain date-only EventKit components when edited; explicit timed midnight remains `00:00`.
