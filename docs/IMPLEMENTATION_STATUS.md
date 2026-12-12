@@ -165,3 +165,11 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - Creating or editing an event whose end clock time is earlier than its start now produces an end date on the following local calendar day. This enables overnight shifts and events without changing the existing event model or EventKit source-of-truth design.
 - Equal start and end clock times are rejected as ambiguous rather than silently interpreted as either a zero-length event or a 24-hour event; the save action is disabled for this case.
 - Added tests for normal same-day ranges, overnight ranges and equal-time rejection. Tests are committed but have not been executed.
+
+
+## DST-safe event time construction
+
+- Reworked `AgendaEventTimeRange` to resolve clock times using the selected calendar and its time zone, rather than adding hour/minute components to midnight.
+- Nonexistent local times during the spring-forward gap use `nextTimePreservingSmallerComponents`; repeated times during the autumn transition use the first occurrence. This policy is explicit and deterministic.
+- Overnight detection compares the selected clock components, then resolves the end time on the next local calendar day.
+- Added Stockholm tests for a nonexistent spring time (02:30 resolves to 03:30) and the first occurrence of repeated autumn 02:30 (UTC offset +02:00). Tests are committed but have not been executed.
