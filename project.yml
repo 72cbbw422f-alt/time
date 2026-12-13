@@ -20,6 +20,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Timeline
+        excludes:
+          - Resources/Assets.xcassets
+    resources:
+      - path: Sources/Timeline/Resources/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.timeline.app
