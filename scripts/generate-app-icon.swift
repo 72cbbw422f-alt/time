@@ -10,7 +10,7 @@ guard let context = CGContext(
     bitsPerComponent: 8,
     bytesPerRow: size * 4,
     space: colorSpace,
-    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
 ) else { fatalError("Could not create icon context") }
 
 let full = CGRect(x: 0, y: 0, width: size, height: size)
