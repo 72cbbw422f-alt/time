@@ -211,7 +211,7 @@ struct AgendaView: View {
             let horizontalPadding = TimelineMetrics.pageHorizontal
             let tileWidth = max(0, (geometry.size.width - horizontalPadding * 2 - spacing * 6) / 7)
             TabView(selection: $dateStripWeekOffset) {
-                ForEach(0..<54, id: \.self) { weekOffset in
+                ForEach(-52..<105, id: \.self) { weekOffset in
                     HStack(spacing: spacing) {
                         ForEach(0..<7, id: \.self) { dayOffset in
                             let date = calendar.date(
@@ -298,7 +298,7 @@ struct AgendaView: View {
     private func weekOffset(for date: Date) -> Int {
         let target = calendar.startOfDay(for: date)
         let days = calendar.dateComponents([.day], from: currentWeekMonday, to: target).day ?? 0
-        return min(53, max(0, days / 7))
+        return min(104, max(-52, days / 7))
     }
 
     private var iPadAgenda: some View {
