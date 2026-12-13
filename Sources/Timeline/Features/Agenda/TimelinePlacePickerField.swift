@@ -61,6 +61,7 @@ struct TimelinePlacePickerField: View {
     @Binding var text: String
     @StateObject private var search = TimelinePlaceSearch()
     @State private var selectedMapItem: MKMapItem?
+    @State private var selectedPlaceText = ""
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -73,13 +74,17 @@ struct TimelinePlacePickerField: View {
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
                     .onChange(of: text) { _, value in
-                        selectedMapItem = nil
+                        if value != selectedPlaceText {
+                            selectedMapItem = nil
+                            selectedPlaceText = ""
+                        }
                         search.update(query: value)
                     }
                 if !text.isEmpty {
                     Button {
                         text = ""
                         selectedMapItem = nil
+                        selectedPlaceText = ""
                         search.update(query: "")
                     } label: {
                         Image(systemName: "xmark.circle.fill")
@@ -96,8 +101,9 @@ struct TimelinePlacePickerField: View {
                         Button {
                             Task {
                                 if let resolved = await search.resolve(result) {
-                                    text = resolved.0
+                                    selectedPlaceText = resolved.0
                                     selectedMapItem = resolved.1
+                                    text = resolved.0
                                 } else {
                                     text = [result.title, result.subtitle]
                                         .filter { !$0.isEmpty }
