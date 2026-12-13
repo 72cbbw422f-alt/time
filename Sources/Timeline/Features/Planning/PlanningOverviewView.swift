@@ -44,18 +44,29 @@ struct PlanningOverviewView: View {
         let now = max(Date.now, calendar.date(bySettingHour: 8, minute: 0, second: 0, of: .now) ?? .now)
         let dayEnd = calendar.date(bySettingHour: 18, minute: 0, second: 0, of: now) ?? now
         guard now < dayEnd else { return nil }
-        let todays = events.filter { calendar.isDate($0.start, inSameDayAs: now) && !$0.isAllDay }
-            .sorted { $0.start < $1.start }
-        var cursor = now
-        for event in todays {
-            let start = event.start
-            let end = event.end ?? event.start.addingTimeInterval(3600)
-            if start > cursor, start.timeIntervalSince(cursor) >= 45 * 60 {
-                return (cursor, start)
+        let busyIntervals = events
+            .filter { calendar.isDate($0.start, inSameDayAs: now) && !$0.isAllDay }
+            .compactMap { event -> (start: Date, end: Date)? in
+                let start = max(now, event.start)
+                let end = min(dayEnd, event.end ?? event.start.addingTimeInterval(3600))
+                guard end > start else { return nil }
+                return (start, end)
             }
-            cursor = max(cursor, end)
+            .sorted { $0.start < $1.start }
+
+        var cursor = now
+        for interval in busyIntervals {
+            // Merge overlapping and back-to-back events before considering a gap.
+            if interval.start > cursor,
+               interval.start.timeIntervalSince(cursor) >= 45 * 60 {
+                return (cursor, interval.start)
+            }
+            cursor = max(cursor, interval.end)
+            if cursor >= dayEnd { return nil }
         }
-        if dayEnd.timeIntervalSince(cursor) >= 45 * 60 { return (cursor, dayEnd) }
+        if dayEnd.timeIntervalSince(cursor) >= 45 * 60 {
+            return (cursor, dayEnd)
+        }
         return nil
     }
 
