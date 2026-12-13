@@ -610,6 +610,7 @@ private struct AgendaEventCard: View {
 
 private struct NewAgendaItemSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(TimelineAppState.self) private var appState
     let initialDate: Date
     let existingItem: AgendaItem?
     let onSave: (AgendaItem) -> Bool
@@ -621,6 +622,13 @@ private struct NewAgendaItemSheet: View {
     @State private var endTime: Date
     @State private var isAllDay = false
     @State private var recurrenceFrequency = "none"
+    @State private var selectedCalendarIdentifier = ""
+
+    private var writableCalendars: [EKCalendar] {
+        appState.calendarAccess.availableCalendars()
+            .filter(\.allowsContentModifications)
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
 
     private var resolvedTimeRange: AgendaEventTimeRange? {
         let calendar = Calendar.current
@@ -671,6 +679,27 @@ private struct NewAgendaItemSheet: View {
                         DatePicker("Slutar", selection: $endTime, displayedComponents: .hourAndMinute)
                     }
                 }
+                Section("Kalender") {
+                    if appState.isCalendarConnected && !writableCalendars.isEmpty {
+                        Picker("Spara i", selection: $selectedCalendarIdentifier) {
+                            ForEach(writableCalendars, id: \.calendarIdentifier) { sourceCalendar in
+                                HStack(spacing: 8) {
+                                    Circle()
+                                        .fill(Color(cgColor: sourceCalendar.cgColor))
+                                        .frame(width: 9, height: 9)
+                                    Text(sourceCalendar.title)
+                                }
+                                .tag(sourceCalendar.calendarIdentifier)
+                            }
+                        }
+                    } else if appState.isCalendarConnected {
+                        Text("Ingen skrivbar kalender är tillgänglig.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Text("Anslut Apple Kalender för att välja kalender.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Section("Upprepning") {
                     if existingItem?.isRecurringOccurrence == true {
                         Label(existingItem?.isDetachedOccurrence == true ? "Detta tillfälle har flyttats från sin ursprungliga tid. Ändringar gäller bara detta tillfälle." : "Detta är ett återkommande tillfälle. Dina ändringar gäller bara detta tillfälle. Övriga tillfällen i serien lämnas oförändrade.", systemImage: "repeat")
@@ -709,7 +738,7 @@ private struct NewAgendaItemSheet: View {
                             category: existingItem?.category ?? .work,
                             isAllDay: isAllDay,
                             calendarColorHex: existingItem?.calendarColorHex,
-                            calendarIdentifier: existingItem?.calendarIdentifier,
+                            calendarIdentifier: selectedCalendarIdentifier.isEmpty ? existingItem?.calendarIdentifier : selectedCalendarIdentifier,
                             recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
                             recurrenceInterval: existingItem?.recurrenceInterval ?? 1,
                             eventIdentifier: existingItem?.eventIdentifier,
@@ -720,6 +749,14 @@ private struct NewAgendaItemSheet: View {
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
+            }
+        }
+        .onAppear {
+            if selectedCalendarIdentifier.isEmpty {
+                selectedCalendarIdentifier = existingItem?.calendarIdentifier
+                    ?? appState.calendarAccess.defaultCalendarIdentifier
+                    ?? writableCalendars.first?.calendarIdentifier
+                    ?? ""
             }
         }
         .presentationDetents([.medium, .large])

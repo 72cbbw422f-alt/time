@@ -58,6 +58,11 @@ final class CalendarAccessService {
         }
     }
 
+    var defaultCalendarIdentifier: String? {
+        guard accessState.canReadEvents else { return nil }
+        return eventStore.defaultCalendarForNewEvents?.calendarIdentifier
+    }
+
     func availableCalendars() -> [EKCalendar] {
         guard accessState.canReadEvents else { return [] }
         return eventStore.calendars(for: .event)
