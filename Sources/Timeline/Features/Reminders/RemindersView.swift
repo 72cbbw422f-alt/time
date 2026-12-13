@@ -84,8 +84,11 @@ struct RemindersView: View {
             Task { await refresh() }
         }
         .sheet(isPresented: $showingNewReminder) {
-            ReminderEditorSheet { title, notes, dueDate, hasTime, priority in
-                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, hasTime: hasTime, priority: priority, preferredListIdentifier: appState.defaultReminderListIdentifier) else {
+            ReminderEditorSheet(
+                availableLists: service.availableReminderLists(),
+                selectedListIdentifier: appState.defaultReminderListIdentifier
+            ) { title, notes, dueDate, hasTime, priority, listIdentifier in
+                guard service.createReminder(title: title, notes: notes, dueDate: dueDate, hasTime: hasTime, priority: priority, preferredListIdentifier: listIdentifier) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte skapas."
                     return false
                 }
@@ -233,7 +236,8 @@ struct RemindersView: View {
 private struct ReminderEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     let reminder: ReminderItem?
-    let onSave: (String, String?, Date?, Bool, Int) -> Bool
+    let availableLists: [EKCalendar]
+    let onSave: (String, String?, Date?, Bool, Int, String?) -> Bool
 
     @State private var title: String
     @State private var notes: String
@@ -241,10 +245,18 @@ private struct ReminderEditorSheet: View {
     @State private var hasTime: Bool
     @State private var dueDate: Date
     @State private var priority: Int
+    @State private var selectedListIdentifier: String?
 
-    init(reminder: ReminderItem? = nil, onSave: @escaping (String, String?, Date?, Bool, Int) -> Bool) {
+    init(
+        reminder: ReminderItem? = nil,
+        availableLists: [EKCalendar] = [],
+        selectedListIdentifier: String? = nil,
+        onSave: @escaping (String, String?, Date?, Bool, Int, String?) -> Bool
+    ) {
         self.reminder = reminder
+        self.availableLists = availableLists
         self.onSave = onSave
+        _selectedListIdentifier = State(initialValue: reminder?.listIdentifier ?? selectedListIdentifier ?? availableLists.first?.calendarIdentifier)
         _title = State(initialValue: reminder?.title ?? "")
         _notes = State(initialValue: reminder?.notes ?? "")
         _hasDueDate = State(initialValue: reminder?.dueDate != nil)
@@ -267,6 +279,16 @@ private struct ReminderEditorSheet: View {
                         Text("Låg").tag(9)
                     }
                 }
+                if reminder == nil && !availableLists.isEmpty {
+                    Section("Lista") {
+                        Picker("Spara i", selection: $selectedListIdentifier) {
+                            ForEach(availableLists, id: \\.calendarIdentifier) { list in
+                                Text(list.title).tag(list.calendarIdentifier as String?)
+                            }
+                        }
+                    }
+                }
+
                 Section("Förfallodatum") {
                     Toggle("Ange datum", isOn: $hasDueDate)
                     if hasDueDate {
@@ -306,7 +328,8 @@ private struct ReminderEditorSheet: View {
                             cleanNotes.isEmpty ? nil : cleanNotes,
                             hasDueDate ? dueDate : nil,
                             hasTime,
-                            priority
+                            priority,
+                            selectedListIdentifier
                         ) else { return }
                         dismiss()
                     }
