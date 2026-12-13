@@ -521,6 +521,21 @@ private struct AgendaDaySection: View {
                 .accessibilityLabel("Väder: \(weather.description), högsta \(weather.high), lägsta \(weather.low) grader, nederbördsrisk \(weather.precipitationChance) procent")
             }
 
+            if let message = appState.weatherService.statusMessage {
+                HStack(spacing: 8) {
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    if appState.weatherService.canRetry {
+                        Button("Försök igen") {
+                            appState.weatherService.retry()
+                        }
+                        .font(.caption.weight(.semibold))
+                    }
+                }
+            }
+
             if items.isEmpty && reminders.isEmpty {
                 Text("Inga händelser eller uppgifter")
                     .font(.subheadline)
