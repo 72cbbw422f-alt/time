@@ -115,14 +115,16 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
                       decoded.daily.temperatureMax.indices.contains(index),
                       decoded.daily.temperatureMin.indices.contains(index) else { continue }
                 let code = decoded.daily.weatherCode[index]
+                let precipitationChance = decoded.daily.precipitationProbability.flatMap {
+                    $0.indices.contains(index) ? $0[index] : nil
+                } ?? 0
                 values[date] = TimelineWeatherDay(
                     date: date,
                     symbol: Self.symbol(for: code),
                     description: Self.description(for: code),
                     high: Int(decoded.daily.temperatureMax[index].rounded()),
                     low: Int(decoded.daily.temperatureMin[index].rounded()),
-                    precipitationChance: decoded.daily.precipitationProbability.indices.contains(index)
-                        ? (decoded.daily.precipitationProbability[index] ?? 0) : 0
+                    precipitationChance: precipitationChance
                 )
             }
             forecast = values
