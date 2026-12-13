@@ -215,7 +215,6 @@ enum TimelineAppearance: String, CaseIterable, Identifiable {
 enum TimelineTab: String, CaseIterable, Identifiable {
     case today = "Idag"
     case calendar = "Kalender"
-    case overview = "Överblick"
     case tasks = "Uppgifter"
     case reminders = "Påminnelser"
     case more = "Mer"
@@ -226,7 +225,6 @@ enum TimelineTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: "calendar.day.timeline.left"
         case .calendar: "calendar"
-        case .overview: "chart.bar.xaxis"
         case .tasks: "checkmark.circle"
         case .reminders: "bell"
         case .more: "line.3.horizontal"
@@ -250,10 +248,6 @@ struct TimelineRootView: View {
             CalendarOverviewView()
                 .tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }
                 .tag(TimelineTab.calendar)
-
-            PlanningOverviewView()
-                .tabItem { Label("Överblick", systemImage: TimelineTab.overview.symbol) }
-                .tag(TimelineTab.overview)
 
             TasksView()
                 .tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }
