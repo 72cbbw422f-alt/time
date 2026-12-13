@@ -66,6 +66,18 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
         statusMessage = "Vädret kunde inte hämtas just nu."
     }
 
+    var canRetry: Bool {
+        guard statusMessage != nil, forecast.isEmpty else { return false }
+        return locationManager.authorizationStatus == .authorizedAlways || locationManager.authorizationStatus == .authorizedWhenInUse
+    }
+
+    func retry() {
+        guard canRetry, !isLoading else { return }
+        hasRequestedLocation = false
+        statusMessage = nil
+        refreshIfNeeded()
+    }
+
     func day(for date: Date) -> TimelineWeatherDay? {
         forecast[Calendar.current.startOfDay(for: date)]
     }
