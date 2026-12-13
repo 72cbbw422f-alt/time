@@ -16,6 +16,9 @@ struct AgendaItem: Identifiable, Hashable {
     let start: Date
     let end: Date?
     let detail: String?
+    let locationTitle: String?
+    let locationLatitude: Double?
+    let locationLongitude: Double?
     let category: AgendaCategory
     let isAllDay: Bool
     let calendarColorHex: String?
@@ -38,6 +41,9 @@ struct AgendaItem: Identifiable, Hashable {
         start: Date,
         end: Date? = nil,
         detail: String? = nil,
+        locationTitle: String? = nil,
+        locationLatitude: Double? = nil,
+        locationLongitude: Double? = nil,
         category: AgendaCategory,
         isAllDay: Bool = false,
         calendarColorHex: String? = nil,
@@ -53,6 +59,9 @@ struct AgendaItem: Identifiable, Hashable {
         self.start = start
         self.end = end
         self.detail = detail
+        self.locationTitle = locationTitle
+        self.locationLatitude = locationLatitude
+        self.locationLongitude = locationLongitude
         self.category = category
         self.isAllDay = isAllDay
         self.calendarColorHex = calendarColorHex
