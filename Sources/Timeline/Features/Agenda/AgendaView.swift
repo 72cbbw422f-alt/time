@@ -204,45 +204,62 @@ struct AgendaView: View {
     }
 
     private func dateStrip(onSelect: @escaping (Date) -> Void) -> some View {
-        HStack(spacing: 7) {
-            ForEach(visibleDates, id: \.self) { date in
-                let selected = calendar.isDate(date, inSameDayAs: appState.selectedDate)
-                Button {
-                    onSelect(date)
-                } label: {
-                    VStack(spacing: 5) {
-                        Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
-                            .font(.system(size: 12, weight: .semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Text(date.formatted(.dateTime.day().locale(Locale(identifier: "sv_SE"))))
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
-                        Text(ISOWeek.label(for: date))
-                            .font(.system(size: 9, weight: .medium))
-                            .opacity(selected ? 0.9 : 0.65)
-                        HStack(spacing: 3) {
-                            ForEach(Array(calendarDots(for: date).enumerated()), id: \.offset) { _, color in
-                                Circle()
-                                    .fill(color)
-                                    .frame(width: 4, height: 4)
+        GeometryReader { geometry in
+            let spacing: CGFloat = 7
+            let horizontalPadding = TimelineMetrics.pageHorizontal
+            let tileWidth = max(42, (geometry.size.width - horizontalPadding * 2 - spacing * 6) / 7)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: spacing) {
+                        ForEach((0..<366).compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: .now)) }, id: \.self) { date in
+                            let selected = calendar.isDate(date, inSameDayAs: appState.selectedDate)
+                            Button {
+                                onSelect(date)
+                            } label: {
+                                VStack(spacing: 5) {
+                                    Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                    Text(date.formatted(.dateTime.day().locale(Locale(identifier: "sv_SE"))))
+                                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                                    Text(ISOWeek.label(for: date))
+                                        .font(.system(size: 9, weight: .medium))
+                                        .opacity(selected ? 0.9 : 0.65)
+                                    HStack(spacing: 3) {
+                                        ForEach(Array(calendarDots(for: date).enumerated()), id: \.offset) { _, color in
+                                            Circle().fill(color).frame(width: 4, height: 4)
+                                        }
+                                    }
+                                    .frame(height: 4)
+                                }
+                                .foregroundStyle(selected ? Color.white : Color.primary)
+                                .frame(width: tileWidth, height: 76)
+                                .background {
+                                    RoundedRectangle(cornerRadius: TimelineMetrics.dateTileRadius)
+                                        .fill(selected ? TimelineColor.accent : Color.primary.opacity(0.045))
+                                }
                             }
+                            .buttonStyle(.plain)
+                            .id(calendar.startOfDay(for: date))
+                            .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date))")
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
-                        .frame(height: 4)
                     }
-                    .foregroundStyle(selected ? Color.white : Color.primary)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 76)
-                    .background {
-                        RoundedRectangle(cornerRadius: TimelineMetrics.dateTileRadius)
-                            .fill(selected ? TimelineColor.accent : Color.primary.opacity(0.045))
+                    .padding(.horizontal, horizontalPadding)
+                }
+                .scrollIndicators(.hidden)
+                .onAppear {
+                    proxy.scrollTo(calendar.startOfDay(for: appState.selectedDate), anchor: .leading)
+                }
+                .onChange(of: appState.selectedDate) { _, date in
+                    withAnimation(.snappy(duration: 0.25)) {
+                        proxy.scrollTo(calendar.startOfDay(for: date), anchor: .leading)
                     }
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date))")
-                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+        .frame(height: 80)
     }
 
     private var iPadAgenda: some View {
