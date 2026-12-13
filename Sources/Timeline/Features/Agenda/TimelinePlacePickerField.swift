@@ -59,6 +59,8 @@ final class TimelinePlaceSearch: NSObject, ObservableObject, MKLocalSearchComple
 
 struct TimelinePlacePickerField: View {
     @Binding var text: String
+    @Binding var latitude: Double?
+    @Binding var longitude: Double?
     @StateObject private var search = TimelinePlaceSearch()
     @State private var selectedMapItem: MKMapItem?
     @State private var selectedPlaceText = ""
@@ -76,6 +78,8 @@ struct TimelinePlacePickerField: View {
                     .onChange(of: text) { _, value in
                         if value != selectedPlaceText {
                             selectedMapItem = nil
+                            latitude = nil
+                            longitude = nil
                             selectedPlaceText = ""
                         }
                         search.update(query: value)
@@ -103,8 +107,12 @@ struct TimelinePlacePickerField: View {
                                 if let resolved = await search.resolve(result) {
                                     selectedPlaceText = resolved.0
                                     selectedMapItem = resolved.1
+                                    latitude = resolved.1.placemark.coordinate.latitude
+                                    longitude = resolved.1.placemark.coordinate.longitude
                                     text = resolved.0
                                 } else {
+                                    latitude = nil
+                                    longitude = nil
                                     text = [result.title, result.subtitle]
                                         .filter { !$0.isEmpty }
                                         .joined(separator: ", ")
