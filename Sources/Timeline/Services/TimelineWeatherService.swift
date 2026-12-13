@@ -10,7 +10,7 @@ struct TimelineWeatherDay: Identifiable, Equatable {
     let low: Int
     let precipitationChance: Int
 
-    var id: Date { Calendar.current.startOfDay(for: date) }
+    var id: Date { date }
 }
 
 @MainActor
@@ -79,7 +79,8 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
     }
 
     func day(for date: Date) -> TimelineWeatherDay? {
-        forecast[Calendar.current.startOfDay(for: date)]
+        guard let key = WeatherDateKey.key(for: date, calendar: .current) else { return nil }
+        return forecast[key]
     }
 
     private func loadForecast(latitude: Double, longitude: Double) async {
@@ -111,13 +112,12 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
             formatter.timeZone = TimeZone(identifier: decoded.timezone) ?? .current
             formatter.dateFormat = "yyyy-MM-dd"
             for index in decoded.daily.time.indices {
-                guard let date = formatter.date(from: decoded.daily.time[index]),
+                guard let date = WeatherDateKey.key(from: decoded.daily.time[index]),
                       decoded.daily.weatherCode.indices.contains(index),
                       decoded.daily.temperatureMax.indices.contains(index),
                       decoded.daily.temperatureMin.indices.contains(index) else { continue }
-                let day = Calendar.current.startOfDay(for: date)
                 let code = decoded.daily.weatherCode[index]
-                values[day] = TimelineWeatherDay(
+                values[date] = TimelineWeatherDay(
                     date: date,
                     symbol: Self.symbol(for: code),
                     description: Self.description(for: code),
