@@ -105,7 +105,14 @@ final class CalendarAccessService {
         event.title = item.title
         event.startDate = item.start
         event.endDate = item.end ?? item.start.addingTimeInterval(3600)
-        event.location = item.detail
+        event.location = item.locationTitle ?? item.detail
+        if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
+            let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? item.detail ?? "Plats")
+            structuredLocation.geoLocation = CLLocation(latitude: latitude, longitude: longitude)
+            event.structuredLocation = structuredLocation
+        } else {
+            event.structuredLocation = nil
+        }
         event.calendar = targetCalendar
         event.isAllDay = item.isAllDay
         if let frequency = item.recurrenceFrequency.flatMap(Self.recurrenceFrequency(from:)) {
@@ -167,7 +174,14 @@ final class CalendarAccessService {
         event.title = item.title
         event.startDate = item.start
         event.endDate = item.end ?? item.start.addingTimeInterval(3600)
-        event.location = item.detail
+        event.location = item.locationTitle ?? item.detail
+        if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
+            let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? item.detail ?? "Plats")
+            structuredLocation.geoLocation = CLLocation(latitude: latitude, longitude: longitude)
+            event.structuredLocation = structuredLocation
+        } else {
+            event.structuredLocation = nil
+        }
         event.isAllDay = item.isAllDay
 
         do {
@@ -213,7 +227,7 @@ final class CalendarAccessService {
         (event.title ?? "") == item.title &&
         event.startDate == item.start &&
         event.endDate == (item.end ?? item.start.addingTimeInterval(3600)) &&
-        event.location == item.detail &&
+        event.location == (item.locationTitle ?? item.detail) &&
         event.isAllDay == item.isAllDay &&
         event.calendar.calendarIdentifier == item.calendarIdentifier &&
         event.occurrenceDate == item.occurrenceDate &&
@@ -314,7 +328,10 @@ final class CalendarAccessService {
                     title: event.title?.isEmpty == false ? event.title : "Namnlös händelse",
                     start: event.startDate,
                     end: event.endDate,
-                    detail: event.location,
+                    detail: nil,
+                    locationTitle: event.location,
+                    locationLatitude: event.structuredLocation?.geoLocation?.coordinate.latitude,
+                    locationLongitude: event.structuredLocation?.geoLocation?.coordinate.longitude,
                     category: .work,
                     isAllDay: event.isAllDay,
                     calendarColorHex: Self.hexString(from: event.calendar.cgColor),
