@@ -6,6 +6,7 @@ struct AgendaView: View {
     @State private var items = AgendaPreviewData.items()
     @State private var showingNewEvent = false
     @State private var showingSearch = false
+    @State private var showingPlanning = false
     @State private var editingItem: AgendaItem?
     @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
@@ -68,6 +69,9 @@ struct AgendaView: View {
             TimelineSearchView { selectedItem in
                 editingItem = selectedItem
             }
+        }
+        .sheet(isPresented: $showingPlanning) {
+            PlanningOverviewView()
         }
         .sheet(isPresented: $showingNewEvent) {
             NewAgendaItemSheet(initialDate: appState.selectedDate) { newItem in
@@ -184,6 +188,14 @@ struct AgendaView: View {
                 .foregroundStyle(.primary)
 
             Spacer()
+
+            Button { showingPlanning = true } label: {
+                Image(systemName: "chart.bar.xaxis")
+                    .font(.system(size: 18, weight: .medium))
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Överblick")
 
             Button { showingSearch = true } label: {
                 Image(systemName: "magnifyingglass")
