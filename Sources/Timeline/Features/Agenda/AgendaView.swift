@@ -679,6 +679,9 @@ private struct NewAgendaItemSheet: View {
     @State private var title = ""
     @State private var quickEntry = ""
     @State private var detail = ""
+    @State private var locationTitle = ""
+    @State private var locationLatitude: Double?
+    @State private var locationLongitude: Double?
     @State private var date: Date
     @State private var startTime: Date
     @State private var endTime: Date
@@ -715,6 +718,9 @@ private struct NewAgendaItemSheet: View {
         self.onSave = onSave
         _title = State(initialValue: existingItem?.title ?? "")
         _detail = State(initialValue: existingItem?.detail ?? "")
+        _locationTitle = State(initialValue: existingItem?.locationTitle ?? existingItem?.detail ?? "")
+        _locationLatitude = State(initialValue: existingItem?.locationLatitude)
+        _locationLongitude = State(initialValue: existingItem?.locationLongitude)
         _date = State(initialValue: existingItem?.start ?? initialDate)
         _startTime = State(initialValue: existingItem?.start ?? Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: initialDate) ?? initialDate)
         _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
@@ -750,7 +756,7 @@ private struct NewAgendaItemSheet: View {
                 }
                 Section("Händelse") {
                     TextField("Titel", text: $title)
-                    TimelinePlacePickerField(text: $detail)
+                    TimelinePlacePickerField(text: $locationTitle, latitude: $locationLatitude, longitude: $locationLongitude)
                     DatePicker("Datum", selection: $date, displayedComponents: .date)
                     HStack {
                         Text("Vecka")
@@ -820,6 +826,9 @@ private struct NewAgendaItemSheet: View {
                             start: timeRange.start,
                             end: timeRange.end,
                             detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
+                            locationTitle: locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : locationTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+                            locationLatitude: locationLatitude,
+                            locationLongitude: locationLongitude,
                             category: existingItem?.category ?? .work,
                             isAllDay: isAllDay,
                             calendarColorHex: existingItem?.calendarColorHex,
