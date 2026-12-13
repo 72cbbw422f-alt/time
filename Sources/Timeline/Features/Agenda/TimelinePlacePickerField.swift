@@ -157,9 +157,12 @@ struct TimelinePlacePickerField: View {
                 }
             }
 
-            if let selectedMapItem {
+            if let latitude, let longitude {
                 Button {
-                    selectedMapItem.openInMaps()
+                    let item = selectedMapItem ?? MKMapItem(placemark: MKPlacemark(
+                        coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+                    ))
+                    item.openInMaps()
                 } label: {
                     Label("Visa i Kartor", systemImage: "map")
                         .font(.caption.weight(.medium))
