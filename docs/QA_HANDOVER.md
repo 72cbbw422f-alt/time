@@ -1,20 +1,22 @@
 # TIMELINE – First test release QA handover
 
-Last reviewed: 2026-12-12  
+Last reviewed: 2026-12-13  
 Default branch: `main`  
-QA baseline reviewed: `34f204705d3afb5620c34162de208d0af6d90491`. Follow-up commits update repository documentation and migrate notification status reads to async APIs.
+Latest automated baseline: `64f3f7e51e749ed04149a2e36c3f85cab0432c48`
 
 ## Confirmed automated verification
 
 GitHub Actions workflow: `.github/workflows/ios-tests.yml`  
-Latest inspected run: [49007144302](https://github.com/72cbbw422f-alt/time/actions/runs/49007144302)  
-Run number: 63  
-Commit tested: `34f204705d3afb5620c34162de208d0af6d90491`  
+Latest inspected run: [49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833)  
+Run number: 68  
+Commit tested: `64f3f7e51e749ed04149a2e36c3f85cab0432c48`  
 Result: **success**  
 Job: Build and test iOS app  
-Simulator test result: **45 tests, 0 failures**
+Simulator test result: **50 tests, 0 failures**
 
-The workflow currently checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app. No workflow artifact was attached to the inspected run.
+The workflow checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app.
+
+The five tests added in the latest commit cover calendar-event notification date resolution: configured lead times for timed events, 09:00 local scheduling for all-day events, and the all-day date/DST boundary behavior in Stockholm.
 
 ## Implemented functional areas
 
@@ -23,7 +25,7 @@ The workflow currently checks out the repository, selects Xcode, installs XcodeG
 - All-day event handling, multi-day overlap rules and Stockholm daylight-saving boundary handling.
 - Daily, weekly, monthly and yearly recurrence creation.
 - Occurrence-aware recurring event identity; current edit/delete scope is the selected occurrence only.
-- Day/week/month/year calendar views and ISO week numbering.
+- Day, week, month and year calendar views and ISO week numbering.
 - Apple Reminders create/edit/complete/delete flows and task grouping.
 - Calendar and reminder local notifications with separate opt-in settings.
 - Calendar visibility and default destination preferences.
@@ -32,6 +34,7 @@ The workflow currently checks out the repository, selects Xcode, installs XcodeG
 - Search across a bounded calendar range and incomplete reminders.
 - Central EventKit store-change observation and foreground refresh.
 - Guards for stale asynchronous fetches and serialized notification mutations.
+- Calendar-event notification date calculation extracted into a Foundation-only helper with unit-test coverage.
 
 ## Release blockers and required validation
 

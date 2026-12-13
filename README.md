@@ -41,7 +41,11 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-The latest confirmed GitHub Actions run on 2026-12-12 built and tested the iOS Simulator target successfully. **45 unit tests passed with 0 failures.**
+Latest confirmed GitHub Actions run on 2026-12-12: [run 49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833), testing commit `64f3f7e51e749ed04149a2e36c3f85cab0432c48`.
+
+- Xcode 26.3 iOS Simulator build succeeded.
+- **50 unit tests passed with 0 failures.**
+- Five tests cover calendar-event notification dates, including all-day scheduling at 09:00 local time and Stockholm daylight-saving behavior.
 
 This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
 
