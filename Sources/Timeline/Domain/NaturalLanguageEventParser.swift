@@ -1,0 +1,79 @@
+import Foundation
+
+struct NaturalLanguageEventDraft: Equatable {
+    let title: String
+    let start: Date
+    let end: Date
+}
+
+/// Local, deterministic Swedish/English quick-entry parser.
+/// Ambiguous or unsupported phrases are left untouched for manual editing.
+struct NaturalLanguageEventParser {
+    var calendar: Calendar = .current
+    var locale: Locale = Locale(identifier: "sv_SE")
+
+    func parse(_ input: String, relativeTo referenceDate: Date = .now) -> NaturalLanguageEventDraft? {
+        var remaining = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !remaining.isEmpty else { return nil }
+
+        let lower = remaining.lowercased(with: locale)
+        var targetDay = calendar.startOfDay(for: referenceDate)
+        var didFindDate = false
+
+        let dateTokens: [(String, Int)] = [
+            ("i övermorgon", 2), ("day after tomorrow", 2),
+            ("imorgon", 1), ("i morgon", 1), ("tomorrow", 1),
+            ("idag", 0), ("today", 0)
+        ]
+        for (token, offset) in dateTokens where lower.range(of: token) != nil {
+            targetDay = calendar.date(byAdding: .day, value: offset, to: targetDay) ?? targetDay
+            remaining = remaining.replacingOccurrences(of: token, with: "", options: [.caseInsensitive, .diacriticInsensitive])
+            didFindDate = true
+            break
+        }
+
+        let timePattern = #"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#
+        guard let regex = try? NSRegularExpression(pattern: timePattern),
+              let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
+              let hourRange = Range(match.range(at: 1), in: remaining),
+              let minuteRange = Range(match.range(at: 2), in: remaining),
+              let fullRange = Range(match.range, in: remaining),
+              let hour = Int(remaining[hourRange]),
+              let minute = Int(remaining[minuteRange]) else { return nil }
+
+        let time = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay)
+        guard let start = time else { return nil }
+        remaining.removeSubrange(fullRange)
+
+        // Swedish weekday words resolve to the next matching weekday, never a past date.
+        let weekdayNames = [
+            "söndag": 1, "sönd": 1, "sunday": 1,
+            "måndag": 2, "mån": 2, "monday": 2,
+            "tisdag": 3, "tis": 3, "tuesday": 3,
+            "onsdag": 4, "ons": 4, "wednesday": 4,
+            "torsdag": 5, "tors": 5, "thursday": 5,
+            "fredag": 6, "fre": 6, "friday": 6,
+            "lördag": 7, "lör": 7, "saturday": 7
+        ]
+        if !didFindDate {
+            let normalized = remaining.lowercased(with: locale)
+            for (word, weekday) in weekdayNames.sorted(by: { $0.key.count > $1.key.count }) {
+                guard normalized.range(of: word) != nil else { continue }
+                let currentWeekday = calendar.component(.weekday, from: referenceDate)
+                let delta = (weekday - currentWeekday + 7) % 7
+                targetDay = calendar.date(byAdding: .day, value: delta == 0 ? 7 : delta, to: calendar.startOfDay(for: referenceDate)) ?? targetDay
+                remaining = remaining.replacingOccurrences(of: word, with: "", options: [.caseInsensitive, .diacriticInsensitive])
+                break
+            }
+        }
+
+        // Rebuild the clock time on the resolved day (date token may have changed it).
+        guard let resolvedStart = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else { return nil }
+        let title = remaining
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
+        guard !title.isEmpty else { return nil }
+        let end = calendar.date(byAdding: .hour, value: 1, to: resolvedStart) ?? resolvedStart.addingTimeInterval(3600)
+        return NaturalLanguageEventDraft(title: title, start: resolvedStart, end: end)
+    }
+}

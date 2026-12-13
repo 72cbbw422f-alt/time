@@ -1,0 +1,47 @@
+import XCTest
+@testable import Timeline
+
+final class NaturalLanguageEventParserTests: XCTestCase {
+    private var calendar: Calendar {
+        var value = Calendar(identifier: .gregorian)
+        value.timeZone = TimeZone(secondsFromGMT: 0)!
+        return value
+    }
+
+    private func referenceDate() -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 10))!
+    }
+
+    func testParsesSwedishTomorrowAndTime() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Fika med Sara imorgon 16:00", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Fika med Sara")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 16)))
+        XCTAssertEqual(draft.end, calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 17)))
+    }
+
+    func testParsesTodayAndDotSeparatedTime() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Lunch idag 12.30", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Lunch")
+        XCTAssertEqual(calendar.component(.hour, from: draft.start), 12)
+        XCTAssertEqual(calendar.component(.minute, from: draft.start), 30)
+    }
+
+    func testParsesEnglishTomorrow() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar, locale: Locale(identifier: "en_US"))
+        let draft = try XCTUnwrap(parser.parse("Coffee tomorrow 09:15", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Coffee")
+        XCTAssertEqual(calendar.component(.day, from: draft.start), 14)
+    }
+
+    func testRejectsInputWithoutTime() {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        XCTAssertNil(parser.parse("Fika med Sara imorgon", relativeTo: referenceDate()))
+    }
+
+    func testRejectsInputWithoutTitle() {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        XCTAssertNil(parser.parse("imorgon 16:00", relativeTo: referenceDate()))
+    }
+}
