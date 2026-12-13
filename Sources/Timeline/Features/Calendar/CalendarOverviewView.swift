@@ -159,9 +159,9 @@ struct CalendarOverviewView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: 22)
-                    ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
+                    ForEach(Array(["Må", "Ti", "On", "To", "Fr", "Lö", "Sö"].enumerated()), id: \.offset) { entry in
                         Text(entry.element)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                     }
@@ -174,11 +174,12 @@ struct CalendarOverviewView: View {
                                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
                                 .frame(width: 22)
-                                .padding(.top, 8)
+                                .padding(.top, 5)
                         }
-                        LazyVGrid(columns: columns, spacing: 4) {
+                        HStack(alignment: .top, spacing: 4) {
                             ForEach(week, id: \.self) { date in
                                 monthDayCell(date)
+                                    .frame(maxWidth: .infinity)
                             }
                         }
                     }
@@ -198,12 +199,12 @@ struct CalendarOverviewView: View {
             appState.selectedDate = date
             mode = .day
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 15, weight: selected || today ? .bold : .medium))
+                    .font(.system(size: 14, weight: selected || today ? .bold : .medium))
                     .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
                     .frame(maxWidth: .infinity)
-                    .frame(height: 22)
+                    .frame(height: 20)
                     .background {
                         if selected {
                             RoundedRectangle(cornerRadius: 7).fill(TimelineColor.accent)
@@ -217,11 +218,12 @@ struct CalendarOverviewView: View {
                             .fill(TimelineColor.event(event))
                             .frame(width: 4, height: 4)
                         Text(event.title)
-                            .font(.system(size: 10, weight: .medium))
-                            .lineLimit(2)
+                            .font(.system(size: 9, weight: .medium))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
                             .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if dayEvents.count > 2 {
                     Text("+\(dayEvents.count - 2)")
@@ -230,8 +232,8 @@ struct CalendarOverviewView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .padding(3)
-            .frame(maxWidth: .infinity, minHeight: 112, maxHeight: 112, alignment: .topLeading)
+            .padding(4)
+            .frame(maxWidth: .infinity, minHeight: 82, maxHeight: 82, alignment: .topLeading)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(selected ? TimelineColor.accent.opacity(0.12) : Color.primary.opacity(inMonth ? 0.035 : 0.012))
