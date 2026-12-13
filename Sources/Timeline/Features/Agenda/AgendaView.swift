@@ -175,11 +175,7 @@ struct AgendaView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "calendar")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(TimelineColor.accent)
-                .frame(width: 38, height: 38)
-                .background(TimelineColor.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+            TimelineBrandMark(size: 38)
 
             Text("TIMELINE")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
