@@ -305,11 +305,12 @@ enum SmartAvailabilityCalculator {
         guard now < dayEnd else { return nil }
 
         let busyIntervals = events
-            .filter { calendar.isDate($0.start, inSameDayAs: now) && !$0.isAllDay }
+            .filter { !$0.isAllDay }
             .compactMap { event -> (start: Date, end: Date)? in
                 let start = max(now, event.start)
                 let end = min(dayEnd, event.end ?? event.start.addingTimeInterval(3600))
-                guard end > start else { return nil }
+                // Include events that began yesterday but continue into today.
+                guard end > start, event.start < dayEnd, end > now else { return nil }
                 return (start, end)
             }
             .sorted { $0.start < $1.start }
