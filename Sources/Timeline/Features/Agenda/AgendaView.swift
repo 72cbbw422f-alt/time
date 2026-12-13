@@ -303,7 +303,7 @@ struct AgendaView: View {
                 calendarConnectionBanner
 
                 HStack(alignment: .top, spacing: 12) {
-                    ForEach(visibleDates.prefix(5), id: \.self) { date in
+                    ForEach(visibleDates, id: \.self) { date in
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
