@@ -85,7 +85,7 @@ struct CalendarOverviewView: View {
     private var periodTitle: String {
         switch mode {
         case .day:
-            selectedDate.formatted(date: .complete, time: .omitted)
+            "\(selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: selectedDate))"
         case .week:
             "v. \(ISOWeek.number(for: selectedDate)) · \(ISOWeek.weekYear(for: selectedDate))"
         case .month:
