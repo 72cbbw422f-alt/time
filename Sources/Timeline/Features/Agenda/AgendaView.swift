@@ -573,6 +573,7 @@ private struct ReminderAgendaCard: View {
 }
 
 private struct AgendaEventCard: View {
+    @Environment(TimelineAppState.self) private var appState
     let item: AgendaItem
     var compact = false
     let onSelect: () -> Void
@@ -606,6 +607,22 @@ private struct AgendaEventCard: View {
                         Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
+                    }
+                    if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(TimelineColor.event(item))
+                                .frame(width: 6, height: 6)
+                            Text(calendarName)
+                                .font(.system(size: compact ? 9 : 10, weight: .medium))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(TimelineColor.event(item).opacity(0.10), in: Capsule())
+                        .fixedSize(horizontal: true, vertical: false)
+                        .accessibilityLabel("Kalender: \(calendarName)")
                     }
                 }
                 Spacer(minLength: 0)

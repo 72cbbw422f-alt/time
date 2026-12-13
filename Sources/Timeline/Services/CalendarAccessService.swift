@@ -68,6 +68,11 @@ final class CalendarAccessService {
         return eventStore.calendars(for: .event)
     }
 
+    func calendarTitle(for identifier: String?) -> String? {
+        guard accessState.canReadEvents, let identifier else { return nil }
+        return eventStore.calendar(withIdentifier: identifier)?.title
+    }
+
     @discardableResult
     func createEvent(_ item: AgendaItem, preferredCalendarIdentifier: String? = nil) -> Bool {
         guard accessState.canReadEvents else {
