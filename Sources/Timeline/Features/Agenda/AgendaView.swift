@@ -616,6 +616,7 @@ private struct NewAgendaItemSheet: View {
     let onSave: (AgendaItem) -> Bool
 
     @State private var title = ""
+    @State private var quickEntry = ""
     @State private var detail = ""
     @State private var date: Date
     @State private var startTime: Date
@@ -660,9 +661,32 @@ private struct NewAgendaItemSheet: View {
         _recurrenceFrequency = State(initialValue: existingItem?.recurrenceFrequency ?? "none")
     }
 
+    private func applyNaturalLanguageEntry() {
+        let parser = NaturalLanguageEventParser()
+        guard let draft = parser.parse(quickEntry) else { return }
+        title = draft.title
+        date = draft.start
+        startTime = draft.start
+        endTime = draft.end
+        isAllDay = false
+        quickEntry = ""
+    }
+
     var body: some View {
         NavigationStack {
             Form {
+                Section("Snabbregistrering") {
+                    TextField("T.ex. Fika med Sara imorgon 16:00", text: $quickEntry)
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.done)
+                        .onSubmit(applyNaturalLanguageEntry)
+                    Button {
+                        applyNaturalLanguageEntry()
+                    } label: {
+                        Label("Tolka datum och tid", systemImage: "sparkles")
+                    }
+                    .disabled(quickEntry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
                 Section("Händelse") {
                     TextField("Titel", text: $title)
                     TextField("Plats / anteckning", text: $detail)
