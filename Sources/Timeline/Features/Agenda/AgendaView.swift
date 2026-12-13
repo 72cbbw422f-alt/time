@@ -205,6 +205,14 @@ struct AgendaView: View {
                         Text(ISOWeek.label(for: date))
                             .font(.system(size: 9, weight: .medium))
                             .opacity(selected ? 0.9 : 0.65)
+                        HStack(spacing: 3) {
+                            ForEach(Array(calendarDots(for: date).enumerated()), id: \.offset) { _, color in
+                                Circle()
+                                    .fill(color)
+                                    .frame(width: 4, height: 4)
+                            }
+                        }
+                        .frame(height: 4)
                     }
                     .foregroundStyle(selected ? Color.white : Color.primary)
                     .frame(maxWidth: .infinity)
@@ -444,6 +452,15 @@ struct AgendaView: View {
         let fetchedItems = await appState.reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
         reminderItems = fetchedItems
+    }
+
+    private func calendarDots(for date: Date) -> [Color] {
+        var seen = Set<String>()
+        return itemsFor(date).compactMap { item in
+            let key = item.calendarIdentifier ?? item.calendarColorHex ?? item.category.rawValue
+            guard seen.insert(key).inserted else { return nil }
+            return TimelineColor.event(item)
+        }.prefix(4).map { $0 }
     }
 
     private func itemsFor(_ date: Date) -> [AgendaItem] {

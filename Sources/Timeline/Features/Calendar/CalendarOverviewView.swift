@@ -179,8 +179,12 @@ struct CalendarOverviewView: View {
                             let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
                             let selected = calendar.isDate(date, inSameDayAs: selectedDate)
                             let dayEvents = eventsFor(date)
-                            let eventColor = dayEvents.first.map { TimelineColor.event($0) } ?? TimelineColor.accent
-                            let hasEvents = !dayEvents.isEmpty
+                            var seenCalendarKeys = Set<String>()
+                            let eventColors = dayEvents.compactMap { event -> Color? in
+                                let key = event.calendarIdentifier ?? event.calendarColorHex ?? event.category.rawValue
+                                guard seenCalendarKeys.insert(key).inserted else { return nil }
+                                return TimelineColor.event(event)
+                            }.prefix(4)
                             Button {
                                 appState.selectedDate = date
                                 mode = .day
@@ -188,9 +192,14 @@ struct CalendarOverviewView: View {
                                 VStack(spacing: 3) {
                                     Text(date.formatted(.dateTime.day()))
                                         .font(.system(size: 14, weight: selected ? .bold : .regular))
-                                    Circle()
-                                        .fill(hasEvents ? eventColor : .clear)
-                                        .frame(width: 4, height: 4)
+                                    HStack(spacing: 2) {
+                                        ForEach(Array(eventColors.enumerated()), id: \.offset) { _, color in
+                                            Circle()
+                                                .fill(color)
+                                                .frame(width: 4, height: 4)
+                                        }
+                                    }
+                                    .frame(height: 4)
                                 }
                                 .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
                                 .frame(maxWidth: .infinity)
