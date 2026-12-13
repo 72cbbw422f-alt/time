@@ -273,6 +273,7 @@ struct PlanningOverviewView: View {
             events = appState.calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: appState.visibleCalendarIdentifiers)
         } else {
             events = []
+            loadError = "Ge TIMELINE kalenderåtkomst i Inställningar för att visa kommande händelser och hitta lediga luckor."
         }
 
         appState.reminderAccess.refreshAuthorizationStatus()
@@ -280,6 +281,9 @@ struct PlanningOverviewView: View {
             reminders = await appState.reminderAccess.fetchIncompleteReminders()
         } else {
             reminders = []
+            if loadError == nil {
+                loadError = "Ge TIMELINE åtkomst till Påminnelser för att visa dina uppgifter i överblicken."
+            }
         }
         isLoading = false
     }
