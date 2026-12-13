@@ -19,6 +19,14 @@ struct MoreSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Planering") {
+                    NavigationLink {
+                        PlanningOverviewView()
+                    } label: {
+                        Label("Överblick", systemImage: "chart.bar.xaxis")
+                    }
+                }
+
                 Section("Utseende") {
                     Picker("Tema", selection: Binding(
                         get: { appState.appearance },
