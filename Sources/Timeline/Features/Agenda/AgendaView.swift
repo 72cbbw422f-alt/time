@@ -11,6 +11,8 @@ struct AgendaView: View {
     @State private var saveError: String?
     @State private var reminderItems: [ReminderItem] = []
     @State private var reminderRefreshRevision = 0
+    @State private var dateStripWeekOffset = 0
+    @State private var dateStripWeekdayIndex = 0
 
     private var calendar: Calendar { Calendar.current }
 
