@@ -22,7 +22,19 @@ final class WeatherDateKeyTests: XCTestCase {
     }
 
     func testInvalidISODateIsRejected() {
-        XCTAssertNil(WeatherDateKey.key(from: "2026-99-99"))
-        XCTAssertNil(WeatherDateKey.key(from: "not-a-date"))
+        let invalidDates = [
+            "2026-99-99",
+            "not-a-date",
+            "2026--12-13",
+            "2026-2-03",
+            "2026-12-3",
+            "2026-12-13x",
+            "2026/12/13",
+            " 2026-12-13",
+            "2026-12-13 "
+        ]
+        for value in invalidDates {
+            XCTAssertNil(WeatherDateKey.key(from: value), "Expected \(value) to be rejected")
+        }
     }
 }

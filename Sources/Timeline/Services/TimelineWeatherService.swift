@@ -106,11 +106,6 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
             }
             let decoded = try JSONDecoder().decode(OpenMeteoDailyResponse.self, from: data)
             var values: [Date: TimelineWeatherDay] = [:]
-            let formatter = DateFormatter()
-            formatter.calendar = Calendar(identifier: .gregorian)
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = TimeZone(identifier: decoded.timezone) ?? .current
-            formatter.dateFormat = "yyyy-MM-dd"
             for index in decoded.daily.time.indices {
                 guard let date = WeatherDateKey.key(from: decoded.daily.time[index]),
                       decoded.daily.weatherCode.indices.contains(index),
