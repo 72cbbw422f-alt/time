@@ -17,6 +17,12 @@ enum EventNotificationDate {
             )
         }
 
-        return start.addingTimeInterval(TimeInterval(-leadTimeMinutes * 60))
+        guard leadTimeMinutes >= 0 else { return nil }
+
+        // Convert before multiplying so an unusually large Int cannot overflow
+        // during integer arithmetic and produce an invalid notification date.
+        let leadTimeSeconds = TimeInterval(leadTimeMinutes) * 60
+        guard leadTimeSeconds.isFinite else { return nil }
+        return start.addingTimeInterval(-leadTimeSeconds)
     }
 }

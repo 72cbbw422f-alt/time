@@ -28,6 +28,13 @@ final class EventNotificationDateTests: XCTestCase {
         XCTAssertEqual(result, date(2026, 12, 13, 13, 30))
     }
 
+    func testTimedEventRejectsNegativeLeadTime() {
+        let start = date(2026, 12, 13, 14, 30)
+        XCTAssertNil(EventNotificationDate.resolve(
+            start: start, isAllDay: false, leadTimeMinutes: -1, calendar: calendar
+        ))
+    }
+
     func testAllDayEventSchedulesAtNineLocalTime() throws {
         let start = date(2026, 12, 13, 0)
         let result = try XCTUnwrap(EventNotificationDate.resolve(
