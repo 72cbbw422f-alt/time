@@ -473,6 +473,7 @@ struct AgendaView: View {
 }
 
 private struct AgendaDaySection: View {
+    @Environment(TimelineAppState.self) private var appState
     let date: Date
     let items: [AgendaItem]
     let reminders: [ReminderItem]
