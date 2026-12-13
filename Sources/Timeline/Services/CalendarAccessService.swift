@@ -1,4 +1,5 @@
 import EventKit
+import CoreLocation
 import Foundation
 import Observation
 import UIKit
