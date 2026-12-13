@@ -151,17 +151,17 @@ struct CalendarOverviewView: View {
         let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 3, alignment: .top), count: 7)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 7)
         return ScrollView {
-            VStack(spacing: 8) {
+            VStack(spacing: 7) {
                 HStack(spacing: 4) {
                     Text("v.")
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
-                        .frame(width: 25)
+                        .frame(width: 22)
                     ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
                         Text(entry.element)
-                            .font(.caption.weight(.semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                     }
@@ -171,12 +171,12 @@ struct CalendarOverviewView: View {
                     HStack(alignment: .top, spacing: 4) {
                         if let firstDay = week.first {
                             Text(String(ISOWeek.number(for: firstDay)))
-                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
-                                .frame(width: 25)
-                                .padding(.top, 7)
+                                .frame(width: 22)
+                                .padding(.top, 8)
                         }
-                        LazyVGrid(columns: columns, alignment: .center, spacing: 4) {
+                        LazyVGrid(columns: columns, spacing: 4) {
                             ForEach(week, id: \.self) { date in
                                 monthDayCell(date)
                             }
@@ -184,33 +184,40 @@ struct CalendarOverviewView: View {
                     }
                 }
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 20)
         }
     }
 
     private func monthDayCell(_ date: Date) -> some View {
         let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
+        let today = calendar.isDateInToday(date)
         let dayEvents = eventsFor(date)
         return Button {
             appState.selectedDate = date
             mode = .day
         } label: {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 13, weight: selected ? .bold : .medium))
+                    .font(.system(size: 13, weight: selected || today ? .bold : .medium))
                     .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
-                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(maxWidth: .infinity)
                     .frame(height: 22)
-                    .background(selected ? TimelineColor.accent : .clear, in: RoundedRectangle(cornerRadius: 7))
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 7).fill(TimelineColor.accent)
+                        } else if today {
+                            RoundedRectangle(cornerRadius: 7).stroke(TimelineColor.accent, lineWidth: 1.2)
+                        }
+                    }
                 ForEach(Array(dayEvents.prefix(2))) { event in
-                    HStack(spacing: 2) {
+                    HStack(spacing: 3) {
                         Circle()
                             .fill(TimelineColor.event(event))
                             .frame(width: 4, height: 4)
                         Text(event.title)
-                            .font(.system(size: 7, weight: .medium))
+                            .font(.system(size: 8, weight: .medium))
                             .lineLimit(1)
                             .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
                     }
@@ -218,20 +225,20 @@ struct CalendarOverviewView: View {
                 }
                 if dayEvents.count > 2 {
                     Text("+\(dayEvents.count - 2)")
-                        .font(.system(size: 7, weight: .semibold))
+                        .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(3)
-            .frame(maxWidth: .infinity, minHeight: 65, maxHeight: 65, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 72, maxHeight: 72, alignment: .topLeading)
             .background {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(selected ? TimelineColor.accent.opacity(0.10) : Color.primary.opacity(inMonth ? 0.025 : 0.01))
+                RoundedRectangle(cornerRadius: 9)
+                    .fill(selected ? TimelineColor.accent.opacity(0.12) : Color.primary.opacity(inMonth ? 0.035 : 0.012))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(selected ? TimelineColor.accent.opacity(0.65) : Color.primary.opacity(0.045), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 9)
+                    .stroke(selected ? TimelineColor.accent.opacity(0.75) : Color.primary.opacity(0.06), lineWidth: 1)
             }
         }
         .buttonStyle(.plain)
