@@ -26,6 +26,9 @@ enum WeatherDateKey {
         components.year = year
         components.month = month
         components.day = day
-        return utcCalendar.date(from: components)
+        guard let date = utcCalendar.date(from: components) else { return nil }
+        let verified = utcCalendar.dateComponents([.year, .month, .day], from: date)
+        guard verified.year == year, verified.month == month, verified.day == day else { return nil }
+        return date
     }
 }
