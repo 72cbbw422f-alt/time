@@ -97,7 +97,7 @@ struct RemindersView: View {
             }
         }
         .sheet(item: $editingReminder) { item in
-            ReminderEditorSheet(reminder: item) { title, notes, dueDate, hasTime, priority in
+            ReminderEditorSheet(reminder: item) { title, notes, dueDate, hasTime, priority, _ in
                 guard service.updateReminder(item, title: title, notes: notes, dueDate: dueDate, hasTime: hasTime, priority: priority) else {
                     loadError = service.lastError ?? "Påminnelsen kunde inte uppdateras."
                     return false
