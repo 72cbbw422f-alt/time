@@ -750,7 +750,7 @@ private struct NewAgendaItemSheet: View {
                 }
                 Section("Händelse") {
                     TextField("Titel", text: $title)
-                    TextField("Plats / anteckning", text: $detail)
+                    TimelinePlacePickerField(text: $detail)
                     DatePicker("Datum", selection: $date, displayedComponents: .date)
                     HStack {
                         Text("Vecka")
