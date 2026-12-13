@@ -78,7 +78,7 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
             URLQueryItem(name: "latitude", value: String(latitude)),
             URLQueryItem(name: "longitude", value: String(longitude)),
             URLQueryItem(name: "daily", value: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"),
-            URLQueryItem(name: "forecast_days", value: "7"),
+            URLQueryItem(name: "forecast_days", value: "16"),
             URLQueryItem(name: "timezone", value: "auto")
         ]
         guard let url = components?.url else {
