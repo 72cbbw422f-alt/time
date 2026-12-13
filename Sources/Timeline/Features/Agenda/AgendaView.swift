@@ -625,8 +625,8 @@ private struct AgendaEventCard: View {
                     Text(item.title)
                         .font(.system(size: compact ? 13 : 15, weight: .semibold))
                         .lineLimit(2)
-                    if let detail = item.detail {
-                        Text(detail)
+                    if let place = item.locationTitle ?? item.detail {
+                        Label(place, systemImage: "mappin")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
