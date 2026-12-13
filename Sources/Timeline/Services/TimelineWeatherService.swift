@@ -99,8 +99,11 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
             return
         }
         do {
-            let (data, response) = try await URLSession.shared.data(from: url)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 25
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 statusMessage = "Väderprognosen är tillfälligt otillgänglig."
                 return
             }
@@ -119,7 +122,7 @@ final class TimelineWeatherService: NSObject, CLLocationManagerDelegate {
                     high: Int(decoded.daily.temperatureMax[index].rounded()),
                     low: Int(decoded.daily.temperatureMin[index].rounded()),
                     precipitationChance: decoded.daily.precipitationProbability.indices.contains(index)
-                        ? decoded.daily.precipitationProbability[index] : 0
+                        ? (decoded.daily.precipitationProbability[index] ?? 0) : 0
                 )
             }
             forecast = values
@@ -167,7 +170,7 @@ private struct OpenMeteoDailyResponse: Decodable {
         let weatherCode: [Int]
         let temperatureMax: [Double]
         let temperatureMin: [Double]
-        let precipitationProbability: [Int]
+        let precipitationProbability: [Int?]?
 
         enum CodingKeys: String, CodingKey {
             case time
