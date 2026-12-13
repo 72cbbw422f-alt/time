@@ -15,6 +15,10 @@ struct PlanningOverviewView: View {
         events.filter { $0.start >= calendar.startOfDay(for: .now) }
     }
 
+    private var upcomingMilestones: [AgendaItem] {
+        horizonEvents.sorted { $0.start < $1.start }.prefix(6).map { $0 }
+    }
+
     private var next30: [AgendaItem] { eventsInNextDays(30) }
     private var next60: [AgendaItem] { eventsInNextDays(60) }
     private var next90: [AgendaItem] { eventsInNextDays(90) }
@@ -193,17 +197,44 @@ struct PlanningOverviewView: View {
     private var lifeTimelineSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Livets tidslinje", subtitle: "Datum att se fram emot")
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Födelsedagar och årsdagar", systemImage: "gift")
-                Label("Resor, semestrar och evenemang", systemImage: "airplane")
-                Label("Personliga mål och milstolpar", systemImage: "flag")
-                Text("Händelserna hämtas från dina valda kalendrar. En särskild typ av milstolpe kan läggas till i ett senare steg.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 0) {
+                if upcomingMilestones.isEmpty {
+                    ContentUnavailableView("Inga kommande datum ännu", systemImage: "sparkles", description: Text("Lägg till födelsedagar, resor och andra viktiga datum i en av dina valda Apple-kalendrar så visas de här."))
+                        .padding(.vertical, 8)
+                } else {
+                    ForEach(Array(upcomingMilestones.enumerated()), id: \.element.id) { index, item in
+                        Button {
+                            appState.selectedDate = item.start
+                            appState.selectedTab = .today
+                        } label: {
+                            HStack(spacing: 12) {
+                                VStack(spacing: 2) {
+                                    Text(item.start.formatted(.dateTime.day()))
+                                        .font(.title3.weight(.bold).monospacedDigit())
+                                    Text(item.start.formatted(.dateTime.month(.abbreviated).locale(Locale(identifier: "sv_SE"))))
+                                        .font(.caption2.weight(.medium))
+                                }
+                                .frame(width: 42)
+                                .foregroundStyle(TimelineColor.accent)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                    Text("Vecka \(ISOWeek.number(for: item.start)) · om \(max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: item.start)).day ?? 0)) dagar")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                            }
+                            .contentShape(Rectangle())
+                            .padding(.vertical, 10)
+                        }
+                        .buttonStyle(.plain)
+                        if index < upcomingMilestones.count - 1 {
+                            Divider()
+                        }
+                    }
+                }
             }
-            .font(.subheadline)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
     }
@@ -249,7 +280,7 @@ struct PlanningOverviewView: View {
         appState.calendarAccess.refreshAuthorizationStatus()
         if appState.calendarAccess.accessState.canReadEvents {
             let start = calendar.startOfDay(for: .now)
-            let end = calendar.date(byAdding: .day, value: 91, to: start) ?? start
+            let end = calendar.date(byAdding: .day, value: 366, to: start) ?? start
             events = appState.calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: appState.visibleCalendarIdentifiers)
         } else {
             events = []
