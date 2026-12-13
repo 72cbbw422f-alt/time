@@ -207,13 +207,19 @@ struct AgendaView: View {
         GeometryReader { geometry in
             let spacing: CGFloat = 7
             let horizontalPadding = TimelineMetrics.pageHorizontal
-            let tileWidth = max(42, (geometry.size.width - horizontalPadding * 2 - spacing * 6) / 7)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: spacing) {
-                        ForEach((0..<366).compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: .now)) }, id: \.self) { date in
+            let tileWidth = max(0, (geometry.size.width - horizontalPadding * 2 - spacing * 6) / 7)
+            TabView(selection: $dateStripWeekOffset) {
+                ForEach(0..<54, id: \\.self) { weekOffset in
+                    HStack(spacing: spacing) {
+                        ForEach(0..<7, id: \\.self) { dayOffset in
+                            let date = calendar.date(
+                                byAdding: .day,
+                                value: weekOffset * 7 + dayOffset,
+                                to: currentWeekMonday
+                            ) ?? .now
                             let selected = calendar.isDate(date, inSameDayAs: appState.selectedDate)
                             Button {
+                                dateStripWeekdayIndex = dayOffset
                                 onSelect(date)
                             } label: {
                                 VStack(spacing: 5) {
@@ -239,27 +245,58 @@ struct AgendaView: View {
                                     RoundedRectangle(cornerRadius: TimelineMetrics.dateTileRadius)
                                         .fill(selected ? TimelineColor.accent : Color.primary.opacity(0.045))
                                 }
+                                .contentShape(RoundedRectangle(cornerRadius: TimelineMetrics.dateTileRadius))
                             }
                             .buttonStyle(.plain)
-                            .id(calendar.startOfDay(for: date))
                             .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date))")
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
                     .padding(.horizontal, horizontalPadding)
+                    .tag(weekOffset)
                 }
-                .scrollIndicators(.hidden)
-                .onAppear {
-                    proxy.scrollTo(calendar.startOfDay(for: appState.selectedDate), anchor: .leading)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .onAppear {
+                dateStripWeekdayIndex = weekdayIndex(for: appState.selectedDate)
+                dateStripWeekOffset = weekOffset(for: appState.selectedDate)
+            }
+            .onChange(of: dateStripWeekOffset) { _, newOffset in
+                let date = calendar.date(
+                    byAdding: .day,
+                    value: newOffset * 7 + dateStripWeekdayIndex,
+                    to: currentWeekMonday
+                ) ?? .now
+                if !calendar.isDate(date, inSameDayAs: appState.selectedDate) {
+                    onSelect(date)
                 }
-                .onChange(of: appState.selectedDate) { _, date in
-                    withAnimation(.snappy(duration: 0.25)) {
-                        proxy.scrollTo(calendar.startOfDay(for: date), anchor: .leading)
-                    }
+            }
+            .onChange(of: appState.selectedDate) { _, date in
+                let newOffset = weekOffset(for: date)
+                dateStripWeekdayIndex = weekdayIndex(for: date)
+                if newOffset != dateStripWeekOffset {
+                    dateStripWeekOffset = newOffset
                 }
             }
         }
         .frame(height: 80)
+    }
+
+    private var currentWeekMonday: Date {
+        let today = calendar.startOfDay(for: .now)
+        let weekday = calendar.component(.weekday, from: today)
+        let daysSinceMonday = (weekday + 5) % 7
+        return calendar.date(byAdding: .day, value: -daysSinceMonday, to: today) ?? today
+    }
+
+    private func weekdayIndex(for date: Date) -> Int {
+        (calendar.component(.weekday, from: date) + 5) % 7
+    }
+
+    private func weekOffset(for date: Date) -> Int {
+        let target = calendar.startOfDay(for: date)
+        let days = calendar.dateComponents([.day], from: currentWeekMonday, to: target).day ?? 0
+        return min(53, max(0, days / 7))
     }
 
     private var iPadAgenda: some View {
