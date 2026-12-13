@@ -291,14 +291,18 @@ struct CalendarOverviewView: View {
     }
 
     private func moveDate(by amount: Int) {
-        let component: Calendar.Component
+        let next: Date?
         switch mode {
-        case .day: component = .day
-        case .week: component = .weekOfYear
-        case .month: component = .month
-        case .year: component = .year
+        case .day:
+            next = calendar.date(byAdding: .day, value: amount, to: calendar.startOfDay(for: selectedDate))
+        case .week:
+            next = calendar.date(byAdding: .weekOfYear, value: amount, to: ISOWeek.startDate(containing: selectedDate))
+        case .month:
+            next = CalendarPeriodNavigation.addingMonths(amount, to: selectedDate, calendar: calendar)
+        case .year:
+            next = CalendarPeriodNavigation.addingYears(amount, to: selectedDate, calendar: calendar)
         }
-        if let next = calendar.date(byAdding: component, value: amount, to: selectedDate) {
+        if let next {
             appState.selectedDate = next
         }
     }
