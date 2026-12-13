@@ -198,9 +198,9 @@ struct CalendarOverviewView: View {
             appState.selectedDate = date
             mode = .day
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 13, weight: selected || today ? .bold : .medium))
+                    .font(.system(size: 15, weight: selected || today ? .bold : .medium))
                     .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
                     .frame(maxWidth: .infinity)
                     .frame(height: 22)
@@ -217,21 +217,21 @@ struct CalendarOverviewView: View {
                             .fill(TimelineColor.event(event))
                             .frame(width: 4, height: 4)
                         Text(event.title)
-                            .font(.system(size: 8, weight: .medium))
-                            .lineLimit(1)
+                            .font(.system(size: 10, weight: .medium))
+                            .lineLimit(2)
                             .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if dayEvents.count > 2 {
                     Text("+\(dayEvents.count - 2)")
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(3)
-            .frame(maxWidth: .infinity, minHeight: 72, maxHeight: 72, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 112, maxHeight: 112, alignment: .topLeading)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(selected ? TimelineColor.accent.opacity(0.12) : Color.primary.opacity(inMonth ? 0.035 : 0.012))
