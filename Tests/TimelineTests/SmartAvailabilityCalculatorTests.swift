@@ -48,6 +48,15 @@ final class SmartAvailabilityCalculatorTests: XCTestCase {
         XCTAssertEqual(result?.end, date(18))
     }
 
+    func testIncludesEventThatStartedPreviousDayAndContinuesToday() {
+        let previousDay = calendar.date(byAdding: .day, value: -1, to: date(23))!
+        let overnight = AgendaItem(title: "Övernattande", start: previousDay, end: date(9, 30), category: .work)
+        let result = SmartAvailabilityCalculator.nextWindow(events: [overnight], now: date(8), calendar: calendar)
+
+        XCTAssertEqual(result?.start, date(9, 30))
+        XCTAssertEqual(result?.end, date(18))
+    }
+
     func testReturnsNilWhenDayIsFullyBooked() {
         let events = [event(date(8), date(18))]
         XCTAssertNil(SmartAvailabilityCalculator.nextWindow(events: events, now: date(8), calendar: calendar))
