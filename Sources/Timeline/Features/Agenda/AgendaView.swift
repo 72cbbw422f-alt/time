@@ -18,8 +18,21 @@ struct AgendaView: View {
         appState.isCalendarConnected ? appState.calendarItems : items
     }
 
+    private var agendaStartDate: Date {
+        let today = calendar.startOfDay(for: .now)
+        let selected = calendar.startOfDay(for: appState.selectedDate)
+        return selected < today ? today : selected
+    }
+
     private var visibleDates: [Date] {
-        (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: appState.selectedDate)) }
+        (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: agendaStartDate) }
+    }
+
+    private func normalizeAgendaDate() {
+        let today = calendar.startOfDay(for: .now)
+        if calendar.startOfDay(for: appState.selectedDate) < today {
+            appState.selectedDate = today
+        }
     }
 
     var body: some View {
@@ -31,11 +44,17 @@ struct AgendaView: View {
             }
         }
         .task {
+            normalizeAgendaDate()
             appState.weatherService.refreshIfNeeded()
             appState.refreshCalendarEvents()
             await refreshReminders()
         }
-        .onChange(of: appState.selectedDate) { _, _ in
+        .onChange(of: appState.selectedDate) { _, newDate in
+            let today = calendar.startOfDay(for: .now)
+            if calendar.startOfDay(for: newDate) < today {
+                appState.selectedDate = today
+                return
+            }
             appState.refreshCalendarEvents()
             Task { await refreshReminders() }
         }
@@ -156,11 +175,7 @@ struct AgendaView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "calendar")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(TimelineColor.accent)
-                .frame(width: 38, height: 38)
-                .background(TimelineColor.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 11))
+            TimelineBrandMark(size: 38)
 
             Text("TIMELINE")
                 .font(.system(size: 20, weight: .bold, design: .rounded))

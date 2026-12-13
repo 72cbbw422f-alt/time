@@ -151,70 +151,92 @@ struct CalendarOverviewView: View {
         let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 7)
-        return VStack(spacing: 8) {
-            HStack(spacing: 4) {
-                Text("v.")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24)
-                ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
-                    Text(entry.element)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
-                let week = entry.element
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 3, alignment: .top), count: 7)
+        return ScrollView {
+            VStack(spacing: 8) {
                 HStack(spacing: 4) {
-                    if let firstDay = week.first {
-                        Text(String(ISOWeek.number(for: firstDay)))
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                    Text("v.")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 25)
+                    ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
+                        Text(entry.element)
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
-                            .frame(width: 24)
+                            .frame(maxWidth: .infinity)
                     }
-                    LazyVGrid(columns: columns, spacing: 5) {
-                        ForEach(week, id: \.self) { date in
-                            let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
-                            let selected = calendar.isDate(date, inSameDayAs: selectedDate)
-                            let dayEvents = eventsFor(date)
-                            var seenCalendarKeys = Set<String>()
-                            let eventColors = dayEvents.compactMap { event -> Color? in
-                                let key = event.calendarIdentifier ?? event.calendarColorHex ?? event.category.rawValue
-                                guard seenCalendarKeys.insert(key).inserted else { return nil }
-                                return TimelineColor.event(event)
-                            }.prefix(4)
-                            Button {
-                                appState.selectedDate = date
-                                mode = .day
-                            } label: {
-                                VStack(spacing: 3) {
-                                    Text(date.formatted(.dateTime.day()))
-                                        .font(.system(size: 14, weight: selected ? .bold : .regular))
-                                    HStack(spacing: 2) {
-                                        ForEach(Array(eventColors.enumerated()), id: \.offset) { _, color in
-                                            Circle()
-                                                .fill(color)
-                                                .frame(width: 4, height: 4)
-                                        }
-                                    }
-                                    .frame(height: 4)
-                                }
-                                .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 39)
-                                .background(selected ? TimelineColor.accent : .clear, in: RoundedRectangle(cornerRadius: 9))
+                }
+                ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                    let week = entry.element
+                    HStack(alignment: .top, spacing: 4) {
+                        if let firstDay = week.first {
+                            Text(String(ISOWeek.number(for: firstDay)))
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 25)
+                                .padding(.top, 7)
+                        }
+                        LazyVGrid(columns: columns, alignment: .center, spacing: 4) {
+                            ForEach(week, id: \.self) { date in
+                                monthDayCell(date)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(!inMonth)
                         }
                     }
                 }
             }
-            Spacer(minLength: 0)
+            .padding(.horizontal)
+            .padding(.bottom, 24)
         }
-        .padding(.horizontal)
+    }
+
+    private func monthDayCell(_ date: Date) -> some View {
+        let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
+        let selected = calendar.isDate(date, inSameDayAs: selectedDate)
+        let dayEvents = eventsFor(date)
+        return Button {
+            appState.selectedDate = date
+            mode = .day
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(date.formatted(.dateTime.day()))
+                    .font(.system(size: 13, weight: selected ? .bold : .medium))
+                    .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .frame(height: 22)
+                    .background(selected ? TimelineColor.accent : .clear, in: RoundedRectangle(cornerRadius: 7))
+                ForEach(Array(dayEvents.prefix(2))) { event in
+                    HStack(spacing: 2) {
+                        Circle()
+                            .fill(TimelineColor.event(event))
+                            .frame(width: 4, height: 4)
+                        Text(event.title)
+                            .font(.system(size: 7, weight: .medium))
+                            .lineLimit(1)
+                            .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if dayEvents.count > 2 {
+                    Text("+\(dayEvents.count - 2)")
+                        .font(.system(size: 7, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(3)
+            .frame(maxWidth: .infinity, minHeight: 65, maxHeight: 65, alignment: .topLeading)
+            .background {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(selected ? TimelineColor.accent.opacity(0.10) : Color.primary.opacity(inMonth ? 0.025 : 0.01))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(selected ? TimelineColor.accent.opacity(0.65) : Color.primary.opacity(0.045), lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!inMonth)
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
     }
 
     private var yearView: some View {
