@@ -282,7 +282,7 @@ private struct ReminderEditorSheet: View {
                 if reminder == nil && !availableLists.isEmpty {
                     Section("Lista") {
                         Picker("Spara i", selection: $selectedListIdentifier) {
-                            ForEach(availableLists, id: \\.calendarIdentifier) { list in
+                            ForEach(availableLists, id: \.calendarIdentifier) { list in
                                 Text(list.title).tag(list.calendarIdentifier as String?)
                             }
                         }
