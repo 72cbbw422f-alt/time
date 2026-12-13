@@ -22,7 +22,7 @@ targets:
       - path: Sources/Timeline
         excludes:
           - Resources/Assets.xcassets
-      - Sources/Timeline/Resources/Assets.xcassets
+      - Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: se.timeline.app
