@@ -78,7 +78,8 @@ final class CalendarAccessService {
             lastError = "Upprepningsintervallet måste vara minst 1."
             return false
         }
-        let targetCalendar = preferredCalendarIdentifier.flatMap { identifier in
+        let requestedCalendarIdentifier = item.calendarIdentifier ?? preferredCalendarIdentifier
+        let targetCalendar = requestedCalendarIdentifier.flatMap { identifier in
             eventStore.calendars(for: .event).first { $0.calendarIdentifier == identifier }
         } ?? eventStore.defaultCalendarForNewEvents
         guard let targetCalendar else {
@@ -140,6 +141,17 @@ final class CalendarAccessService {
         guard event.calendar.allowsContentModifications else {
             lastError = "Händelsen ligger i en skrivskyddad kalender och kan inte ändras här."
             return false
+        }
+
+        if let requestedCalendarIdentifier = item.calendarIdentifier,
+           requestedCalendarIdentifier != event.calendar.calendarIdentifier {
+            guard let targetCalendar = eventStore.calendars(for: .event).first(where: {
+                $0.calendarIdentifier == requestedCalendarIdentifier
+            }), targetCalendar.allowsContentModifications else {
+                lastError = "Den valda kalendern är inte tillgänglig eller är skrivskyddad."
+                return false
+            }
+            event.calendar = targetCalendar
         }
 
         event.title = item.title
