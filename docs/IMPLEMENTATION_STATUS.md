@@ -203,3 +203,14 @@ Select the Timeline scheme and an iPhone or iPad simulator, then build and run i
 - Added five regression tests for these reminder grouping rules.
 - Date-only Apple Reminders retain date-only EventKit components when edited; explicit timed midnight remains `00:00`.
 - No IPA has been generated. Physical iPhone/iPad and real EventKit account validation are still required.
+
+
+## Latest verification addendum – 2026-12-13
+
+This addendum supersedes the older 45-test verification note above.
+
+- GitHub Actions run [49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833), run 68, tested commit `64f3f7e51e749ed04149a2e36c3f85cab0432c48`.
+- The iOS Simulator build completed successfully with Xcode 26.3.
+- **All 50 unit tests passed with 0 failures.**
+- Five new `EventNotificationDateTests` verify timed-event lead times, all-day notifications at 09:00 local time, date normalization for all-day events, and Stockholm daylight-saving behavior.
+- The next code-validation step remains physical-device testing. The latest run is not an archive, signed build or installable IPA.
