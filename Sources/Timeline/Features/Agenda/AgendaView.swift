@@ -31,6 +31,7 @@ struct AgendaView: View {
             }
         }
         .task {
+            appState.weatherService.refreshIfNeeded()
             appState.refreshCalendarEvents()
             await refreshReminders()
         }
@@ -492,6 +493,31 @@ private struct AgendaDaySection: View {
                 Text(ISOWeek.label(for: date))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(TimelineColor.accent)
+            }
+
+            if let weather = appState.weatherService.day(for: date) {
+                HStack(spacing: 7) {
+                    Image(systemName: weather.symbol)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(TimelineColor.accent)
+                    Text("\(weather.high)°")
+                        .fontWeight(.semibold)
+                    Text("↓ \(weather.low)°")
+                        .foregroundStyle(.secondary)
+                    Text(weather.description)
+                        .foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    if weather.precipitationChance > 0 {
+                        Image(systemName: "drop.fill")
+                            .foregroundStyle(.blue)
+                        Text("\(weather.precipitationChance)%")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .font(.system(size: 12, weight: .medium))
+                .padding(.vertical, 3)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Väder: \(weather.description), högsta \(weather.high), lägsta \(weather.low) grader, nederbördsrisk \(weather.precipitationChance) procent")
             }
 
             if items.isEmpty && reminders.isEmpty {

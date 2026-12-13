@@ -33,6 +33,7 @@ final class TimelineAppState {
     let calendarAccess = CalendarAccessService()
     let reminderAccess = ReminderAccessService()
     let notificationService = LocalNotificationService()
+    let weatherService = TimelineWeatherService()
     private(set) var calendarItems: [AgendaItem] = []
     private(set) var isLoadingCalendar = false
     private(set) var eventStoreRevision = 0
