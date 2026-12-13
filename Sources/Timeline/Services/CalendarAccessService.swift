@@ -224,11 +224,28 @@ final class CalendarAccessService {
         }
     }
 
+    private static func matchesLocationCoordinates(
+        _ coordinate: CLLocationCoordinate2D?,
+        latitude: Double?,
+        longitude: Double?
+    ) -> Bool {
+        guard let latitude, let longitude else {
+            return coordinate == nil
+        }
+        guard let coordinate else { return false }
+        return coordinate.latitude == latitude && coordinate.longitude == longitude
+    }
+
     private func matchesSnapshot(_ event: EKEvent, item: AgendaItem) -> Bool {
         (event.title ?? "") == item.title &&
         event.startDate == item.start &&
         event.endDate == (item.end ?? item.start.addingTimeInterval(3600)) &&
         event.location == (item.locationTitle ?? item.detail) &&
+        Self.matchesLocationCoordinates(
+            event.structuredLocation?.geoLocation?.coordinate,
+            latitude: item.locationLatitude,
+            longitude: item.locationLongitude
+        ) &&
         event.isAllDay == item.isAllDay &&
         event.calendar.calendarIdentifier == item.calendarIdentifier &&
         event.occurrenceDate == item.occurrenceDate &&
