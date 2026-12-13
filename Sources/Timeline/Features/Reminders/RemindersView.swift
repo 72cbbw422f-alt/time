@@ -272,6 +272,12 @@ private struct ReminderEditorSheet: View {
                     if hasDueDate {
                         Toggle("Ange klockslag", isOn: $hasTime)
                         DatePicker("Förfaller", selection: $dueDate, displayedComponents: hasTime ? [.date, .hourAndMinute] : [.date])
+                        HStack {
+                            Text("Vecka")
+                            Spacer()
+                            Text(ISOWeek.label(for: dueDate))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 if let reminder {
