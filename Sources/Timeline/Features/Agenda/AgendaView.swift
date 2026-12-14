@@ -737,6 +737,7 @@ private struct NewAgendaItemSheet: View {
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isRecognizingImageText = false
     @State private var imageCaptureError: String?
+    @State private var pendingImageDrafts: [NaturalLanguageEventDraft] = []
 
     private var writableCalendars: [EKCalendar] {
         appState.calendarAccess.availableCalendars()
@@ -777,24 +778,35 @@ private struct NewAgendaItemSheet: View {
         _recurrenceFrequency = State(initialValue: existingItem?.recurrenceFrequency ?? "none")
     }
 
-    private func applyNaturalLanguageEntry() {
-        let parser = NaturalLanguageEventParser()
-        let sourceLines = quickEntry
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let candidates = [quickEntry] + sourceLines
-        guard let draft = candidates.lazy.compactMap({ parser.parse($0) }).first else {
-            imageCaptureError = "Kunde inte hitta en tydlig händelse med datum och tid. Kontrollera texten och komplettera manuellt."
-            return
-        }
+    private func applyDraftToEditor(_ draft: NaturalLanguageEventDraft) {
         title = draft.title
         date = draft.start
         startTime = draft.start
         endTime = draft.end
         isAllDay = false
+    }
+
+    private func applyNaturalLanguageEntry() {
+        let parser = NaturalLanguageEventParser()
+        let drafts = parser.parseMultiple(quickEntry)
+        guard let first = drafts.first else {
+            imageCaptureError = "Kunde inte hitta en tydlig händelse med datum och tid. Kontrollera texten och komplettera manuellt."
+            return
+        }
+        pendingImageDrafts = drafts
+        applyDraftToEditor(first)
         imageCaptureError = nil
         quickEntry = ""
+    }
+
+    private func advanceImageDraftQueue() {
+        guard !pendingImageDrafts.isEmpty else { dismiss(); return }
+        pendingImageDrafts.removeFirst()
+        if let next = pendingImageDrafts.first {
+            applyDraftToEditor(next)
+        } else {
+            dismiss()
+        }
     }
 
     var body: some View {
@@ -829,6 +841,29 @@ private struct NewAgendaItemSheet: View {
                         Label("Tolka datum och tid", systemImage: "sparkles")
                     }
                     .disabled(quickEntry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                if !pendingImageDrafts.isEmpty {
+                    Section("Händelser från bilden · \\(pendingImageDrafts.count) kvar") {
+                        ForEach(Array(pendingImageDrafts.enumerated()), id: \\.offset) { index, draft in
+                            Button {
+                                if index > 0 {
+                                    pendingImageDrafts.remove(at: index)
+                                    pendingImageDrafts.insert(draft, at: 0)
+                                }
+                                applyDraftToEditor(draft)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(draft.title).font(.subheadline.weight(.semibold))
+                                    Text(draft.start.formatted(date: .complete, time: .shortened))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Text("Granska varje händelse och tryck Lägg till. Nästa händelse öppnas därefter automatiskt.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
                 }
                 Section("Händelse") {
                     TextField("Titel", text: $title)
@@ -915,7 +950,13 @@ private struct NewAgendaItemSheet: View {
                             occurrenceDate: existingItem?.occurrenceDate,
                             isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
                         ))
-                        if saved { dismiss() }
+                        if saved {
+                            if !pendingImageDrafts.isEmpty {
+                                advanceImageDraftQueue()
+                            } else {
+                                dismiss()
+                            }
+                        }
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
