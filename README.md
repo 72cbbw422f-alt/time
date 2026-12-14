@@ -14,6 +14,8 @@ TIMELINE is a native iOS and iPadOS calendar and planning app, built with SwiftU
 - User-selectable System, Light and Dark appearance.
 - iPhone and iPad support from the first release.
 - Local-first planning features without a mandatory paid AI service.
+- Create calendar-event drafts from SMS screenshots and other images using on-device Apple Vision OCR plus Swedish-first deterministic parsing; no Apple Intelligence or external AI service required.
+- Local-first planning features without a mandatory paid AI service.
 
 ## Design authority
 
