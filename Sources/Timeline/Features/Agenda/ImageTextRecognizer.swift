@@ -37,13 +37,7 @@ enum ImageTextRecognizer {
                 let orderedObservations = observations.sorted { lhs, rhs in
                     let left = lhs.boundingBox
                     let right = rhs.boundingBox
-                    let verticalOverlap = min(left.maxY, right.maxY) - max(left.minY, right.minY)
-                    let minimumHeight = min(left.height, right.height)
-                    let sameRow = verticalOverlap > minimumHeight * 0.35
-                    if sameRow {
-                        return left.minX < right.minX
-                    }
-                    if abs(left.midY - right.midY) > minimumHeight * 0.35 {
+                    if left.midY != right.midY {
                         return left.midY > right.midY
                     }
                     return left.minX < right.minX
