@@ -88,7 +88,7 @@ final class NaturalLanguageEventParserTests: XCTestCase {
     func testDoesNotMergeTitleLineWithFollowingCompleteEvent() throws {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         let drafts = parser.parseMultiple(
-            "Föräldramöte\\nLuciatåg 16/12/2026 17:00",
+            "Föräldramöte\nLuciatåg 16/12/2026 17:00",
             relativeTo: referenceDate()
         )
         XCTAssertEqual(drafts.count, 1)
