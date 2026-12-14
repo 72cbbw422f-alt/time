@@ -51,16 +51,12 @@ struct CalendarOverviewView: View {
     }
 
     private var calendarSidebar: some View {
-        List(selection: $mode) {
+        List {
             Section("Kalendervy") {
-                Label("Dag", systemImage: "calendar.day.timeline.left")
-                    .tag(CalendarDisplayMode.day)
-                Label("Vecka", systemImage: "calendar.badge.clock")
-                    .tag(CalendarDisplayMode.week)
-                Label("Månad", systemImage: "calendar")
-                    .tag(CalendarDisplayMode.month)
-                Label("År", systemImage: "calendar")
-                    .tag(CalendarDisplayMode.year)
+                calendarModeButton(.day, title: "Dag", symbol: "calendar.day.timeline.left")
+                calendarModeButton(.week, title: "Vecka", symbol: "calendar.badge.clock")
+                calendarModeButton(.month, title: "Månad", symbol: "calendar")
+                calendarModeButton(.year, title: "År", symbol: "calendar")
             }
 
             Section("Valt datum") {
@@ -83,6 +79,18 @@ struct CalendarOverviewView: View {
             }
         }
         .listStyle(.sidebar)
+    }
+
+    private func calendarModeButton(_ selection: CalendarDisplayMode, title: String, symbol: String) -> some View {
+        Button {
+            mode = selection
+        } label: {
+            Label(title, systemImage: symbol)
+                .foregroundStyle(mode == selection ? TimelineColor.accent : Color.primary)
+                .contentShape(Rectangle())
+        }
+        .listRowBackground(mode == selection ? TimelineColor.accent.opacity(0.12) : Color.clear)
+        .buttonStyle(.plain)
     }
 
     private var calendarContent: some View {
