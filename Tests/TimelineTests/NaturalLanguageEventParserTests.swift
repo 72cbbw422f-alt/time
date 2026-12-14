@@ -61,6 +61,24 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertNil(parser.parse("Möte 31/02/2026 13:00", relativeTo: referenceDate()))
     }
 
+    func testParsesDotSeparatedSwedishDateWithExplicitYear() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Utvecklingssamtal 08.01.2027 09:30", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Utvecklingssamtal")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 8, hour: 9, minute: 30)))
+    }
+
+    func testRejectsInvalidISODate() {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        XCTAssertNil(parser.parse("Möte 2027-02-29 13:00", relativeTo: referenceDate()))
+    }
+
+    func testParsesLeapDayWithExplicitYear() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Planering 2028-02-29 13:00", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2028, month: 2, day: 29, hour: 13)))
+    }
+
     func testParsesMultipleIndependentOCRLinesAndIgnoresUnrecognizedText() throws {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         let drafts = parser.parseMultiple(
