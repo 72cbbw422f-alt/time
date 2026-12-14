@@ -114,6 +114,15 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(drafts[0].start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 17)))
     }
 
+    func testParsesWeekdayAsNextOccurrenceIncludingFollowingWeekWhenTodayMatches() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 10))!
+        let draft = try XCTUnwrap(parser.parse("Tandläkare måndag 08:30", relativeTo: monday))
+
+        XCTAssertEqual(draft.title, "Tandläkare")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 8, minute: 30)))
+    }
+
     func testRejectsInputWithoutTime() {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         XCTAssertNil(parser.parse("Fika med Sara imorgon", relativeTo: referenceDate()))
