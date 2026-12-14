@@ -1,7 +1,7 @@
 import SwiftUI
 import EventKit
 
-private enum CalendarDisplayMode: String, CaseIterable, Identifiable {
+private enum CalendarDisplayMode: String, CaseIterable, Identifiable, Hashable {
     case day = "Dag"
     case week = "Vecka"
     case month = "Månad"
