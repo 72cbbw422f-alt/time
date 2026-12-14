@@ -22,8 +22,8 @@ struct NaturalLanguageEventParser {
         // Require an explicit year for numeric dates. A date without a year is
         // intentionally left for the user to confirm instead of guessing one.
         let explicitDatePatterns = [
-            (#"(?<!\\d)(\\d{4})-(\\d{1,2})-(\\d{1,2})(?!\\d)"#, true),
-            (#"(?<!\\d)(\\d{1,2})[./-](\\d{1,2})[./-](\\d{4})(?!\\d)"#, false)
+            (#"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)"#, true),
+            (#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#, false)
         ]
         for (pattern, isISO) in explicitDatePatterns {
             guard let regex = try? NSRegularExpression(pattern: pattern),
@@ -70,7 +70,7 @@ struct NaturalLanguageEventParser {
             }
         }
 
-        let timePattern = #"(?<!\\d)([01]?\\d|2[0-3])[:.]([0-5]\\d)(?!\\d)"#
+        let timePattern = #"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#
         guard let regex = try? NSRegularExpression(pattern: timePattern),
               let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
               let hourRange = Range(match.range(at: 1), in: remaining),
@@ -104,7 +104,7 @@ struct NaturalLanguageEventParser {
 
         guard let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else { return nil }
         let title = remaining
-            .replacingOccurrences(of: #"\\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
         guard !title.isEmpty else { return nil }
         let end = calendar.date(byAdding: .hour, value: 1, to: start) ?? start.addingTimeInterval(3600)
