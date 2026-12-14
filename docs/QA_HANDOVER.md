@@ -87,3 +87,14 @@ The five tests added in the latest commit cover calendar-event notification date
 4. Do not call the app release-ready based only on unit tests.
 5. Do not promise an IPA until a signed, device-installable artifact has actually been produced and verified.
 6. Keep the approved TIMELINE design reference as the visual source of truth.
+
+
+### Local image-to-event capture – additional QA
+
+- [ ] Select a clear Swedish event image and confirm Vision text is recognized locally.
+- [ ] Select an English event image and confirm OCR text remains editable before parsing.
+- [ ] Test rotated, low-resolution, text-free and unsupported images; confirm a recoverable error and no event is saved automatically.
+- [ ] Test explicit Swedish numeric and ISO dates, invalid dates, dates without year, relative dates and weekday names.
+- [ ] Confirm the recognized text never creates or modifies an EventKit event until the user reviews and taps the save action.
+- [ ] Confirm selected calendar, location, notes, recurrence and notification behavior remain on the existing event-save path.
+- [ ] Before release, test multiple events in one image, camera capture, share-sheet entry and duplicate warnings once implemented.
