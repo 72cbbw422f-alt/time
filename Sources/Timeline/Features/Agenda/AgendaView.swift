@@ -671,7 +671,7 @@ private struct AgendaEventCard: View {
                     Text(item.title)
                         .font(.system(size: compact ? 13 : 15, weight: .semibold))
                         .lineLimit(2)
-                    if let place = item.locationTitle ?? item.detail {
+                    if let place = item.locationTitle {
                         Label(place, systemImage: "mappin")
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
@@ -768,7 +768,7 @@ private struct NewAgendaItemSheet: View {
         self.onSave = onSave
         _title = State(initialValue: existingItem?.title ?? "")
         _detail = State(initialValue: existingItem?.detail ?? "")
-        _locationTitle = State(initialValue: existingItem?.locationTitle ?? existingItem?.detail ?? "")
+        _locationTitle = State(initialValue: existingItem?.locationTitle ?? "")
         _locationLatitude = State(initialValue: existingItem?.locationLatitude)
         _locationLongitude = State(initialValue: existingItem?.locationLongitude)
         _date = State(initialValue: existingItem?.start ?? initialDate)
@@ -868,6 +868,8 @@ private struct NewAgendaItemSheet: View {
                 Section("Händelse") {
                     TextField("Titel", text: $title)
                     TimelinePlacePickerField(text: $locationTitle, latitude: $locationLatitude, longitude: $locationLongitude)
+                    TextField("Anteckningar", text: $detail, axis: .vertical)
+                        .lineLimit(2...5)
                     DatePicker("Datum", selection: $date, displayedComponents: .date)
                     HStack {
                         Text("Vecka")
