@@ -90,9 +90,18 @@ final class CalendarAccessService {
             return false
         }
         let requestedCalendarIdentifier = item.calendarIdentifier ?? preferredCalendarIdentifier
-        let targetCalendar = requestedCalendarIdentifier.flatMap { identifier in
-            eventStore.calendars(for: .event).first { $0.calendarIdentifier == identifier }
-        } ?? eventStore.defaultCalendarForNewEvents
+        let targetCalendar: EKCalendar?
+        if let requestedCalendarIdentifier {
+            guard let requestedCalendar = eventStore.calendars(for: .event).first(where: {
+                $0.calendarIdentifier == requestedCalendarIdentifier
+            }) else {
+                lastError = "Den valda kalendern är inte längre tillgänglig. Välj kalender igen innan du sparar."
+                return false
+            }
+            targetCalendar = requestedCalendar
+        } else {
+            targetCalendar = eventStore.defaultCalendarForNewEvents
+        }
         guard let targetCalendar else {
             lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
             return false
