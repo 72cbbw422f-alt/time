@@ -53,6 +53,18 @@ The five tests added in the latest commit cover calendar-event notification date
 - [ ] Verify preference backup export/import, malformed backup rejection and explicit restore confirmation.
 - [ ] Exercise large calendars and reminder lists; check scrolling, navigation, refresh and memory/performance.
 
+### P1 – Local image-to-calendar capture
+
+- [ ] Verify “Skapa från bild” accepts Photos picker, camera and iOS share-sheet input.
+- [ ] Verify Apple Vision OCR runs on-device without Apple Intelligence, network access, external AI credentials or paid API usage.
+- [ ] Verify Swedish dates, weekdays, month names, clock times and year-boundary cases are parsed correctly.
+- [ ] Verify ambiguous/missing dates and times are clearly flagged and never silently guessed.
+- [ ] Verify multiple appointments in one image become separate drafts.
+- [ ] Verify the user can edit every extracted field and must explicitly confirm before EventKit save.
+- [ ] Verify duplicate warnings, writable-calendar selection and existing notification settings.
+- [ ] Verify poor-quality/rotated images, unrelated text, OCR failure, cancellation and offline operation.
+- [ ] Verify source images/text are not uploaded or retained beyond the user-approved flow.
+
 ### P1 – Complete functional review
 
 - [ ] Review every navigation destination and its empty, loading, denied and error states.
