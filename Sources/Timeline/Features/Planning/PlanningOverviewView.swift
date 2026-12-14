@@ -24,17 +24,11 @@ struct PlanningOverviewView: View {
     private var next90: [AgendaItem] { eventsInNextDays(90) }
 
     private var weekEvents: [AgendaItem] {
-        let start = ISOWeek.startDate(containing: .now)
-        let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
-        return events.filter { $0.start >= start && $0.start < end }
+        PlanningWeekMetrics.events(in: events, containing: .now, calendar: calendar)
     }
 
     private var weekDays: [(date: Date, count: Int)] {
-        (0..<7).compactMap { offset in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: .now)) else { return nil }
-            let count = weekEvents.filter { calendar.isDate($0.start, inSameDayAs: date) }.count
-            return (date, count)
-        }
+        PlanningWeekMetrics.days(in: events, containing: .now, calendar: calendar)
     }
 
     private var freeDayCount: Int { weekDays.filter { $0.count == 0 }.count }
@@ -328,5 +322,28 @@ enum SmartAvailabilityCalculator {
             return (cursor, dayEnd)
         }
         return nil
+    }
+}
+
+
+enum PlanningWeekMetrics {
+    static func events(in events: [AgendaItem], containing date: Date, calendar: Calendar) -> [AgendaItem] {
+        let start = ISOWeek.startDate(containing: date)
+        let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+        return events.filter { event in
+            let eventEnd = event.end ?? event.start
+            return event.start < end && eventEnd > start
+        }
+    }
+
+    static func days(in events: [AgendaItem], containing date: Date, calendar: Calendar) -> [(date: Date, count: Int)] {
+        (0..<7).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: date)) else { return nil }
+            let interval = CalendarDayInterval(containing: day, calendar: calendar)
+            let count = events.filter { event in
+                interval.overlaps(start: event.start, end: event.end ?? event.start)
+            }.count
+            return (day, count)
+        }
     }
 }
