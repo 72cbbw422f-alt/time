@@ -116,6 +116,24 @@ The iPad sidebar may expose calendar groups and visibility toggles as depicted i
 - Clearly communicate unavailable capabilities for read-only or restricted lists.
 - Keep app-specific planning metadata separate from Apple-owned reminder records.
 
+### Create calendar events from images (P1)
+
+- Add a local-first “Skapa från bild” flow to quick event creation.
+- Accept images from the Photos picker, the camera and the iOS share sheet (where supported).
+- Use Apple Vision text recognition (OCR) on-device to extract text from screenshots/photos of SMS messages, booking confirmations, emails and letters.
+- Do not require Apple Intelligence, Foundation Models, a remote AI provider, an API key, an account or a paid subscription.
+- Work offline after the image is available on the device; do not upload source images or extracted text.
+- Convert recognized text into a proposed event using deterministic Swedish-first date/time parsing and explicit rules. Support common numeric dates, month names, weekday phrases, clock times, date ranges and locations where confidently identifiable.
+- Show the recognized text and a review form before saving. Never create an event automatically from OCR output.
+- Extract title, start date/time, optional end date/time, location and notes when available. Clearly mark missing, ambiguous or low-confidence fields and require user confirmation.
+- Support more than one event in a single image by presenting separate reviewable event drafts.
+- Detect likely duplicates against the visible EventKit date range before saving; warn, but let the user decide.
+- Let the user choose a writable destination calendar and reminder/alert settings using existing event-creation behavior.
+- Preserve the original image only for the duration needed for review unless the user explicitly chooses to attach/store it.
+- Handle OCR failure, unsupported image formats, image rotation, low resolution and screenshots containing unrelated text gracefully.
+- Keep OCR and parsing in separate testable services. Add unit tests for Swedish date/time parsing, ambiguity, missing year/time, multiple events and duplicate detection, plus UI tests for image selection, review and cancel/save.
+- This is a local OCR and rule-based parsing feature, not a claim that Vision itself understands the semantic meaning of every message.
+
 ### Smart features (P1)
 - Natural-language quick entry using local parsing for Swedish and English date/time phrases.
 - Conflict detection.
