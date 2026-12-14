@@ -123,6 +123,16 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 21, hour: 8, minute: 30)))
     }
 
+    func testRejectsNonexistentLocalTimeDuringSpringDSTTransition() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let parser = NaturalLanguageEventParser(calendar: stockholm)
+        let reference = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 1, hour: 10))!
+
+        XCTAssertNil(parser.parse("Möte 29/03/2026 02:30", relativeTo: reference))
+        XCTAssertNotNil(parser.parse("Möte 29/03/2026 03:30", relativeTo: reference))
+    }
+
     func testRejectsTimeRangeUntilExplicitRangeParsingIsSupported() {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         XCTAssertNil(parser.parse("Konsert 15/12/2026 10:00–12:00", relativeTo: referenceDate()))
