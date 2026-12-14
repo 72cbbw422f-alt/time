@@ -85,6 +85,17 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(drafts[1].start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 17)))
     }
 
+    func testDoesNotMergeTitleLineWithFollowingCompleteEvent() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let drafts = parser.parseMultiple(
+            "Föräldramöte\\nLuciatåg 16/12/2026 17:00",
+            relativeTo: referenceDate()
+        )
+        XCTAssertEqual(drafts.count, 1)
+        XCTAssertEqual(drafts[0].title, "Luciatåg")
+        XCTAssertEqual(drafts[0].start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 17)))
+    }
+
     func testRejectsInputWithoutTime() {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         XCTAssertNil(parser.parse("Fika med Sara imorgon", relativeTo: referenceDate()))
