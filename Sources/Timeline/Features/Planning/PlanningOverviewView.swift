@@ -281,6 +281,12 @@ struct PlanningOverviewView: View {
         }
         isLoading = false
     }
+    private static func isoWeekCalendar(from calendar: Calendar) -> Calendar {
+        var value = calendar
+        value.firstWeekday = 2
+        value.minimumDaysInFirstWeek = 4
+        return value
+    }
 }
 
 
@@ -328,8 +334,9 @@ enum SmartAvailabilityCalculator {
 
 enum PlanningWeekMetrics {
     static func events(in events: [AgendaItem], containing date: Date, calendar: Calendar) -> [AgendaItem] {
-        let start = ISOWeek.startDate(containing: date)
-        let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
+        let weekCalendar = isoWeekCalendar(from: calendar)
+        let start = weekCalendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+        let end = weekCalendar.date(byAdding: .day, value: 7, to: start) ?? start
         return events.filter { event in
             let eventEnd = event.end ?? event.start
             return event.start < end && eventEnd > start
@@ -337,8 +344,10 @@ enum PlanningWeekMetrics {
     }
 
     static func days(in events: [AgendaItem], containing date: Date, calendar: Calendar) -> [(date: Date, count: Int)] {
-        (0..<7).compactMap { offset in
-            guard let day = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: date)) else { return nil }
+        let weekCalendar = isoWeekCalendar(from: calendar)
+        let weekStart = weekCalendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+        return (0..<7).compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: offset, to: weekStart) else { return nil }
             let interval = CalendarDayInterval(containing: day, calendar: calendar)
             let count = events.filter { event in
                 interval.overlaps(start: event.start, end: event.end ?? event.start)
