@@ -108,6 +108,11 @@ struct NaturalLanguageEventParser {
         let clockMatches = (try? NSRegularExpression(pattern: timePattern))?
             .matches(in: remaining, range: searchRange) ?? []
 
+        // A time range (for example 10:00–12:00) contains two valid clock
+        // tokens. Until range parsing is explicit, reject it rather than
+        // silently using the first time and leaving the second in the title.
+        guard clockMatches.count == 1 else { return nil }
+
         // A dotted clock such as 12.30 also matches the broad yearless-date
         // pattern. It is a clock only when it is the sole time-like token.
         // If another clock token follows (for example 15.12 08:45), the first
