@@ -681,6 +681,12 @@ private struct AgendaEventCard: View {
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }
+                    if let note = item.detail, !note.isEmpty {
+                        Text(note)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
                     if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
                         HStack(spacing: 4) {
                             Circle()
