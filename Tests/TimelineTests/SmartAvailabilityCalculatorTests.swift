@@ -57,6 +57,33 @@ final class SmartAvailabilityCalculatorTests: XCTestCase {
         XCTAssertEqual(result?.end, date(18))
     }
 
+    func testAllDayEventBlocksAvailabilityForThatDay() {
+        let allDay = AgendaItem(
+            title: "Heldag",
+            start: date(0),
+            end: calendar.date(byAdding: .day, value: 1, to: date(0)),
+            category: .personal,
+            isAllDay: true
+        )
+
+        XCTAssertNil(SmartAvailabilityCalculator.nextWindow(events: [allDay], now: date(9), calendar: calendar))
+    }
+
+    func testAllDayEventFromPreviousDayDoesNotBlockTodayAfterMidnight() {
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: date(0))!
+        let allDay = AgendaItem(
+            title: "Heldag igår",
+            start: yesterday,
+            end: date(0),
+            category: .personal,
+            isAllDay: true
+        )
+        let result = SmartAvailabilityCalculator.nextWindow(events: [allDay], now: date(9), calendar: calendar)
+
+        XCTAssertEqual(result?.start, date(9))
+        XCTAssertEqual(result?.end, date(18))
+    }
+
     func testReturnsNilWhenDayIsFullyBooked() {
         let events = [event(date(8), date(18))]
         XCTAssertNil(SmartAvailabilityCalculator.nextWindow(events: events, now: date(8), calendar: calendar))
