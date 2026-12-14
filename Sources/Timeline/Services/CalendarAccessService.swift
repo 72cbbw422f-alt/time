@@ -90,7 +90,7 @@ final class CalendarAccessService {
             return false
         }
         let availableCalendars = eventStore.calendars(for: .event)
-        let availableIdentifiers = Set(availableCalendars.map(\\.calendarIdentifier))
+        let availableIdentifiers = Set(availableCalendars.map(\.calendarIdentifier))
         let resolution = CalendarSelectionResolution.resolve(
             selectedIdentifier: item.calendarIdentifier ?? preferredCalendarIdentifier,
             availableIdentifiers: availableIdentifiers,
