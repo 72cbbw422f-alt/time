@@ -115,7 +115,8 @@ final class CalendarAccessService {
         event.title = item.title
         event.startDate = item.start
         event.endDate = item.end ?? item.start.addingTimeInterval(3600)
-        event.location = item.locationTitle ?? item.detail
+        event.location = item.locationTitle
+        event.notes = item.detail
         if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
             let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? item.detail ?? "Plats")
             structuredLocation.geoLocation = CLLocation(latitude: latitude, longitude: longitude)
@@ -184,7 +185,8 @@ final class CalendarAccessService {
         event.title = item.title
         event.startDate = item.start
         event.endDate = item.end ?? item.start.addingTimeInterval(3600)
-        event.location = item.locationTitle ?? item.detail
+        event.location = item.locationTitle
+        event.notes = item.detail
         if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
             let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? item.detail ?? "Plats")
             structuredLocation.geoLocation = CLLocation(latitude: latitude, longitude: longitude)
@@ -249,7 +251,8 @@ final class CalendarAccessService {
         (event.title ?? "") == item.title &&
         event.startDate == item.start &&
         event.endDate == (item.end ?? item.start.addingTimeInterval(3600)) &&
-        event.location == (item.locationTitle ?? item.detail) &&
+        event.location == item.locationTitle &&
+        event.notes == item.detail &&
         Self.matchesLocationCoordinates(
             event.structuredLocation?.geoLocation?.coordinate,
             latitude: item.locationLatitude,
@@ -355,7 +358,7 @@ final class CalendarAccessService {
                     title: event.title?.isEmpty == false ? event.title : "Namnlös händelse",
                     start: event.startDate,
                     end: event.endDate,
-                    detail: nil,
+                    detail: event.notes,
                     locationTitle: event.location,
                     locationLatitude: event.structuredLocation?.geoLocation?.coordinate.latitude,
                     locationLongitude: event.structuredLocation?.geoLocation?.coordinate.longitude,
