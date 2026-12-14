@@ -1,5 +1,6 @@
 import SwiftUI
 import EventKit
+import PhotosUI
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
@@ -733,6 +734,9 @@ private struct NewAgendaItemSheet: View {
     @State private var isAllDay = false
     @State private var recurrenceFrequency = "none"
     @State private var selectedCalendarIdentifier = ""
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var isRecognizingImageText = false
+    @State private var imageCaptureError: String?
 
     private var writableCalendars: [EKCalendar] {
         appState.calendarAccess.availableCalendars()
@@ -788,6 +792,23 @@ private struct NewAgendaItemSheet: View {
         NavigationStack {
             Form {
                 Section("Snabbregistrering") {
+                    PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
+                        Label("Skapa från bild", systemImage: "text.viewfinder")
+                    }
+                    .disabled(isRecognizingImageText)
+                    if isRecognizingImageText {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Läser text lokalt på enheten…")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if let imageCaptureError {
+                        Text(imageCaptureError)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
                     TextField("T.ex. Fika med Sara imorgon 16:00", text: $quickEntry)
                         .textInputAutocapitalization(.sentences)
                         .submitLabel(.done)
@@ -888,6 +909,24 @@ private struct NewAgendaItemSheet: View {
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
+            }
+        }
+        .task(id: selectedPhoto) {
+            guard let selectedPhoto else { return }
+            isRecognizingImageText = true
+            imageCaptureError = nil
+            defer {
+                isRecognizingImageText = false
+                self.selectedPhoto = nil
+            }
+            do {
+                guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
+                      let image = UIImage(data: data) else {
+                    throw ImageTextRecognitionError.noImage
+                }
+                quickEntry = try await ImageTextRecognizer.recognize(in: image)
+            } catch {
+                imageCaptureError = error.localizedDescription
             }
         }
         .onAppear {
