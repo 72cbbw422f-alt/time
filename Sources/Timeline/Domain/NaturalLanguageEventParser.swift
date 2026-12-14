@@ -16,23 +16,61 @@ struct NaturalLanguageEventParser {
         var remaining = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !remaining.isEmpty else { return nil }
 
-        let lower = remaining.lowercased(with: locale)
         var targetDay = calendar.startOfDay(for: referenceDate)
         var didFindDate = false
 
+        // Require an explicit year for numeric dates. A date without a year is
+        // intentionally left for the user to confirm instead of guessing one.
+        let explicitDatePatterns = [
+            (#"(?<!\\d)(\\d{4})-(\\d{1,2})-(\\d{1,2})(?!\\d)"#, true),
+            (#"(?<!\\d)(\\d{1,2})[./-](\\d{1,2})[./-](\\d{4})(?!\\d)"#, false)
+        ]
+        for (pattern, isISO) in explicitDatePatterns {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
+                  let firstRange = Range(match.range(at: 1), in: remaining),
+                  let secondRange = Range(match.range(at: 2), in: remaining),
+                  let thirdRange = Range(match.range(at: 3), in: remaining),
+                  let fullRange = Range(match.range, in: remaining),
+                  let first = Int(remaining[firstRange]),
+                  let second = Int(remaining[secondRange]),
+                  let third = Int(remaining[thirdRange]) else { continue }
+
+            let year = isISO ? first : third
+            let month = isISO ? second : first
+            let day = isISO ? third : second
+            var components = DateComponents()
+            components.calendar = calendar
+            components.timeZone = calendar.timeZone
+            components.year = year
+            components.month = month
+            components.day = day
+            guard let parsedDate = calendar.date(from: components),
+                  calendar.component(.year, from: parsedDate) == year,
+                  calendar.component(.month, from: parsedDate) == month,
+                  calendar.component(.day, from: parsedDate) == day else { return nil }
+            targetDay = calendar.startOfDay(for: parsedDate)
+            remaining.removeSubrange(fullRange)
+            didFindDate = true
+            break
+        }
+
+        let lower = remaining.lowercased(with: locale)
         let dateTokens: [(String, Int)] = [
             ("i övermorgon", 2), ("day after tomorrow", 2),
             ("imorgon", 1), ("i morgon", 1), ("tomorrow", 1),
             ("idag", 0), ("today", 0)
         ]
-        for (token, offset) in dateTokens where lower.range(of: token) != nil {
-            targetDay = calendar.date(byAdding: .day, value: offset, to: targetDay) ?? targetDay
-            remaining = remaining.replacingOccurrences(of: token, with: "", options: [.caseInsensitive, .diacriticInsensitive])
-            didFindDate = true
-            break
+        if !didFindDate {
+            for (token, offset) in dateTokens where lower.range(of: token) != nil {
+                targetDay = calendar.date(byAdding: .day, value: offset, to: targetDay) ?? targetDay
+                remaining = remaining.replacingOccurrences(of: token, with: "", options: [.caseInsensitive, .diacriticInsensitive])
+                didFindDate = true
+                break
+            }
         }
 
-        let timePattern = #"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#
+        let timePattern = #"(?<!\\d)([01]?\\d|2[0-3])[:.]([0-5]\\d)(?!\\d)"#
         guard let regex = try? NSRegularExpression(pattern: timePattern),
               let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
               let hourRange = Range(match.range(at: 1), in: remaining),
@@ -40,22 +78,19 @@ struct NaturalLanguageEventParser {
               let fullRange = Range(match.range, in: remaining),
               let hour = Int(remaining[hourRange]),
               let minute = Int(remaining[minuteRange]) else { return nil }
-
-        let time = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay)
-        guard let start = time else { return nil }
         remaining.removeSubrange(fullRange)
 
-        // Swedish weekday words resolve to the next matching weekday, never a past date.
-        let weekdayNames = [
-            "söndag": 1, "sönd": 1, "sunday": 1,
-            "måndag": 2, "mån": 2, "monday": 2,
-            "tisdag": 3, "tis": 3, "tuesday": 3,
-            "onsdag": 4, "ons": 4, "wednesday": 4,
-            "torsdag": 5, "tors": 5, "thursday": 5,
-            "fredag": 6, "fre": 6, "friday": 6,
-            "lördag": 7, "lör": 7, "saturday": 7
-        ]
+        // Swedish and English weekday words resolve to the next matching weekday.
         if !didFindDate {
+            let weekdayNames = [
+                "söndag": 1, "sönd": 1, "sunday": 1,
+                "måndag": 2, "mån": 2, "monday": 2,
+                "tisdag": 3, "tis": 3, "tuesday": 3,
+                "onsdag": 4, "ons": 4, "wednesday": 4,
+                "torsdag": 5, "tors": 5, "thursday": 5,
+                "fredag": 6, "fre": 6, "friday": 6,
+                "lördag": 7, "lör": 7, "saturday": 7
+            ]
             let normalized = remaining.lowercased(with: locale)
             for (word, weekday) in weekdayNames.sorted(by: { $0.key.count > $1.key.count }) {
                 guard normalized.range(of: word) != nil else { continue }
@@ -67,13 +102,12 @@ struct NaturalLanguageEventParser {
             }
         }
 
-        // Rebuild the clock time on the resolved day (date token may have changed it).
-        guard let resolvedStart = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else { return nil }
+        guard let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else { return nil }
         let title = remaining
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
         guard !title.isEmpty else { return nil }
-        let end = calendar.date(byAdding: .hour, value: 1, to: resolvedStart) ?? resolvedStart.addingTimeInterval(3600)
-        return NaturalLanguageEventDraft(title: title, start: resolvedStart, end: end)
+        let end = calendar.date(byAdding: .hour, value: 1, to: start) ?? start.addingTimeInterval(3600)
+        return NaturalLanguageEventDraft(title: title, start: start, end: end)
     }
 }
