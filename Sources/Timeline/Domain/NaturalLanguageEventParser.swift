@@ -105,15 +105,17 @@ struct NaturalLanguageEventParser {
         let searchRange = NSRange(remaining.startIndex..., in: remaining)
         let yearlessMatch = (try? NSRegularExpression(pattern: yearlessDatePattern))?
             .firstMatch(in: remaining, range: searchRange)
-        let clockMatch = (try? NSRegularExpression(pattern: timePattern))?
-            .firstMatch(in: remaining, range: searchRange)
+        let clockMatches = (try? NSRegularExpression(pattern: timePattern))?
+            .matches(in: remaining, range: searchRange) ?? []
 
         // A dotted clock such as 12.30 also matches the broad yearless-date
-        // pattern. Reject a yearless date only when it is a separate token,
-        // not when the same token is the event's clock time.
+        // pattern. It is a clock only when it is the sole time-like token.
+        // If another clock token follows (for example 15.12 08:45), the first
+        // token is an ambiguous yearless date and must not be reinterpreted.
         if let yearlessMatch {
-            let isSameTokenAsClock = clockMatch.map { $0.range == yearlessMatch.range } ?? false
-            if !isSameTokenAsClock {
+            let matchingClockTokens = clockMatches.filter { $0.range == yearlessMatch.range }
+            let hasSeparateClock = clockMatches.contains { $0.range != yearlessMatch.range }
+            if matchingClockTokens.isEmpty || hasSeparateClock {
                 return nil
             }
         }
