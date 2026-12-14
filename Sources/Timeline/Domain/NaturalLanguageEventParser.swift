@@ -27,6 +27,14 @@ struct NaturalLanguageEventParser {
         while index < lines.count {
             var match: (draft: NaturalLanguageEventDraft, consumed: Int)?
             for length in 1...min(3, lines.count - index) {
+                // Never absorb a later line that already forms a complete event.
+                // This prevents a title-only line from being attached to the next
+                // event merely because that next line contains its date and time.
+                let containsIndependentEvent = (1..<length).contains { offset in
+                    parse(lines[index + offset], relativeTo: referenceDate) != nil
+                }
+                guard !containsIndependentEvent else { continue }
+
                 let candidate = lines[index..<(index + length)].joined(separator: " ")
                 if let draft = parse(candidate, relativeTo: referenceDate) {
                     match = (draft, length)
