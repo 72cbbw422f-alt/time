@@ -89,20 +89,27 @@ final class CalendarAccessService {
             lastError = "Upprepningsintervallet måste vara minst 1."
             return false
         }
-        let requestedCalendarIdentifier = item.calendarIdentifier ?? preferredCalendarIdentifier
-        let targetCalendar: EKCalendar?
-        if let requestedCalendarIdentifier {
-            guard let requestedCalendar = eventStore.calendars(for: .event).first(where: {
-                $0.calendarIdentifier == requestedCalendarIdentifier
+        let availableCalendars = eventStore.calendars(for: .event)
+        let availableIdentifiers = Set(availableCalendars.map(\\.calendarIdentifier))
+        let resolution = CalendarSelectionResolution.resolve(
+            selectedIdentifier: item.calendarIdentifier ?? preferredCalendarIdentifier,
+            availableIdentifiers: availableIdentifiers,
+            defaultIdentifier: eventStore.defaultCalendarForNewEvents?.calendarIdentifier
+        )
+        let targetCalendar: EKCalendar
+        switch resolution {
+        case .selected(let identifier), .systemDefault(let identifier):
+            guard let calendar = availableCalendars.first(where: {
+                $0.calendarIdentifier == identifier
             }) else {
                 lastError = "Den valda kalendern är inte längre tillgänglig. Välj kalender igen innan du sparar."
                 return false
             }
-            targetCalendar = requestedCalendar
-        } else {
-            targetCalendar = eventStore.defaultCalendarForNewEvents
-        }
-        guard let targetCalendar else {
+            targetCalendar = calendar
+        case .selectedCalendarUnavailable:
+            lastError = "Den valda kalendern är inte längre tillgänglig. Välj kalender igen innan du sparar."
+            return false
+        case .systemDefaultUnavailable:
             lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
             return false
         }
