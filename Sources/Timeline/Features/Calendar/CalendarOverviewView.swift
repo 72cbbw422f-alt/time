@@ -151,35 +151,69 @@ struct CalendarOverviewView: View {
         let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 7)
+        let monthDates = dates.filter { calendar.isDate($0, equalTo: selectedDate, toGranularity: .month) }
+        let activeDays = monthDates.filter { !eventsFor($0).isEmpty }.count
+        let monthEventCount = monthDates.reduce(0) { $0 + eventsFor($1).count }
         return ScrollView {
-            VStack(spacing: 7) {
-                HStack(spacing: 4) {
-                    Text("v.")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 22)
-                    ForEach(Array(["Må", "Ti", "On", "To", "Fr", "Lö", "Sö"].enumerated()), id: \.offset) { entry in
-                        Text(entry.element)
-                            .font(.system(size: 10, weight: .semibold))
+            VStack(spacing: 11) {
+                HStack(spacing: 10) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(TimelineColor.accent)
+                        .frame(width: 38, height: 38)
+                        .background(TimelineColor.accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(selectedDate.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("\(monthEventCount) händelser · \(activeDays) dagar med aktivitet")
+                            .font(.caption)
                             .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
                     }
+                    Spacer(minLength: 0)
+                    Text(ISOWeek.label(for: selectedDate))
+                        .font(.system(.caption, design: .rounded, weight: .semibold))
+                        .foregroundStyle(TimelineColor.accent)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        .background(TimelineColor.accent.opacity(0.11), in: Capsule())
                 }
-                ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
-                    let week = entry.element
-                    HStack(alignment: .top, spacing: 4) {
-                        if let firstDay = week.first {
-                            Text(String(ISOWeek.number(for: firstDay)))
-                                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 22)
-                                .padding(.top, 5)
+                .padding(12)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .stroke(Color.primary.opacity(0.06), lineWidth: 1)
+                }
+
+                VStack(spacing: 8) {
+                    HStack(spacing: 4) {
+                        Text("v.")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 22)
+                        ForEach(Array(["Må", "Ti", "On", "To", "Fr", "Lö", "Sö"].enumerated()), id: \.offset) { entry in
+                            Text(entry.element)
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(entry.offset > 4 ? Color.secondary.opacity(0.8) : Color.secondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 5)
                         }
+                    }
+                    ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                        let week = entry.element
                         HStack(alignment: .top, spacing: 4) {
-                            ForEach(week, id: \.self) { date in
-                                monthDayCell(date)
-                                    .frame(maxWidth: .infinity)
+                            if let firstDay = week.first {
+                                Text(String(ISOWeek.number(for: firstDay)))
+                                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 22)
+                                    .padding(.top, 8)
+                            }
+                            HStack(alignment: .top, spacing: 4) {
+                                ForEach(week, id: \.self) { date in
+                                    monthDayCell(date)
+                                        .frame(maxWidth: .infinity)
+                                }
                             }
                         }
                     }
