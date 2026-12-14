@@ -111,10 +111,11 @@ struct NaturalLanguageEventParser {
         // A dotted clock such as 12.30 also matches the broad yearless-date
         // pattern. Reject a yearless date only when it is a separate token,
         // not when the same token is the event's clock time.
-        if let yearlessMatch,
-           yearlessMatch.range.location != clockMatch?.range.location ||
-            yearlessMatch.range.length != clockMatch?.range.length {
-            return nil
+        if let yearlessMatch {
+            let isSameTokenAsClock = clockMatch.map { $0.range == yearlessMatch.range } ?? false
+            if !isSameTokenAsClock {
+                return nil
+            }
         }
 
         let lower = remaining.lowercased(with: locale)
