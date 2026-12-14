@@ -214,3 +214,21 @@ This addendum supersedes the older 45-test verification note above.
 - **All 50 unit tests passed with 0 failures.**
 - Five new `EventNotificationDateTests` verify timed-event lead times, all-day notifications at 09:00 local time, date normalization for all-day events, and Stockholm daylight-saving behavior.
 - The next code-validation step remains physical-device testing. The latest run is not an archive, signed build or installable IPA.
+
+
+## Local image-to-event capture – in progress (2026-12-14)
+
+- [x] Add on-device Apple Vision text recognition for selected Photos images; recognition is local and requests Swedish and English.
+- [x] Preserve image orientation when submitting the image to Vision.
+- [x] Populate the existing quick-entry field with recognized text; the user must still invoke parsing and explicitly review/save the event.
+- [x] Support multi-line OCR text in the quick-entry editor.
+- [x] Parse Swedish numeric dates with an explicit year (DD/MM/YYYY and DD.MM.YYYY) and ISO dates (YYYY-MM-DD), alongside existing relative-day/time phrases.
+- [x] Reject invalid calendar dates and numeric dates without an explicit year rather than guessing.
+- [ ] Extract multiple independent event drafts from one image and let the user review/save each separately.
+- [ ] Add camera capture and share-sheet entry points.
+- [ ] Extract location and notes from recognized text when deterministic and unambiguous.
+- [ ] Detect likely duplicates against the selected writable calendar.
+- [ ] Add OCR/parser tests for multiple event layouts, image failure states, date ambiguity and locale/time-zone boundaries.
+- [ ] Verify Photos picker, Vision recognition and the complete EventKit save flow on a physical iPhone and iPad.
+
+Current scope limitation: the first implementation supports a Photos picker and one reviewed event draft at a time. It does not yet create multiple events from one image, and it does not retain the source image after review. The feature is not release-verified until the simulator workflow passes and physical-device checks are completed.
