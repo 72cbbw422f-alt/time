@@ -153,7 +153,7 @@ struct CalendarOverviewView: View {
         }
         let monthDates = dates.filter { calendar.isDate($0, equalTo: selectedDate, toGranularity: .month) }
         let activeDays = monthDates.filter { !eventsFor($0).isEmpty }.count
-        let monthEventCount = monthDates.reduce(0) { $0 + eventsFor($1).count }
+        let monthEventCount = events.count
         return ScrollView {
             VStack(spacing: 11) {
                 HStack(spacing: 10) {
