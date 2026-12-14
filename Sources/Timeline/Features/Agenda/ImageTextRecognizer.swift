@@ -28,8 +28,27 @@ enum ImageTextRecognizer {
                     return
                 }
 
-                let lines = (request.results as? [VNRecognizedTextObservation])?
-                    .compactMap { $0.topCandidates(1).first?.string } ?? []
+                let observations = (request.results as? [VNRecognizedTextObservation]) ?? []
+                // Vision's result array is not a documented reading-order contract.
+                // Order by normalized geometry: top-to-bottom, then left-to-right
+                // for observations on approximately the same text row. This is a
+                // conservative single-column reading order; multi-column grouping
+                // remains a separate, layout-aware problem.
+                let orderedObservations = observations.sorted { lhs, rhs in
+                    let left = lhs.boundingBox
+                    let right = rhs.boundingBox
+                    let verticalOverlap = min(left.maxY, right.maxY) - max(left.minY, right.minY)
+                    let minimumHeight = min(left.height, right.height)
+                    let sameRow = verticalOverlap > minimumHeight * 0.35
+                    if sameRow {
+                        return left.minX < right.minX
+                    }
+                    if abs(left.midY - right.midY) > minimumHeight * 0.35 {
+                        return left.midY > right.midY
+                    }
+                    return left.minX < right.minX
+                }
+                let lines = orderedObservations.compactMap { $0.topCandidates(1).first?.string }
                 let text = lines.joined(separator: "\n")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
 
