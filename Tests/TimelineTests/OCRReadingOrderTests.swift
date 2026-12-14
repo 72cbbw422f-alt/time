@@ -33,6 +33,36 @@ final class OCRReadingOrderTests: XCTestCase {
         )
     }
 
+    func testKeepsClearlySeparatedFullWidthHeadingBeforeTwoColumns() {
+        let input = [
+            region("Höger nederst", x: 0.62, y: 0.18),
+            region("Vänster nederst", x: 0.08, y: 0.18),
+            region("Höger överst", x: 0.62, y: 0.62),
+            region("Vänster överst", x: 0.08, y: 0.62),
+            region("Hela affischens rubrik", x: 0.08, y: 0.88, width: 0.84)
+        ]
+
+        XCTAssertEqual(
+            OCRReadingOrder.orderedTexts(from: input),
+            ["Hela affischens rubrik", "Vänster överst", "Vänster nederst", "Höger överst", "Höger nederst"]
+        )
+    }
+
+    func testFallsBackWhenFullWidthHeadingIsBetweenColumnContent() {
+        let input = [
+            region("Höger nederst", x: 0.62, y: 0.18),
+            region("Vänster nederst", x: 0.08, y: 0.18),
+            region("Höger överst", x: 0.62, y: 0.78),
+            region("Vänster överst", x: 0.08, y: 0.78),
+            region("Mellanrubrik", x: 0.08, y: 0.43, width: 0.84)
+        ]
+
+        XCTAssertEqual(
+            OCRReadingOrder.orderedTexts(from: input),
+            ["Vänster överst", "Höger överst", "Mellanrubrik", "Vänster nederst", "Höger nederst"]
+        )
+    }
+
     func testDoesNotInventColumnsForSmallHorizontalGap() {
         let input = [
             region("Överst vänster", x: 0.08, y: 0.78, width: 0.32),
