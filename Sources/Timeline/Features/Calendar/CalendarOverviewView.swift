@@ -12,6 +12,7 @@ private enum CalendarDisplayMode: String, CaseIterable, Identifiable {
 
 struct CalendarOverviewView: View {
     @Environment(TimelineAppState.self) private var appState
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var selectedDate: Date { appState.selectedDate }
     @State private var mode: CalendarDisplayMode = .month
     @State private var events: [AgendaItem] = []
@@ -20,53 +21,20 @@ struct CalendarOverviewView: View {
     private var calendar: Calendar { ISOWeek.calendar }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 14) {
-                Picker("Vy", selection: $mode) {
-                    ForEach(CalendarDisplayMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+        Group {
+            if horizontalSizeClass == .regular {
+                NavigationSplitView {
+                    calendarSidebar
+                        .navigationTitle("TIMELINE")
+                        .navigationSplitViewColumnWidth(min: 210, ideal: 245, max: 285)
+                } detail: {
+                    NavigationStack {
+                        calendarContent
                     }
                 }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-
-                HStack {
-                    Button {
-                        moveDate(by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .accessibilityLabel("Föregående period")
-                    Spacer()
-                    Text(periodTitle)
-                        .font(.headline)
-                    Spacer()
-                    Button {
-                        moveDate(by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .accessibilityLabel("Nästa period")
-                }
-                .padding(.horizontal)
-
-                Group {
-                    switch mode {
-                    case .day: dayView
-                    case .week: weekView
-                    case .month: monthView
-                    case .year: yearView
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-            .padding(.top, 10)
-            .navigationTitle("Kalender")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Idag") {
-                        appState.selectedDate = .now
-                    }
+            } else {
+                NavigationStack {
+                    calendarContent
                 }
             }
         }
@@ -79,6 +47,94 @@ struct CalendarOverviewView: View {
         .onDisappear {
             refreshTask?.cancel()
             refreshTask = nil
+        }
+    }
+
+    private var calendarSidebar: some View {
+        List(selection: $mode) {
+            Section("Kalendervy") {
+                Label("Dag", systemImage: "calendar.day.timeline.left")
+                    .tag(CalendarDisplayMode.day)
+                Label("Vecka", systemImage: "calendar.badge.clock")
+                    .tag(CalendarDisplayMode.week)
+                Label("Månad", systemImage: "calendar")
+                    .tag(CalendarDisplayMode.month)
+                Label("År", systemImage: "calendar")
+                    .tag(CalendarDisplayMode.year)
+            }
+
+            Section("Valt datum") {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(selectedDate.formatted(.dateTime.weekday(.wide).day().month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized)
+                        .font(.subheadline.weight(.semibold))
+                    Text(ISOWeek.label(for: selectedDate))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(TimelineColor.accent)
+                    Text(periodTitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+                Button {
+                    appState.selectedDate = .now
+                } label: {
+                    Label("Gå till idag", systemImage: "sun.max")
+                }
+            }
+        }
+        .listStyle(.sidebar)
+    }
+
+    private var calendarContent: some View {
+        VStack(spacing: 14) {
+            if horizontalSizeClass != .regular {
+                Picker("Vy", selection: $mode) {
+                    ForEach(CalendarDisplayMode.allCases) { mode in
+                        Text(mode.rawValue).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+            }
+
+            HStack {
+                Button {
+                    moveDate(by: -1)
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .accessibilityLabel("Föregående period")
+                Spacer()
+                Text(periodTitle)
+                    .font(.headline)
+                Spacer()
+                Button {
+                    moveDate(by: 1)
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .accessibilityLabel("Nästa period")
+            }
+            .padding(.horizontal)
+
+            Group {
+                switch mode {
+                case .day: dayView
+                case .week: weekView
+                case .month: monthView
+                case .year: yearView
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        }
+        .padding(.top, 10)
+        .navigationTitle("Kalender")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Idag") {
+                    appState.selectedDate = .now
+                }
+            }
         }
     }
 
