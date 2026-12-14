@@ -31,9 +31,11 @@ final class TimelinePlaceSearch: NSObject, ObservableObject, MKLocalSearchComple
         isSearching = false
     }
 
-    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        results = []
-        isSearching = false
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        Task { @MainActor [weak self] in
+            self?.results = []
+            self?.isSearching = false
+        }
     }
 
     func resolve(_ completion: MKLocalSearchCompletion) async -> (String, MKMapItem)? {
