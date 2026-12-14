@@ -105,14 +105,21 @@ struct TimelinePlacePickerField: View {
                 VStack(spacing: 0) {
                     ForEach(Array(search.results.enumerated()), id: \.offset) { _, result in
                         Button {
+                            let queryAtSelection = text
                             Task {
-                                if let resolved = await search.resolve(result) {
+                                let resolved = await search.resolve(result)
+                                // A MapKit lookup can finish after the user has
+                                // already edited the field again. Never let an
+                                // older suggestion overwrite newer user input.
+                                guard text == queryAtSelection else { return }
+                                if let resolved {
                                     selectedPlaceText = resolved.0
                                     selectedMapItem = resolved.1
                                     latitude = resolved.1.placemark.coordinate.latitude
                                     longitude = resolved.1.placemark.coordinate.longitude
                                     text = resolved.0
                                 } else {
+                                    selectedMapItem = nil
                                     latitude = nil
                                     longitude = nil
                                     text = [result.title, result.subtitle]
