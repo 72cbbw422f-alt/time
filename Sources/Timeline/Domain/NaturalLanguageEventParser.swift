@@ -172,6 +172,10 @@ struct NaturalLanguageEventParser {
         }
 
         guard let start = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: targetDay) else { return nil }
+        // Do not let Calendar silently normalize a nonexistent local wall-clock
+        // time (for example 02:30 during the spring DST jump) into another time.
+        let resolvedTime = calendar.dateComponents([.hour, .minute], from: start)
+        guard resolvedTime.hour == hour, resolvedTime.minute == minute else { return nil }
         let title = remaining
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
