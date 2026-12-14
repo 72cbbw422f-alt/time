@@ -82,8 +82,8 @@ struct NaturalLanguageEventParser {
                   let third = Int(remaining[thirdRange]) else { continue }
 
             let year = isISO ? first : third
-            let month = isISO ? second : first
-            let day = isISO ? third : second
+            let month = second
+            let day = isISO ? third : first
             var components = DateComponents()
             components.calendar = calendar
             components.timeZone = calendar.timeZone
