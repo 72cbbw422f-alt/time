@@ -12,6 +12,20 @@ struct NaturalLanguageEventParser {
     var calendar: Calendar = .current
     var locale: Locale = Locale(identifier: "sv_SE")
 
+    /// Extracts independent event drafts from OCR text when each event is represented
+    /// on its own line. Unrecognized lines are ignored; duplicate drafts are removed.
+    func parseMultiple(_ input: String, relativeTo referenceDate: Date = .now) -> [NaturalLanguageEventDraft] {
+        var seen = Set<String>()
+        return input
+            .components(separatedBy: .newlines)
+            .compactMap { line -> NaturalLanguageEventDraft? in
+                guard let draft = parse(line, relativeTo: referenceDate) else { return nil }
+                let key = "\\(draft.title.lowercased())|\\(draft.start.timeIntervalSince1970)"
+                guard seen.insert(key).inserted else { return nil }
+                return draft
+            }
+    }
+
     func parse(_ input: String, relativeTo referenceDate: Date = .now) -> NaturalLanguageEventDraft? {
         var remaining = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !remaining.isEmpty else { return nil }
