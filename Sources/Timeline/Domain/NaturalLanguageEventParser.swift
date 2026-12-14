@@ -25,6 +25,12 @@ struct NaturalLanguageEventParser {
             (#"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)"#, true),
             (#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#, false)
         ]
+        let yearlessDatePattern = #"(?<!\\d)\\d{1,2}[./-]\\d{1,2}(?![./-]\\d)"#
+        if let yearlessRegex = try? NSRegularExpression(pattern: yearlessDatePattern),
+           yearlessRegex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)) != nil {
+            return nil
+        }
+
         for (pattern, isISO) in explicitDatePatterns {
             guard let regex = try? NSRegularExpression(pattern: pattern),
                   let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
