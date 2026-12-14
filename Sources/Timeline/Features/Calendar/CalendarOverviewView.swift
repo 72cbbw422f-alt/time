@@ -111,7 +111,97 @@ struct CalendarOverviewView: View {
 
     private var weekView: some View {
         let dates = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: ISOWeek.startDate(containing: selectedDate)) }
+        return ViewThatFits(in: .horizontal) {
+            ipadWeekGrid(dates)
+                .frame(minWidth: 760)
+            compactWeekList(dates)
+        }
+    }
+
+    private func ipadWeekGrid(_ dates: [Date]) -> some View {
+        let columns = Array(repeating: GridItem(.flexible(minimum: 96), spacing: 10, alignment: .top), count: 7)
         return ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                    Text(ISOWeek.label(for: selectedDate))
+                        .font(.headline.weight(.semibold))
+                    Text(ISOWeek.weekRangeLabel(for: selectedDate))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                LazyVGrid(columns: columns, alignment: .center, spacing: 10) {
+                    ForEach(dates, id: \.self) { date in
+                        Button {
+                            appState.selectedDate = date
+                            mode = .day
+                        } label: {
+                            VStack(alignment: .leading, spacing: 9) {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                        .font(.subheadline.weight(.semibold))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                    Text(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text(ISOWeek.label(for: date))
+                                        .font(.system(.caption2, design: .rounded, weight: .semibold))
+                                        .foregroundStyle(TimelineColor.accent)
+                                }
+                                Rectangle()
+                                    .fill(Color.primary.opacity(0.08))
+                                    .frame(height: 1)
+                                let dayEvents = eventsFor(date)
+                                if dayEvents.isEmpty {
+                                    Text("Inga händelser")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                } else {
+                                    ForEach(dayEvents) { event in
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(event.isAllDay ? "Heldag" : event.start.formatted(date: .omitted, time: .shortened))
+                                                .font(.system(size: 10, weight: .medium))
+                                                .foregroundStyle(.secondary)
+                                            Text(event.title)
+                                                .font(.caption.weight(.medium))
+                                                .lineLimit(3)
+                                                .multilineTextAlignment(.leading)
+                                                .foregroundStyle(.primary)
+                                        }
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(7)
+                                        .background(TimelineColor.event(event).opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
+                                        .overlay(alignment: .leading) {
+                                            RoundedRectangle(cornerRadius: 2)
+                                                .fill(TimelineColor.event(event))
+                                                .frame(width: 3)
+                                        }
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 230, alignment: .topLeading)
+                            .padding(9)
+                            .background(Color.primary.opacity(calendar.isDateInToday(date) ? 0.075 : 0.035), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.65) : Color.primary.opacity(0.07), lineWidth: 1)
+                            }
+                            .contentShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(eventsFor(date).count) händelser")
+                    }
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 20)
+        }
+    }
+
+    private func compactWeekList(_ dates: [Date]) -> some View {
+        ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text(ISOWeek.weekRangeLabel(for: selectedDate))
                     .font(.subheadline.weight(.semibold))
