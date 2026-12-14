@@ -23,6 +23,7 @@ final class ISOWeekTests: XCTestCase {
 
         XCTAssertEqual(ISOWeek.calendar.component(.weekday, from: start), 2)
     }
+
     func testLastDayOf2026BelongsToISOWeek53Of2026() throws {
         let date = try XCTUnwrap(ISOWeek.calendar.date(from: DateComponents(year: 2026, month: 12, day: 31)))
 
@@ -44,4 +45,17 @@ final class ISOWeekTests: XCTestCase {
         XCTAssertEqual(ISOWeek.weekYear(for: date), 2027)
     }
 
+    func test2016NewYearBoundaryUsesISOWeekYear2015() throws {
+        let calendar = ISOWeek.calendar
+        let newYearsEve = try XCTUnwrap(calendar.date(from: DateComponents(year: 2015, month: 12, day: 31)))
+        let newYearsDay = try XCTUnwrap(calendar.date(from: DateComponents(year: 2016, month: 1, day: 1)))
+        let firstMonday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2016, month: 1, day: 4)))
+
+        XCTAssertEqual(ISOWeek.number(for: newYearsEve), 53)
+        XCTAssertEqual(ISOWeek.weekYear(for: newYearsEve), 2015)
+        XCTAssertEqual(ISOWeek.number(for: newYearsDay), 53)
+        XCTAssertEqual(ISOWeek.weekYear(for: newYearsDay), 2015)
+        XCTAssertEqual(ISOWeek.number(for: firstMonday), 1)
+        XCTAssertEqual(ISOWeek.weekYear(for: firstMonday), 2016)
+    }
 }
