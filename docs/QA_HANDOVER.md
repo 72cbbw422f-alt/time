@@ -95,6 +95,7 @@ The five tests added in the latest commit cover calendar-event notification date
 - [ ] Select an English event image and confirm OCR text remains editable before parsing.
 - [ ] Test rotated, low-resolution, text-free and unsupported images; confirm a recoverable error and no event is saved automatically.
 - [ ] Test explicit Swedish numeric and ISO dates, invalid dates, dates without year, relative dates and weekday names.
+- [ ] Test a nonexistent local time during the Europe/Stockholm spring DST transition (for example 29/03/2026 02:30) and confirm it is rejected rather than shifted.
 - [ ] Test entries with start/end time ranges; until range parsing is implemented, confirm ambiguous two-time OCR entries are rejected for manual correction rather than partially interpreted.
 - [ ] Confirm the recognized text never creates or modifies an EventKit event until the user reviews and taps the save action.
 - [ ] Confirm selected calendar, location, notes, recurrence and notification behavior remain on the existing event-save path.
