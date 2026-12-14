@@ -224,11 +224,12 @@ This addendum supersedes the older 45-test verification note above.
 - [x] Support multi-line OCR text in the quick-entry editor.
 - [x] Parse Swedish numeric dates with an explicit year (DD/MM/YYYY and DD.MM.YYYY) and ISO dates (YYYY-MM-DD), alongside existing relative-day/time phrases.
 - [x] Reject invalid calendar dates and numeric dates without an explicit year rather than guessing.
-- [ ] Extract multiple independent event drafts from one image and let the user review/save each separately.
+- [x] Parse independent event drafts from separate OCR text lines and present a review queue; saving one reviewed event advances to the next without closing the editor.
+- [ ] Improve grouping for OCR layouts where event titles, dates and times are split across separate lines or columns.
 - [ ] Add camera capture and share-sheet entry points.
 - [ ] Extract location and notes from recognized text when deterministic and unambiguous.
 - [ ] Detect likely duplicates against the selected writable calendar.
 - [ ] Add OCR/parser tests for multiple event layouts, image failure states, date ambiguity and locale/time-zone boundaries.
 - [ ] Verify Photos picker, Vision recognition and the complete EventKit save flow on a physical iPhone and iPad.
 
-Current scope limitation: the first implementation supports a Photos picker and one reviewed event draft at a time. It does not yet create multiple events from one image, and it does not retain the source image after review. The feature is not release-verified until the simulator workflow passes and physical-device checks are completed.
+Current scope limitation: multiple drafts are currently extracted only when each event's title/date/time can be parsed from an individual OCR line. Complex flyers, multi-column layouts and events split over several OCR lines still need grouping logic. The source image is not retained after review. The feature is not release-verified until the simulator workflow passes and physical-device checks are completed.
