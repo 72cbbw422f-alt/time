@@ -199,48 +199,57 @@ struct CalendarOverviewView: View {
             appState.selectedDate = date
             mode = .day
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 14, weight: selected || today ? .bold : .medium))
-                    .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 20)
-                    .background {
-                        if selected {
-                            RoundedRectangle(cornerRadius: 7).fill(TimelineColor.accent)
-                        } else if today {
-                            RoundedRectangle(cornerRadius: 7).stroke(TimelineColor.accent, lineWidth: 1.2)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Spacer(minLength: 0)
+                    Text(date.formatted(.dateTime.day()))
+                        .font(.system(size: 14, weight: selected || today ? .bold : .semibold, design: .rounded))
+                        .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.28)))
+                        .frame(width: 27, height: 27)
+                        .background {
+                            if selected {
+                                Circle().fill(TimelineColor.accent)
+                            } else if today {
+                                Circle().stroke(TimelineColor.accent, lineWidth: 1.5)
+                            }
                         }
-                    }
-                ForEach(Array(dayEvents.prefix(2))) { event in
-                    HStack(spacing: 3) {
-                        Circle()
-                            .fill(TimelineColor.event(event))
-                            .frame(width: 4, height: 4)
-                        Text(event.title)
-                            .font(.system(size: 9, weight: .medium))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    Spacer(minLength: 0)
                 }
-                if dayEvents.count > 2 {
-                    Text("+\(dayEvents.count - 2)")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(dayEvents.prefix(2))) { event in
+                        HStack(spacing: 4) {
+                            Capsule()
+                                .fill(TimelineColor.event(event))
+                                .frame(width: 4, height: 13)
+                            Text(event.title)
+                                .font(.system(size: 9, weight: .medium))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .foregroundStyle(inMonth ? Color.primary.opacity(0.9) : Color.secondary.opacity(0.35))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if dayEvents.count > 2 {
+                        Text("+\(dayEvents.count - 2) fler")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 8)
+                    }
                 }
                 Spacer(minLength: 0)
             }
-            .padding(4)
-            .frame(maxWidth: .infinity, minHeight: 82, maxHeight: 82, alignment: .topLeading)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, minHeight: 84, maxHeight: 84, alignment: .top)
             .background {
-                RoundedRectangle(cornerRadius: 9)
-                    .fill(selected ? TimelineColor.accent.opacity(0.12) : Color.primary.opacity(inMonth ? 0.035 : 0.012))
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .fill(selected
+                        ? TimelineColor.accent.opacity(0.13)
+                        : Color.primary.opacity(inMonth ? (today ? 0.065 : 0.035) : 0.012))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 9)
-                    .stroke(selected ? TimelineColor.accent.opacity(0.75) : Color.primary.opacity(0.06), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .stroke(selected ? TimelineColor.accent.opacity(0.9) : (today ? TimelineColor.accent.opacity(0.35) : Color.primary.opacity(0.055)), lineWidth: selected ? 1.5 : 1)
             }
         }
         .buttonStyle(.plain)
