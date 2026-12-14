@@ -843,8 +843,8 @@ private struct NewAgendaItemSheet: View {
                     .disabled(quickEntry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if !pendingImageDrafts.isEmpty {
-                    Section("Händelser från bilden · \\(pendingImageDrafts.count) kvar") {
-                        ForEach(Array(pendingImageDrafts.enumerated()), id: \\.offset) { index, draft in
+                    Section("Händelser från bilden · \(pendingImageDrafts.count) kvar") {
+                        ForEach(Array(pendingImageDrafts.enumerated()), id: \.offset) { index, draft in
                             Button {
                                 if index > 0 {
                                     pendingImageDrafts.remove(at: index)
