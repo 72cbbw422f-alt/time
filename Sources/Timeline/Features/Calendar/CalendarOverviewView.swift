@@ -90,6 +90,8 @@ struct CalendarOverviewView: View {
                 .contentShape(Rectangle())
         }
         .listRowBackground(mode == selection ? TimelineColor.accent.opacity(0.12) : Color.clear)
+        .accessibilityValue(mode == selection ? "Vald" : "")
+        .accessibilityAddTraits(mode == selection ? .isSelected : [])
         .buttonStyle(.plain)
     }
 
