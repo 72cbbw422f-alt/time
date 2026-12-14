@@ -133,7 +133,6 @@ struct NaturalLanguageEventParser {
             }
         }
 
-        let timePattern = #"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#
         guard let regex = try? NSRegularExpression(pattern: timePattern),
               let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
               let hourRange = Range(match.range(at: 1), in: remaining),
