@@ -818,7 +818,8 @@ private struct NewAgendaItemSheet: View {
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
-                    TextField("T.ex. Fika med Sara imorgon 16:00", text: $quickEntry)
+                    TextField("T.ex. Fika med Sara imorgon 16:00", text: $quickEntry, axis: .vertical)
+                        .lineLimit(2...6)
                         .textInputAutocapitalization(.sentences)
                         .submitLabel(.done)
                         .onSubmit(applyNaturalLanguageEntry)
