@@ -22,7 +22,20 @@ final class EventOccurrenceIdentityTests: XCTestCase {
         XCTAssertEqual(identity.stableID, "event-123")
     }
 
-    func testStableIDIgnoresSubsecondEventKitPrecisionChanges() {\n        let first = EventOccurrenceIdentity(\n            eventIdentifier: "event-123",\n            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000.1)\n        )\n        let second = EventOccurrenceIdentity(\n            eventIdentifier: "event-123",\n            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000.4)\n        )\n\n        XCTAssertEqual(first.stableID, second.stableID)\n    }\n\n    func testMatchesSameOccurrenceWithinTolerance() {
+    func testStableIDIgnoresSubsecondEventKitPrecisionChanges() {
+        let first = EventOccurrenceIdentity(
+            eventIdentifier: "event-123",
+            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000.1)
+        )
+        let second = EventOccurrenceIdentity(
+            eventIdentifier: "event-123",
+            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000.4)
+        )
+
+        XCTAssertEqual(first.stableID, second.stableID)
+    }
+
+    func testMatchesSameOccurrenceWithinTolerance() {
         let date = Date(timeIntervalSince1970: 1_800_000_000)
         let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: date)
 
