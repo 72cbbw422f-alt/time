@@ -779,12 +779,21 @@ private struct NewAgendaItemSheet: View {
 
     private func applyNaturalLanguageEntry() {
         let parser = NaturalLanguageEventParser()
-        guard let draft = parser.parse(quickEntry) else { return }
+        let sourceLines = quickEntry
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let candidates = [quickEntry] + sourceLines
+        guard let draft = candidates.lazy.compactMap({ parser.parse($0) }).first else {
+            imageCaptureError = "Kunde inte hitta en tydlig händelse med datum och tid. Kontrollera texten och komplettera manuellt."
+            return
+        }
         title = draft.title
         date = draft.start
         startTime = draft.start
         endTime = draft.end
         isAllDay = false
+        imageCaptureError = nil
         quickEntry = ""
     }
 
