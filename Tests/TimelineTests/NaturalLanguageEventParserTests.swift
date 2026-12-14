@@ -64,11 +64,11 @@ final class NaturalLanguageEventParserTests: XCTestCase {
     func testParsesMultipleIndependentOCRLinesAndIgnoresUnrecognizedText() throws {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         let drafts = parser.parseMultiple(
-            "Planeringsmöte imorgon 09:00\\nAdress: Storgatan 4\\nLunch med Anna 15/12/2026 12:30\\nPlaneringsmöte imorgon 09:00",
+            "Planeringsmöte imorgon 09:00\nAdress: Storgatan 4\nLunch med Anna 15/12/2026 12:30\nPlaneringsmöte imorgon 09:00",
             relativeTo: referenceDate()
         )
         XCTAssertEqual(drafts.count, 2)
-        XCTAssertEqual(drafts.map(\\.title), ["Planeringsmöte", "Lunch med Anna"])
+        XCTAssertEqual(drafts.map(\.title), ["Planeringsmöte", "Lunch med Anna"])
         XCTAssertEqual(calendar.component(.hour, from: drafts[0].start), 9)
         XCTAssertEqual(calendar.component(.hour, from: drafts[1].start), 12)
     }
