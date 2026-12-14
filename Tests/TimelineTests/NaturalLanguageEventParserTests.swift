@@ -35,6 +35,25 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(calendar.component(.day, from: draft.start), 14)
     }
 
+    func testParsesSwedishNumericDateWithExplicitYear() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Tandläkare 15/12/2026 08:45", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Tandläkare")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8, minute: 45)))
+    }
+
+    func testParsesISODateWithExplicitYear() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Möte 2027-01-08 13:00", relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Möte")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 8, hour: 13)))
+    }
+
+    func testRejectsInvalidExplicitDate() {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        XCTAssertNil(parser.parse("Möte 31/02/2026 13:00", relativeTo: referenceDate()))
+    }
+
     func testRejectsInputWithoutTime() {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         XCTAssertNil(parser.parse("Fika med Sara imorgon", relativeTo: referenceDate()))
