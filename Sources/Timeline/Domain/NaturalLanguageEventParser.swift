@@ -12,18 +12,39 @@ struct NaturalLanguageEventParser {
     var calendar: Calendar = .current
     var locale: Locale = Locale(identifier: "sv_SE")
 
-    /// Extracts independent event drafts from OCR text when each event is represented
-    /// on its own line. Unrecognized lines are ignored; duplicate drafts are removed.
+    /// Extracts event drafts from OCR text. It first tries each line independently,
+    /// then combines up to three adjacent lines for common poster layouts where the
+    /// title, date and time are split across lines. Unrecognized lines are skipped.
+    /// The bounded window avoids joining distant events into one draft.
     func parseMultiple(_ input: String, relativeTo referenceDate: Date = .now) -> [NaturalLanguageEventDraft] {
+        let lines = input.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        var drafts: [NaturalLanguageEventDraft] = []
         var seen = Set<String>()
-        return input
-            .components(separatedBy: .newlines)
-            .compactMap { line -> NaturalLanguageEventDraft? in
-                guard let draft = parse(line, relativeTo: referenceDate) else { return nil }
-                let key = "\\(draft.title.lowercased())|\\(draft.start.timeIntervalSince1970)"
-                guard seen.insert(key).inserted else { return nil }
-                return draft
+        var index = 0
+
+        while index < lines.count {
+            var match: (draft: NaturalLanguageEventDraft, consumed: Int)?
+            for length in 1...min(3, lines.count - index) {
+                let candidate = lines[index..<(index + length)].joined(separator: " ")
+                if let draft = parse(candidate, relativeTo: referenceDate) {
+                    match = (draft, length)
+                    break
+                }
             }
+
+            if let match {
+                let key = "\(match.draft.title.lowercased())|\(match.draft.start.timeIntervalSince1970)"
+                if seen.insert(key).inserted {
+                    drafts.append(match.draft)
+                }
+                index += match.consumed
+            } else {
+                index += 1
+            }
+        }
+        return drafts
     }
 
     func parse(_ input: String, relativeTo referenceDate: Date = .now) -> NaturalLanguageEventDraft? {
