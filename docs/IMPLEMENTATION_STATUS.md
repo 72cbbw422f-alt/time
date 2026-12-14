@@ -225,7 +225,7 @@ This addendum supersedes the older 45-test verification note above.
 - [x] Parse Swedish numeric dates with an explicit year (DD/MM/YYYY and DD.MM.YYYY) and ISO dates (YYYY-MM-DD), alongside existing relative-day/time phrases.
 - [x] Reject invalid calendar dates and numeric dates without an explicit year rather than guessing.
 - [x] Parse independent event drafts from separate OCR text lines and present a review queue; saving one reviewed event advances to the next without closing the editor.
-- [x] Group adjacent OCR lines in a bounded three-line window when title, date and time are split across lines; added a regression test with two adjacent events. Column-aware grouping remains open.
+- [x] Group adjacent OCR lines in a bounded three-line window when title, date and time are split across lines; added regression tests for two events and for avoiding merges across a complete next event. Column-aware grouping remains open.
 - [ ] Add camera capture and share-sheet entry points.
 - [ ] Extract location and notes from recognized text when deterministic and unambiguous.
 - [ ] Detect likely duplicates against the selected writable calendar.
