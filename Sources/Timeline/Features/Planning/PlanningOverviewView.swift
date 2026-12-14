@@ -280,14 +280,7 @@ struct PlanningOverviewView: View {
             }
         }
         isLoading = false
-    }
-    private static func isoWeekCalendar(from calendar: Calendar) -> Calendar {
-        var value = calendar
-        value.firstWeekday = 2
-        value.minimumDaysInFirstWeek = 4
-        return value
-    }
-}
+    }}
 
 
 enum SmartAvailabilityCalculator {
@@ -354,5 +347,12 @@ enum PlanningWeekMetrics {
             }.count
             return (day, count)
         }
+    }
+
+    private static func isoWeekCalendar(from calendar: Calendar) -> Calendar {
+        var value = calendar
+        value.firstWeekday = 2
+        value.minimumDaysInFirstWeek = 4
+        return value
     }
 }
