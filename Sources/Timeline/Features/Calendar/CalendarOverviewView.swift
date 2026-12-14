@@ -153,7 +153,12 @@ struct CalendarOverviewView: View {
         }
         let monthDates = dates.filter { calendar.isDate($0, equalTo: selectedDate, toGranularity: .month) }
         let activeDays = monthDates.filter { !eventsFor($0).isEmpty }.count
-        let monthEventCount = events.count
+        let monthInterval = calendar.dateInterval(of: .month, for: selectedDate)
+        let monthEventCount = events.filter { event in
+            guard let monthInterval else { return false }
+            let eventEnd = event.end ?? event.start
+            return event.start < monthInterval.end && eventEnd > monthInterval.start
+        }.count
         return ScrollView {
             VStack(spacing: 11) {
                 HStack(spacing: 10) {
