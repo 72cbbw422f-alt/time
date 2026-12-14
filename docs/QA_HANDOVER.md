@@ -99,6 +99,8 @@ The five tests added in the latest commit cover calendar-event notification date
 - [ ] Test entries with start/end time ranges; until range parsing is implemented, confirm ambiguous two-time OCR entries are rejected for manual correction rather than partially interpreted.
 - [ ] Confirm the recognized text never creates or modifies an EventKit event until the user reviews and taps the save action.
 - [ ] Confirm selected calendar, location, notes, recurrence and notification behavior remain on the existing event-save path.
+- [ ] While a place suggestion is resolving, edit the place field; confirm the older lookup cannot overwrite the newer text or attach stale coordinates.
+- [ ] Save an event with both a location and separate notes; reopen it and confirm each value remains in its own field and the map coordinates still open the correct place.
 - [ ] Test a multi-event image where each event is fully represented on its own line; verify review order, editing and that saving one advances to the next.
 - [ ] Test complex layouts with wrapped titles, dates on separate lines and multiple columns; record extraction limitations.
 - [ ] Verify two-column ordering with representative Swedish and English posters, including top full-width headings, mid-poster section headings and uneven column heights; confirm the geometry heuristic falls back safely when the split is ambiguous.
