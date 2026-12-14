@@ -29,20 +29,18 @@ enum ImageTextRecognizer {
                 }
 
                 let observations = (request.results as? [VNRecognizedTextObservation]) ?? []
-                // Vision's result array is not a documented reading-order contract.
-                // Order by normalized geometry: top-to-bottom, then left-to-right
-                // for observations on approximately the same text row. This is a
-                // conservative single-column reading order; multi-column grouping
-                // remains a separate, layout-aware problem.
-                let orderedObservations = observations.sorted { lhs, rhs in
-                    let left = lhs.boundingBox
-                    let right = rhs.boundingBox
-                    if left.midY != right.midY {
-                        return left.midY > right.midY
-                    }
-                    return left.minX < right.minX
+                let regions = observations.compactMap { observation -> OCRTextRegion? in
+                    guard let text = observation.topCandidates(1).first?.string else { return nil }
+                    let box = observation.boundingBox
+                    return OCRTextRegion(
+                        text: text,
+                        minX: box.minX,
+                        maxX: box.maxX,
+                        minY: box.minY,
+                        maxY: box.maxY
+                    )
                 }
-                let lines = orderedObservations.compactMap { $0.topCandidates(1).first?.string }
+                let lines = OCRReadingOrder.orderedTexts(from: regions)
                 let text = lines.joined(separator: "\n")
                     .trimmingCharacters(in: .whitespacesAndNewlines)
 
