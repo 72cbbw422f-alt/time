@@ -101,8 +101,19 @@ struct NaturalLanguageEventParser {
         }
 
         let yearlessDatePattern = #"(?<!\d)\d{1,2}[./-]\d{1,2}(?![./-]\d)"#
-        if let yearlessRegex = try? NSRegularExpression(pattern: yearlessDatePattern),
-           yearlessRegex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)) != nil {
+        let timePattern = #"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#
+        let searchRange = NSRange(remaining.startIndex..., in: remaining)
+        let yearlessMatch = (try? NSRegularExpression(pattern: yearlessDatePattern))?
+            .firstMatch(in: remaining, range: searchRange)
+        let clockMatch = (try? NSRegularExpression(pattern: timePattern))?
+            .firstMatch(in: remaining, range: searchRange)
+
+        // A dotted clock such as 12.30 also matches the broad yearless-date
+        // pattern. Reject a yearless date only when it is a separate token,
+        // not when the same token is the event's clock time.
+        if let yearlessMatch,
+           yearlessMatch.range.location != clockMatch?.range.location ||
+            yearlessMatch.range.length != clockMatch?.range.length {
             return nil
         }
 
