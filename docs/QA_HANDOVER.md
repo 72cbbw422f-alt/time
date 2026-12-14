@@ -97,4 +97,6 @@ The five tests added in the latest commit cover calendar-event notification date
 - [ ] Test explicit Swedish numeric and ISO dates, invalid dates, dates without year, relative dates and weekday names.
 - [ ] Confirm the recognized text never creates or modifies an EventKit event until the user reviews and taps the save action.
 - [ ] Confirm selected calendar, location, notes, recurrence and notification behavior remain on the existing event-save path.
-- [ ] Before release, test multiple events in one image, camera capture, share-sheet entry and duplicate warnings once implemented.
+- [ ] Test a multi-event image where each event is fully represented on its own line; verify review order, editing and that saving one advances to the next.
+- [ ] Test complex layouts with wrapped titles, dates on separate lines and multiple columns; record extraction limitations.
+- [ ] Before release, test camera capture, share-sheet entry and duplicate warnings once implemented.
