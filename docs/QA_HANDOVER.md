@@ -100,4 +100,5 @@ The five tests added in the latest commit cover calendar-event notification date
 - [ ] Confirm selected calendar, location, notes, recurrence and notification behavior remain on the existing event-save path.
 - [ ] Test a multi-event image where each event is fully represented on its own line; verify review order, editing and that saving one advances to the next.
 - [ ] Test complex layouts with wrapped titles, dates on separate lines and multiple columns; record extraction limitations.
+- [ ] Verify two-column ordering with representative Swedish and English posters, including full-width headings and uneven column heights; confirm the geometry heuristic falls back safely when the split is ambiguous.
 - [ ] Before release, test camera capture, share-sheet entry and duplicate warnings once implemented.
