@@ -39,7 +39,6 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         XCTAssertEqual(components.day, 28)
         XCTAssertEqual(components.hour, 9)
     }
-}
 
     func testAddingOneMonthAcrossDecemberPreservesDayAndAdvancesYear() throws {
         let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 9)))
