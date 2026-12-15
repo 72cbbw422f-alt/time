@@ -791,6 +791,13 @@ private struct NewAgendaItemSheet: View {
         startTime = draft.start
         endTime = draft.end
         isAllDay = false
+
+        // Each OCR draft is a separate event. Never carry manually edited or
+        // OCR-derived supporting details from the previously reviewed draft.
+        detail = ""
+        locationTitle = ""
+        locationLatitude = nil
+        locationLongitude = nil
     }
 
     private func applyNaturalLanguageEntry() {
