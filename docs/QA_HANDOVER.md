@@ -157,3 +157,10 @@ This remains simulator CI only. It does not validate Photos picker/Vision behavi
 - CI run [49652972420](https://github.com/72cbbw422f-alt/time/actions/runs/49652972420), retry job [152954934066](https://github.com/72cbbw422f-alt/time/actions/runs/49652972420), executed 136 tests and failed one test: `OCRSupplementaryDetailsTests.testEmptyLabelValuesAreIgnored`. Root cause: the regex used `\\s` around line boundaries; in multiline mode this can consume newline characters and capture the next OCR label as the previous label's value.
 - Corrected the parser to use horizontal whitespace only around each label and added a regression test ensuring an empty label cannot consume the next OCR line. This correction is committed after the failed run and has not yet been re-run by CI.
 - Next validation: fresh CI for the current branch head, then physical camera/Photos/Vision/EventKit tests. Share-sheet intake and duplicate warnings remain open. No IPA; PR #25 remains draft and unmerged.
+
+
+## OCR whitespace follow-up – 2026-12-15 22:3x CET
+
+- A follow-up review tightened the regex character class to match actual horizontal tabs as well as spaces (rather than treating the escaped sequence as literal characters).
+- Added a test for tab-indented labels and tab-separated label/value formatting.
+- These newest parser and test commits are newer than run #300. GitHub Actions must execute against the new head before this fix is considered verified.
