@@ -747,6 +747,8 @@ private struct NewAgendaItemSheet: View {
     @State private var isRecognizingImageText = false
     @State private var imageCaptureError: String?
     @State private var pendingImageDrafts: [NaturalLanguageEventDraft] = []
+    @State private var pendingSaveItem: AgendaItem?
+    @State private var showingDuplicateWarning = false
 
     private var writableCalendars: [EKCalendar] {
         appState.calendarAccess.availableCalendars()
@@ -841,6 +843,49 @@ private struct NewAgendaItemSheet: View {
         } else {
             dismiss()
         }
+    }
+
+    private func attemptSave() {
+        guard let timeRange = resolvedTimeRange else { return }
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let item = AgendaItem(
+            id: existingItem?.id ?? UUID().uuidString,
+            title: trimmedTitle,
+            start: timeRange.start,
+            end: timeRange.end,
+            detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
+            locationTitle: locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : locationTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+            locationLatitude: locationLatitude,
+            locationLongitude: locationLongitude,
+            category: existingItem?.category ?? .work,
+            isAllDay: isAllDay,
+            calendarColorHex: existingItem?.calendarColorHex,
+            calendarIdentifier: selectedCalendarIdentifier.isEmpty ? existingItem?.calendarIdentifier : selectedCalendarIdentifier,
+            recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
+            recurrenceInterval: existingItem?.recurrenceInterval ?? 1,
+            eventIdentifier: existingItem?.eventIdentifier,
+            occurrenceDate: existingItem?.occurrenceDate,
+            isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
+        )
+
+        if appState.isCalendarConnected,
+           appState.calendarAccess.hasPotentialDuplicate(for: item, excluding: existingItem) {
+            pendingSaveItem = item
+            showingDuplicateWarning = true
+            return
+        }
+        commitSave(item)
+    }
+
+    private func commitSave(_ item: AgendaItem) {
+        if onSave(item) {
+            if !pendingImageDrafts.isEmpty {
+                advanceImageDraftQueue()
+            } else {
+                dismiss()
+            }
+        }
+        pendingSaveItem = nil
     }
 
     private func recognizeCapturedImage(_ image: UIImage) {
@@ -1000,33 +1045,7 @@ private struct NewAgendaItemSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existingItem == nil ? "Lägg till" : "Spara") {
-                        guard let timeRange = resolvedTimeRange else { return }
-                        let saved = onSave(AgendaItem(
-                            id: existingItem?.id ?? UUID().uuidString,
-                            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                            start: timeRange.start,
-                            end: timeRange.end,
-                            detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
-                            locationTitle: locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : locationTitle.trimmingCharacters(in: .whitespacesAndNewlines),
-                            locationLatitude: locationLatitude,
-                            locationLongitude: locationLongitude,
-                            category: existingItem?.category ?? .work,
-                            isAllDay: isAllDay,
-                            calendarColorHex: existingItem?.calendarColorHex,
-                            calendarIdentifier: selectedCalendarIdentifier.isEmpty ? existingItem?.calendarIdentifier : selectedCalendarIdentifier,
-                            recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
-                            recurrenceInterval: existingItem?.recurrenceInterval ?? 1,
-                            eventIdentifier: existingItem?.eventIdentifier,
-                            occurrenceDate: existingItem?.occurrenceDate,
-                            isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
-                        ))
-                        if saved {
-                            if !pendingImageDrafts.isEmpty {
-                                advanceImageDraftQueue()
-                            } else {
-                                dismiss()
-                            }
-                        }
+                        attemptSave()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
@@ -1079,6 +1098,22 @@ private struct NewAgendaItemSheet: View {
                     ?? writableCalendars.first?.calendarIdentifier
                     ?? ""
             }
+        }
+        .confirmationDialog(
+            "Liknande händelse finns redan",
+            isPresented: $showingDuplicateWarning,
+            titleVisibility: .visible
+        ) {
+            Button("Spara ändå") {
+                if let pendingSaveItem {
+                    commitSave(pendingSaveItem)
+                }
+            }
+            Button("Avbryt", role: .cancel) {
+                pendingSaveItem = nil
+            }
+        } message: {
+            Text("Det finns redan en händelse med samma rubrik och ungefär samma tid i den valda kalendern.")
         }
         .presentationDetents([.medium, .large])
     }
