@@ -1,22 +1,23 @@
 # TIMELINE – First test release QA handover
 
-Last reviewed: 2026-12-13  
+Last reviewed: 2026-12-15  
 Default branch: `main`  
 Latest automated baseline: `64f3f7e51e749ed04149a2e36c3f85cab0432c48`
 
 ## Confirmed automated verification
 
 GitHub Actions workflow: `.github/workflows/ios-tests.yml`  
-Latest inspected run: [49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833)  
-Run number: 68  
-Commit tested: `64f3f7e51e749ed04149a2e36c3f85cab0432c48`  
+Latest inspected run: [49499702226](https://github.com/72cbbw422f-alt/time/actions/runs/49499702226)  
+Commit tested: `a65e84b09cfd5a1b0e947b90c701102f80809d3f`  
 Result: **success**  
 Job: Build and test iOS app  
-Simulator test result: **50 tests, 0 failures**
+Simulator test result: **95 tests, 0 failures** (Xcode 26.3 on macOS 15).
 
-The workflow checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app.
+This run includes the consolidated calendar-selection, OCR/parser, OCR reading-order and continuation-completion changes. The OCR completion gate is compiled and included in this passing simulator run.
 
-The five tests added in the latest commit cover calendar-event notification date resolution: configured lead times for timed events, 09:00 local scheduling for all-day events, and the all-day date/DST boundary behavior in Stockholm.
+The workflow checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app. The workflow currently runs an opaque placeholder app-icon generation step; the bundled icon still needs a separate CI/device verification.
+
+Earlier runs remain historical baselines; this 95-test run supersedes the older 50-test result for the current PR head.
 
 ## Implemented functional areas
 
