@@ -29,9 +29,6 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate opaque app icon
-        run: swift scripts/generate-app-icon.swift Assets.xcassets/AppIcon.appiconset/AppIcon.png
-
       - name: Generate Xcode project
         run: xcodegen generate
 
