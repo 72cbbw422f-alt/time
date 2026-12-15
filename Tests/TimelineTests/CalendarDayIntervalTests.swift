@@ -47,14 +47,14 @@ final class CalendarDayIntervalTests: XCTestCase {
         let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
         let event = AgendaItem(title: "Möte", start: date(13, 11, 30), category: .work)
 
-        XCTAssertTrue(interval.overlaps(event))
+        XCTAssertTrue(interval.overlaps(event, calendar: calendar))
     }
 
     func testTimedEventWithoutEndDoesNotOverlapFollowingDay() {
         let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
         let event = AgendaItem(title: "Möte", start: date(12, 23), category: .work)
 
-        XCTAssertFalse(interval.overlaps(event))
+        XCTAssertFalse(interval.overlaps(event, calendar: calendar))
     }
 
     func testDayIntervalUses23HoursAcrossSpringDSTTransition() {
