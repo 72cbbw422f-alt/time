@@ -36,6 +36,7 @@ The repository has progressed beyond the initial UI shell. Current implemented a
 - Versioned JSON backup and restore for TIMELINE-owned preferences.
 - Search across a bounded calendar date range and incomplete reminders.
 - Local Apple Vision OCR from a selected Photos image or a camera capture, with editable text and an explicit review/save step.
+- Advisory duplicate-event warning scoped to the selected writable calendar; the user can still explicitly save.
 - Central EventKit change observation and foreground refresh handling.
 
 Apple Calendar and Apple Reminders remain the source of truth for their respective records. TIMELINE must not silently overwrite external changes or create shadow copies that drift from EventKit.
