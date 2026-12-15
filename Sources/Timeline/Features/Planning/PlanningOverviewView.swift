@@ -27,15 +27,26 @@ struct PlanningOverviewView: View {
     private var weekEvents: [AgendaItem] {
         let start = ISOWeek.startDate(containing: .now)
         let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
-        return events.filter { $0.start >= start && $0.start < end }
+        return events.filter { overlaps($0, intervalStart: start, intervalEnd: end) }
     }
 
     private var weekDays: [(date: Date, count: Int)] {
         (0..<7).compactMap { offset in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: .now)) else { return nil }
-            let count = weekEvents.filter { calendar.isDate($0.start, inSameDayAs: date) }.count
+            guard let date = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: .now)),
+                  let nextDate = calendar.date(byAdding: .day, value: 1, to: date) else { return nil }
+            // Count every event active during the day, including multi-day events
+            // that began before the current day or ISO week.
+            let count = weekEvents.filter {
+                overlaps($0, intervalStart: date, intervalEnd: nextDate)
+            }.count
             return (date, count)
         }
+    }
+
+    private func overlaps(_ event: AgendaItem, intervalStart: Date, intervalEnd: Date) -> Bool {
+        let fallbackDuration: TimeInterval = event.isAllDay ? 24 * 60 * 60 : 60 * 60
+        let eventEnd = event.end ?? event.start.addingTimeInterval(fallbackDuration)
+        return event.start < intervalEnd && eventEnd > intervalStart
     }
 
     private var freeDayCount: Int { weekDays.filter { $0.count == 0 }.count }
