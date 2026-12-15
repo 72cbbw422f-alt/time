@@ -148,4 +148,24 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         XCTAssertNil(parser.parse("imorgon 16:00", relativeTo: referenceDate()))
     }
+
+    func testWeekdayAbbreviationDoesNotMatchInsideOrdinarySwedishWords() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+
+        let monthMeeting = try XCTUnwrap(parser.parse("Månadsmöte 15:00", relativeTo: referenceDate()))
+        let frequencyMeeting = try XCTUnwrap(parser.parse("Frekvensmöte 15:00", relativeTo: referenceDate()))
+
+        XCTAssertEqual(monthMeeting.title, "Månadsmöte")
+        XCTAssertEqual(frequencyMeeting.title, "Frekvensmöte")
+        XCTAssertEqual(monthMeeting.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 15)))
+        XCTAssertEqual(frequencyMeeting.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: 15)))
+    }
+
+    func testWeekdayTokenStillParsesWhenSeparatedByPunctuation() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Tandläkare, mån. 08:30", relativeTo: referenceDate()))
+
+        XCTAssertEqual(draft.title, "Tandläkare")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 8, minute: 30)))
+    }
 }
