@@ -27,7 +27,7 @@ struct PlanningOverviewView: View {
     private var weekEvents: [AgendaItem] {
         let start = ISOWeek.startDate(containing: .now)
         let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
-        return events.filter { overlaps($0, intervalStart: start, intervalEnd: end) }
+        return events.filter { PlanningEventInterval.overlaps($0, intervalStart: start, intervalEnd: end) }
     }
 
     private var weekDays: [(date: Date, count: Int)] {
@@ -37,16 +37,10 @@ struct PlanningOverviewView: View {
             // Count every event active during the day, including multi-day events
             // that began before the current day or ISO week.
             let count = weekEvents.filter {
-                overlaps($0, intervalStart: date, intervalEnd: nextDate)
+                PlanningEventInterval.overlaps($0, intervalStart: date, intervalEnd: nextDate)
             }.count
             return (date, count)
         }
-    }
-
-    private func overlaps(_ event: AgendaItem, intervalStart: Date, intervalEnd: Date) -> Bool {
-        let fallbackDuration: TimeInterval = event.isAllDay ? 24 * 60 * 60 : 60 * 60
-        let eventEnd = event.end ?? event.start.addingTimeInterval(fallbackDuration)
-        return event.start < intervalEnd && eventEnd > intervalStart
     }
 
     private var freeDayCount: Int { weekDays.filter { $0.count == 0 }.count }
@@ -350,5 +344,17 @@ enum SmartAvailabilityCalculator {
             return (cursor, dayEnd)
         }
         return nil
+    }
+}
+
+
+/// Half-open interval matching for planning statistics. EventKit can return
+/// events that start before the requested interval but continue into it.
+enum PlanningEventInterval {
+    static func overlaps(_ event: AgendaItem, intervalStart: Date, intervalEnd: Date) -> Bool {
+        guard intervalStart < intervalEnd else { return false }
+        let fallbackDuration: TimeInterval = event.isAllDay ? 24 * 60 * 60 : 60 * 60
+        let eventEnd = event.end ?? event.start.addingTimeInterval(fallbackDuration)
+        return event.start < intervalEnd && eventEnd > intervalStart
     }
 }
