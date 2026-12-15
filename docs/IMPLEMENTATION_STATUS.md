@@ -239,6 +239,8 @@ Current scope limitation: adjacent title/date/time lines can be grouped within a
 
 ## Explicit calendar destination safety – 2026-12-15
 
+This change is included in the consolidated image-capture pull request so calendar destination behavior and its regression tests are validated together.
+
 - Calendar creation resolves a stored explicit calendar identifier only if that calendar is still available. A stale or removed explicit selection is rejected with a user-facing error; TIMELINE does not silently redirect the event to the system default.
 - The system default is used only when no explicit calendar identifier is present. If the system default is unavailable or not among the available calendars, creation is rejected.
 - Added Foundation-only resolver tests for valid explicit selection, unavailable explicit selection, valid system-default fallback, missing default and unavailable default.
