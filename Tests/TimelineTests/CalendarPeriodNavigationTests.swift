@@ -85,7 +85,7 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         let intervalEnd = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 16)))
         let event = AgendaItem(title: "Nattpass", start: start, end: end, category: .work)
 
-        XCTAssertTrue(PlanningEventInterval.overlaps(event, intervalStart: intervalStart, intervalEnd: intervalEnd))
+        XCTAssertTrue(PlanningEventInterval.overlaps(event, intervalStart: intervalStart, intervalEnd: intervalEnd, calendar: calendar))
     }
 
     func testPlanningIntervalExcludesEventEndingExactlyAtIntervalStart() throws {
@@ -93,7 +93,7 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         let eventStart = intervalStart.addingTimeInterval(-3600)
         let event = AgendaItem(title: "Tidigare", start: eventStart, end: intervalStart, category: .work)
 
-        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: intervalStart, intervalEnd: intervalStart.addingTimeInterval(86400)))
+        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: intervalStart, intervalEnd: intervalStart.addingTimeInterval(86400), calendar: calendar))
     }
 
     func testPlanningIntervalExcludesEventStartingExactlyAtIntervalEnd() throws {
@@ -101,15 +101,15 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         let intervalEnd = intervalStart.addingTimeInterval(86400)
         let event = AgendaItem(title: "Nästa dag", start: intervalEnd, end: intervalEnd.addingTimeInterval(3600), category: .work)
 
-        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: intervalStart, intervalEnd: intervalEnd))
+        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: intervalStart, intervalEnd: intervalEnd, calendar: calendar))
     }
 
     func testPlanningIntervalRejectsEmptyOrReversedInterval() throws {
         let start = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15)))
         let event = AgendaItem(title: "Möte", start: start, end: start.addingTimeInterval(3600), category: .work)
 
-        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: start, intervalEnd: start))
-        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: start.addingTimeInterval(3600), intervalEnd: start))
+        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: start, intervalEnd: start, calendar: calendar))
+        XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: start.addingTimeInterval(3600), intervalEnd: start, calendar: calendar))
     }
 
 
