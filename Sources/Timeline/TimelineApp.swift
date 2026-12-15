@@ -264,6 +264,7 @@ struct TimelineRootView: View {
         .tint(TimelineColor.accent)
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            appState.notificationService.refreshStatus()
             appState.refreshCalendarEvents()
             Task {
                 await appState.refreshReminderNotifications()
