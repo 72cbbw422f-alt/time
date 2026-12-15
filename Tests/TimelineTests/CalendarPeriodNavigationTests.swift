@@ -112,7 +112,6 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         XCTAssertFalse(PlanningEventInterval.overlaps(event, intervalStart: start.addingTimeInterval(3600), intervalEnd: start))
     }
 
-}
 
     func testSmartAvailabilityIncludesOvernightEventThatEndsToday() throws {
         let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
@@ -164,3 +163,4 @@ final class CalendarPeriodNavigationTests: XCTestCase {
 
         XCTAssertEqual(window?.start, now.addingTimeInterval(120 * 60))
     }
+}
