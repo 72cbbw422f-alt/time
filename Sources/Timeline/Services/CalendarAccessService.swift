@@ -191,7 +191,7 @@ final class CalendarAccessService {
 
         event.title = item.title
         event.startDate = item.start
-        event.endDate = item.end ?? item.start.addingTimeInterval(3600)
+        event.endDate = item.resolvedEndDate(using: .current)
         event.location = item.locationTitle
         event.notes = item.detail
         if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
