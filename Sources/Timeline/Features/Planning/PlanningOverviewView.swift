@@ -207,7 +207,7 @@ struct PlanningOverviewView: View {
                                 .foregroundStyle(TimelineColor.accent)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                    Text("Vecka \(ISOWeek.number(for: item.start)) · om \(max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: item.start)).day ?? 0)) dagar")
+                                    Text("Vecka \(ISOWeek.number(for: item.start)) · \(ISOWeek.weekYear(for: item.start)) · om \(max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: item.start)).day ?? 0)) dagar")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength: 0)
