@@ -146,3 +146,22 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         XCTAssertNil(window)
     }
 \n
+
+    func testSmartAvailabilityMergesOverlappingEventsWithoutInventingFreeTime() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
+        let firstStart = now.addingTimeInterval(30 * 60)
+        let firstEnd = now.addingTimeInterval(90 * 60)
+        let secondStart = now.addingTimeInterval(60 * 60)
+        let secondEnd = now.addingTimeInterval(120 * 60)
+        let first = AgendaItem(title: "Möte 1", start: firstStart, end: firstEnd, category: .work)
+        let second = AgendaItem(title: "Möte 2", start: secondStart, end: secondEnd, category: .work)
+
+        let window = SmartAvailabilityCalculator.nextWindow(
+            events: [second, first],
+            now: now,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(window?.start, now.addingTimeInterval(120 * 60))
+    }
+\n
