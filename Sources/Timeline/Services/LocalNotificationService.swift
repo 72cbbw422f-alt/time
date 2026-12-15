@@ -47,16 +47,22 @@ final class LocalNotificationService {
         }
     }
 
-    private func requestPermissionIfNeeded() async -> Bool {
+    private func requestPermissionIfNeeded(isCurrent: @MainActor () -> Bool) async -> Bool {
         do {
             let granted = try await center.requestAuthorization(options: [.alert, .sound, .badge])
-            authorizationStatus = await center.notificationSettings().authorizationStatus
-            guard granted else {
+            guard isCurrent() else { return false }
+
+            let settings = await center.notificationSettings()
+            guard isCurrent() else { return false }
+            authorizationStatus = settings.authorizationStatus
+
+            guard granted, canSchedule else {
                 lastError = "Notiser är inte tillåtna. Aktivera dem för TIMELINE i iOS-inställningarna."
                 return false
             }
             return true
         } catch {
+            guard isCurrent() else { return false }
             lastError = error.localizedDescription
             return false
         }
@@ -72,7 +78,7 @@ final class LocalNotificationService {
             guard revision == reminderRequestRevision else { return false }
             authorizationStatus = settings.authorizationStatus
             if !canSchedule {
-                guard await requestPermissionIfNeeded(), revision == reminderRequestRevision else { return false }
+                guard await requestPermissionIfNeeded(isCurrent: { revision == self.reminderRequestRevision }), revision == reminderRequestRevision else { return false }
             }
         }
         guard revision == reminderRequestRevision else { return false }
@@ -97,7 +103,7 @@ final class LocalNotificationService {
             guard revision == eventRequestRevision else { return false }
             authorizationStatus = settings.authorizationStatus
             if !canSchedule {
-                guard await requestPermissionIfNeeded(), revision == eventRequestRevision else { return false }
+                guard await requestPermissionIfNeeded(isCurrent: { revision == self.eventRequestRevision }), revision == eventRequestRevision else { return false }
             }
         }
         guard revision == eventRequestRevision else { return false }
