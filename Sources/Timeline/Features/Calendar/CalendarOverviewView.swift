@@ -151,7 +151,6 @@ struct CalendarOverviewView: View {
         let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 4, alignment: .top), count: 7)
         return ScrollView {
             VStack(spacing: 7) {
                 HStack(spacing: 4) {
