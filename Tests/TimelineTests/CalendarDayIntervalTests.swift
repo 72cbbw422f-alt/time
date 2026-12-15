@@ -81,6 +81,35 @@ final class CalendarDayIntervalTests: XCTestCase {
         XCTAssertFalse(followingDay.overlaps(event, calendar: stockholm))
     }
 
+    func testResolvedAllDayEndUses23HourCalendarDayAcrossSpringDST() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 0))!
+        let expectedEnd = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 30, hour: 0))!
+        let event = AgendaItem(title: "Heldag", start: start, category: .work, isAllDay: true)
+
+        XCTAssertEqual(event.resolvedEndDate(using: stockholm), expectedEnd)
+        XCTAssertEqual(event.resolvedEndDate(using: stockholm).timeIntervalSince(start), 23 * 60 * 60)
+    }
+
+    func testResolvedAllDayEndUses25HourCalendarDayAcrossAutumnDST() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 0))!
+        let expectedEnd = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 26, hour: 0))!
+        let event = AgendaItem(title: "Heldag", start: start, category: .work, isAllDay: true)
+
+        XCTAssertEqual(event.resolvedEndDate(using: stockholm), expectedEnd)
+        XCTAssertEqual(event.resolvedEndDate(using: stockholm).timeIntervalSince(start), 25 * 60 * 60)
+    }
+
+    func testResolvedTimedEndKeepsOneHourFallback() {
+        let start = date(13, 11, 30)
+        let event = AgendaItem(title: "Möte", start: start, category: .work)
+
+        XCTAssertEqual(event.resolvedEndDate(using: calendar), start.addingTimeInterval(60 * 60))
+    }
+
     func testDayIntervalUses25HoursAcrossAutumnDSTTransition() {
         var stockholm = Calendar(identifier: .gregorian)
         stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
