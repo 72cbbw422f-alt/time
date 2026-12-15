@@ -13,10 +13,18 @@ final class EventDuplicateMatcherTests: XCTestCase {
         ))
     }
 
-    func testNormalizesCaseDiacriticsAndWhitespace() {
+    func testNormalizesCaseAndWhitespace() {
         XCTAssertTrue(EventDuplicateMatcher.matches(
-            candidateTitle: "  Café   med Sara ", candidateStart: start, candidateIsAllDay: false,
-            existingTitle: "cafe med sara", existingStart: start, existingIsAllDay: false,
+            candidateTitle: "  Möte   med Sara ", candidateStart: start, candidateIsAllDay: false,
+            existingTitle: "möte med sara", existingStart: start, existingIsAllDay: false,
+            calendar: calendar
+        ))
+    }
+
+    func testSwedishLettersRemainDistinct() {
+        XCTAssertFalse(EventDuplicateMatcher.matches(
+            candidateTitle: "Hall", candidateStart: start, candidateIsAllDay: false,
+            existingTitle: "Håll", existingStart: start, existingIsAllDay: false,
             calendar: calendar
         ))
     }
