@@ -70,22 +70,27 @@ final class ReminderAccessService {
             lastError = "Ange en titel för påminnelsen."
             return false
         }
-        let preferredList: EKCalendar?
-        if let identifier = preferredListIdentifier {
-            preferredList = eventStore.calendars(for: .reminder).first {
-                $0.calendarIdentifier == identifier
-            }
-        } else {
-            preferredList = nil
+        let availableLists = eventStore.calendars(for: .reminder)
+        let resolution = ReminderListSelectionResolution.resolve(
+            selectedIdentifier: preferredListIdentifier,
+            availableIdentifiers: Set(availableLists.map(\\.calendarIdentifier)),
+            defaultIdentifier: eventStore.defaultCalendarForNewReminders()?.calendarIdentifier
+        )
+        let targetIdentifier: String
+        switch resolution {
+        case .selected(let identifier), .systemDefault(let identifier):
+            targetIdentifier = identifier
+        case .selectedListUnavailable:
+            lastError = "Den valda påminnelselistan är inte längre tillgänglig. Välj lista igen innan du sparar."
+            return false
+        case .systemDefaultUnavailable:
+            lastError = "Det finns ingen tillgänglig standardlista för nya påminnelser."
+            return false
         }
-        let targetList: EKCalendar?
-        if let preferredList {
-            targetList = preferredList
-        } else {
-            targetList = eventStore.defaultCalendarForNewReminders()
-        }
-        guard let targetList else {
-            lastError = "Det finns ingen standardlista för nya påminnelser."
+        guard let targetList = availableLists.first(where: {
+            $0.calendarIdentifier == targetIdentifier
+        }) else {
+            lastError = "Den valda påminnelselistan är inte längre tillgänglig. Välj lista igen innan du sparar."
             return false
         }
         guard targetList.allowsContentModifications else {
