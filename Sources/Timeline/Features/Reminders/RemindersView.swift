@@ -297,7 +297,7 @@ private struct ReminderEditorSheet: View {
                         HStack {
                             Text("Vecka")
                             Spacer()
-                            Text(ISOWeek.label(for: dueDate))
+                            Text("\(ISOWeek.label(for: dueDate)) · \(ISOWeek.weekYear(for: dueDate))")
                                 .foregroundStyle(.secondary)
                         }
                     }
