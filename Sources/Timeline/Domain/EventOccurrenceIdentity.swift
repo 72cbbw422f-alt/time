@@ -16,7 +16,7 @@ struct EventOccurrenceIdentity: Hashable {
 
     func matches(
         eventIdentifier candidateIdentifier: String,
-        occurrenceDate candidateDate: Date?,
+        occurrenceDate candidateDate: Date?
     ) -> Bool {
         guard candidateIdentifier == eventIdentifier else { return false }
 
