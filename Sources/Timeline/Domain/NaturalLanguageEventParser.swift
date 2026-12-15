@@ -59,7 +59,7 @@ struct NaturalLanguageEventParser {
     /// Unicode letter boundaries keep Swedish abbreviations such as "mån"
     /// from matching the beginning of ordinary titles such as "månadsmöte".
     private func wordBoundedRange(of token: String, in text: String) -> Range<String.Index>? {
-        let pattern = #"(?<![\p{L}])\(NSRegularExpression.escapedPattern(for: token))(?![\p{L}])"#
+        let pattern = "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: token) + "(?![\\p{L}])"
         guard let regex = try? NSRegularExpression(
             pattern: pattern,
             options: [.caseInsensitive, .diacriticInsensitive]
