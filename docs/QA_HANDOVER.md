@@ -106,7 +106,7 @@ Earlier runs remain historical baselines; this 95-test run supersedes the older 
 - [ ] Test a multi-event image where each event is fully represented on its own line; verify review order, editing and that saving one advances to the next.
 - [ ] Test complex layouts with wrapped titles, dates on separate lines and multiple columns; record extraction limitations.
 - [ ] Verify two-column ordering with representative Swedish and English posters, including top full-width headings, mid-poster section headings and uneven column heights; confirm the geometry heuristic falls back safely when the split is ambiguous.
-- [ ] Before release, test camera capture, share-sheet entry and duplicate warnings once implemented.
+- [ ] Verify camera capture on a physical iPhone/iPad; share-sheet intake and duplicate warnings remain unimplemented.
 
 
 ## Latest branch-head verification – 2026-12-15 20:38 CET
@@ -125,7 +125,8 @@ The run is simulator CI only. It does not validate Photos picker/Vision behavior
 
 ## Remaining image-capture work
 
-- [ ] Camera capture and share-sheet entry points.
+- [x] Add camera capture entry point using the system camera picker.
+- [ ] Add share-sheet entry point.
 - [ ] Deterministic extraction of location and notes, with ambiguous text left for manual review.
 - [ ] Duplicate detection against the selected writable calendar.
 - [ ] Physical iPhone/iPad validation of Photos picker, Vision, event review and EventKit save.
@@ -147,3 +148,12 @@ This addendum supersedes the earlier branch-head verification above for the late
 Run #288 ([49629750683](https://github.com/72cbbw422f-alt/time/actions/runs/49629750683)) was cancelled while queued and is not a test result. Run #289 is the successful verification for the latest code commit.
 
 This remains simulator CI only. It does not validate Photos picker/Vision behavior on a physical device, real EventKit accounts, visual fidelity on iPhone/iPad, signing, or an installable IPA. PR #25 remains open, draft and unmerged.
+
+
+## OCR regression and camera follow-up – 2026-12-15 22:25 CET
+
+- Camera capture is now present in the event image flow through `CameraCaptureView`; the system camera picker is only offered when the device reports a camera source. `NSCameraUsageDescription` is configured in `project.yml`.
+- `AgendaView.swift` explicitly imports UIKit for `UIImagePickerController.isSourceTypeAvailable`.
+- CI run [49652972420](https://github.com/72cbbw422f-alt/time/actions/runs/49652972420), retry job [152954934066](https://github.com/72cbbw422f-alt/time/actions/runs/49652972420), executed 136 tests and failed one test: `OCRSupplementaryDetailsTests.testEmptyLabelValuesAreIgnored`. Root cause: the regex used `\\s` around line boundaries; in multiline mode this can consume newline characters and capture the next OCR label as the previous label's value.
+- Corrected the parser to use horizontal whitespace only around each label and added a regression test ensuring an empty label cannot consume the next OCR line. This correction is committed after the failed run and has not yet been re-run by CI.
+- Next validation: fresh CI for the current branch head, then physical camera/Photos/Vision/EventKit tests. Share-sheet intake and duplicate warnings remain open. No IPA; PR #25 remains draft and unmerged.
