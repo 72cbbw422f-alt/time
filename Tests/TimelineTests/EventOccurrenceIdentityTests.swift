@@ -35,14 +35,24 @@ final class EventOccurrenceIdentityTests: XCTestCase {
         XCTAssertEqual(first.stableID, second.stableID)
     }
 
-    func testMatchesSameOccurrenceWithinTolerance() {
-        let date = Date(timeIntervalSince1970: 1_800_000_000)
-        let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: date)
+    func testMatchingUsesSameCanonicalSecondAsStableID() {
+        let firstDate = Date(timeIntervalSince1970: 1_800_000_000.6)
+        let secondDate = Date(timeIntervalSince1970: 1_800_000_000.9)
+        let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: firstDate)
+        let candidate = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: secondDate)
 
-        XCTAssertTrue(identity.matches(
-            eventIdentifier: "event-123",
-            occurrenceDate: date.addingTimeInterval(0.5)
-        ))
+        XCTAssertEqual(identity.stableID, candidate.stableID)
+        XCTAssertTrue(identity.matches(eventIdentifier: "event-123", occurrenceDate: secondDate))
+    }
+
+    func testMatchingRejectsDatesInDifferentCanonicalSeconds() {
+        let firstDate = Date(timeIntervalSince1970: 1_800_000_000.9)
+        let secondDate = Date(timeIntervalSince1970: 1_800_000_001.1)
+        let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: firstDate)
+        let candidate = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: secondDate)
+
+        XCTAssertNotEqual(identity.stableID, candidate.stableID)
+        XCTAssertFalse(identity.matches(eventIdentifier: "event-123", occurrenceDate: secondDate))
     }
 
     func testDoesNotMatchDifferentOccurrenceOrDifferentEvent() {
