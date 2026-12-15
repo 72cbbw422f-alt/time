@@ -27,7 +27,7 @@ struct PlanningOverviewView: View {
     private var weekEvents: [AgendaItem] {
         let start = ISOWeek.startDate(containing: .now)
         let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
-        return events.filter { PlanningEventInterval.overlaps($0, intervalStart: start, intervalEnd: end) }
+        return events.filter { PlanningEventInterval.overlaps($0, intervalStart: start, intervalEnd: end, calendar: calendar) }
     }
 
     private var weekDays: [(date: Date, count: Int)] {
@@ -37,7 +37,7 @@ struct PlanningOverviewView: View {
             // Count every event active during the day, including multi-day events
             // that began before the current day or ISO week.
             let count = weekEvents.filter {
-                PlanningEventInterval.overlaps($0, intervalStart: date, intervalEnd: nextDate)
+                PlanningEventInterval.overlaps($0, intervalStart: date, intervalEnd: nextDate, calendar: calendar)
             }.count
             return (date, count)
         }
@@ -325,8 +325,10 @@ enum SmartAvailabilityCalculator {
                 let start = max(now, event.start)
                 // EventKit normally supplies an end date for all-day events,
                 // but retain a full-day fallback if a source omits it.
-                let fallbackDuration: TimeInterval = event.isAllDay ? 24 * 60 * 60 : 60 * 60
-                let eventEnd = event.end ?? event.start.addingTimeInterval(fallbackDuration)
+                let fallbackEnd = event.isAllDay
+                    ? (calendar.date(byAdding: .day, value: 1, to: event.start) ?? event.start.addingTimeInterval(24 * 60 * 60))
+                    : event.start.addingTimeInterval(60 * 60)
+                let eventEnd = event.end ?? fallbackEnd
                 let end = min(dayEnd, eventEnd)
                 // Include all-day events and events that began yesterday but continue into today.
                 guard end > start, event.start < dayEnd, end > now else { return nil }
@@ -354,10 +356,17 @@ enum SmartAvailabilityCalculator {
 /// Half-open interval matching for planning statistics. EventKit can return
 /// events that start before the requested interval but continue into it.
 enum PlanningEventInterval {
-    static func overlaps(_ event: AgendaItem, intervalStart: Date, intervalEnd: Date) -> Bool {
+    static func overlaps(
+        _ event: AgendaItem,
+        intervalStart: Date,
+        intervalEnd: Date,
+        calendar: Calendar
+    ) -> Bool {
         guard intervalStart < intervalEnd else { return false }
-        let fallbackDuration: TimeInterval = event.isAllDay ? 24 * 60 * 60 : 60 * 60
-        let eventEnd = event.end ?? event.start.addingTimeInterval(fallbackDuration)
+        let fallbackEnd = event.isAllDay
+            ? (calendar.date(byAdding: .day, value: 1, to: event.start) ?? event.start.addingTimeInterval(24 * 60 * 60))
+            : event.start.addingTimeInterval(60 * 60)
+        let eventEnd = event.end ?? fallbackEnd
         return event.start < intervalEnd && eventEnd > intervalStart
     }
 }
