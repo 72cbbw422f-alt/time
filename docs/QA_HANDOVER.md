@@ -130,3 +130,20 @@ The run is simulator CI only. It does not validate Photos picker/Vision behavior
 - [ ] Duplicate detection against the selected writable calendar.
 - [ ] Physical iPhone/iPad validation of Photos picker, Vision, event review and EventKit save.
 - [ ] Representative poster corpus validation for multi-column and wrapped-title reading order.
+
+
+## Latest verified code head – 2026-12-15 21:08 CET
+
+This addendum supersedes the earlier branch-head verification above for the latest code commit.
+
+- Pull request: [#25 – Add on-device photo OCR to event creation](https://github.com/72cbbw422f-alt/time/pull/25).
+- Branch: `feature/local-image-event-capture`.
+- Tested code commit: `75bc3b75f8440032f21b1ea6525ca0fb1594b296`.
+- GitHub Actions run: [49630389786](https://github.com/72cbbw422f-alt/time/actions/runs/49630389786), workflow `iOS tests`, run #289.
+- Result: **success**. Job `Build and test iOS app` completed successfully.
+- Simulator test result from the job log: **129 tests, 0 failures**; `** TEST SUCCEEDED **`.
+- The two additional `CalendarDayIntervalTests` verify that an all-day event with no explicit end overlaps the full local autumn DST day and does not overlap the following day. The calendar-day interval is 25 elapsed hours on that Stockholm transition date; this is a clock-offset effect, not a change to the civil-day definition.
+
+Run #288 ([49629750683](https://github.com/72cbbw422f-alt/time/actions/runs/49629750683)) was cancelled while queued and is not a test result. Run #289 is the successful verification for the latest code commit.
+
+This remains simulator CI only. It does not validate Photos picker/Vision behavior on a physical device, real EventKit accounts, visual fidelity on iPhone/iPad, signing, or an installable IPA. PR #25 remains open, draft and unmerged.
