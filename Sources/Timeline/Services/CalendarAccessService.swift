@@ -341,6 +341,61 @@ final class CalendarAccessService {
         return String(format: "%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
     }
 
+    /// Checks for a likely duplicate only inside the event's chosen writable calendar.
+    /// This is advisory: the editor always asks the user before proceeding.
+    func hasPotentialDuplicate(
+        for candidate: AgendaItem,
+        excluding existingItem: AgendaItem? = nil
+    ) -> Bool {
+        guard accessState.canReadEvents,
+              let calendarIdentifier = candidate.calendarIdentifier,
+              let selectedCalendar = eventStore.calendars(for: .event).first(where: {
+                  $0.calendarIdentifier == calendarIdentifier
+              }),
+              selectedCalendar.allowsContentModifications else {
+            return false
+        }
+
+        let searchStart: Date
+        let searchEnd: Date
+        if candidate.isAllDay {
+            searchStart = Calendar.current.startOfDay(for: candidate.start)
+            searchEnd = Calendar.current.date(byAdding: .day, value: 1, to: searchStart) ?? searchStart.addingTimeInterval(86_400)
+        } else {
+            searchStart = candidate.start.addingTimeInterval(-5 * 60)
+            searchEnd = candidate.start.addingTimeInterval(5 * 60)
+        }
+
+        let predicate = eventStore.predicateForEvents(
+            withStart: searchStart,
+            end: searchEnd,
+            calendars: [selectedCalendar]
+        )
+        return eventStore.events(matching: predicate).contains { event in
+            if let existingItem,
+               let identifier = existingItem.eventIdentifier,
+               event.eventIdentifier == identifier,
+               EventOccurrenceIdentity(
+                   eventIdentifier: identifier,
+                   occurrenceDate: existingItem.occurrenceDate
+               ).matches(
+                   eventIdentifier: event.eventIdentifier ?? "",
+                   occurrenceDate: event.occurrenceDate
+               ) {
+                return false
+            }
+
+            return EventDuplicateMatcher.matches(
+                candidateTitle: candidate.title,
+                candidateStart: candidate.start,
+                candidateIsAllDay: candidate.isAllDay,
+                existingTitle: event.title,
+                existingStart: event.startDate,
+                existingIsAllDay: event.isAllDay
+            )
+        }
+    }
+
     func fetchEvents(from startDate: Date, to endDate: Date, calendarIdentifiers: Set<String>? = nil) -> [AgendaItem] {
         guard accessState.canReadEvents else { return [] }
         let selectedCalendars: [EKCalendar]?
