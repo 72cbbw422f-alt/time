@@ -7,6 +7,7 @@ struct PlanningOverviewView: View {
     @State private var events: [AgendaItem] = []
     @State private var reminders: [ReminderItem] = []
     @State private var isLoading = false
+    @State private var refreshRevision = 0
     @State private var loadError: String?
 
     private let calendar = Calendar.current
@@ -263,9 +264,11 @@ struct PlanningOverviewView: View {
 
     @MainActor
     private func refresh() async {
-        guard !isLoading else { return }
+        refreshRevision &+= 1
+        let revision = refreshRevision
         isLoading = true
         loadError = nil
+
         appState.calendarAccess.refreshAuthorizationStatus()
         if appState.calendarAccess.accessState.canReadEvents {
             let start = calendar.startOfDay(for: .now)
@@ -278,13 +281,19 @@ struct PlanningOverviewView: View {
 
         appState.reminderAccess.refreshAuthorizationStatus()
         if appState.reminderAccess.accessState.canReadReminders {
-            reminders = await appState.reminderAccess.fetchIncompleteReminders()
+            let fetchedReminders = await appState.reminderAccess.fetchIncompleteReminders()
+            // A newer refresh may have started while EventKit was fetching.
+            // Never let an older response replace the latest reminder snapshot.
+            guard revision == refreshRevision else { return }
+            reminders = fetchedReminders
         } else {
             reminders = []
             if loadError == nil {
                 loadError = "Ge TIMELINE åtkomst till Påminnelser för att visa dina uppgifter i överblicken."
             }
         }
+
+        guard revision == refreshRevision else { return }
         isLoading = false
     }
 }
