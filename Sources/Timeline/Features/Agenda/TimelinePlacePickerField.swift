@@ -1,67 +1,16 @@
 import SwiftUI
 import MapKit
 
-struct TimelinePlaceSuggestion: Identifiable, Sendable {
-    let title: String
-    let subtitle: String
-
-    var id: String { "\(title)|\(subtitle)" }
-    var query: String {
-        [title, subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
-    }
-}
-
-/// MapKit's Objective-C delegate has no documented actor guarantee.
-/// Keep its callbacks nonisolated and transfer only Sendable text snapshots.
-private final class TimelinePlaceSearchDelegate: NSObject, MKLocalSearchCompleterDelegate {
-    private let didUpdate: @MainActor @Sendable ([TimelinePlaceSuggestion]) -> Void
-    private let didFail: @MainActor @Sendable () -> Void
-
-    init(
-        didUpdate: @escaping @MainActor @Sendable ([TimelinePlaceSuggestion]) -> Void,
-        didFail: @escaping @MainActor @Sendable () -> Void
-    ) {
-        self.didUpdate = didUpdate
-        self.didFail = didFail
-        super.init()
-    }
-
-    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        let snapshot = completer.results.prefix(6).map {
-            TimelinePlaceSuggestion(title: $0.title, subtitle: $0.subtitle)
-        }
-        Task { @MainActor in
-            didUpdate(snapshot)
-        }
-    }
-
-    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        Task { @MainActor in
-            didFail()
-        }
-    }
-}
-
 @MainActor
-final class TimelinePlaceSearch: ObservableObject {
-    @Published private(set) var results: [TimelinePlaceSuggestion] = []
+final class TimelinePlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDelegate {
+    @Published private(set) var results: [MKLocalSearchCompletion] = []
     @Published private(set) var isSearching = false
 
     private let completer = MKLocalSearchCompleter()
-    private let delegateProxy: TimelinePlaceSearchDelegate
 
-    init() {
-        delegateProxy = TimelinePlaceSearchDelegate(
-            didUpdate: { [weak self] suggestions in
-                self?.results = suggestions
-                self?.isSearching = false
-            },
-            didFail: { [weak self] in
-                self?.results = []
-                self?.isSearching = false
-            }
-        )
-        completer.delegate = delegateProxy
+    override init() {
+        super.init()
+        completer.delegate = self
         completer.resultTypes = [.address, .pointOfInterest]
     }
 
@@ -77,13 +26,30 @@ final class TimelinePlaceSearch: ObservableObject {
         completer.queryFragment = trimmed
     }
 
-    func resolve(_ suggestion: TimelinePlaceSuggestion) async -> (String, MKMapItem)? {
-        let request = MKLocalSearch.Request()
-        request.naturalLanguageQuery = suggestion.query
+    // MapKit's current sample uses nonisolated delegate callbacks and hops
+    // back to MainActor before publishing the completer's latest results.
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        Task { @MainActor [weak self] in
+            self?.results = Array(completer.results.prefix(6))
+            self?.isSearching = false
+        }
+    }
+
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        Task { @MainActor [weak self] in
+            self?.results = []
+            self?.isSearching = false
+        }
+    }
+
+    func resolve(_ completion: MKLocalSearchCompletion) async -> (String, MKMapItem)? {
+        // Preserve the selected MapKit completion so MapKit can resolve the
+        // exact suggestion rather than running a new text-only search.
+        let request = MKLocalSearch.Request(completion: completion)
         do {
             let response = try await MKLocalSearch(request: request).start()
             guard let item = response.mapItems.first else { return nil }
-            let name = item.name ?? suggestion.title
+            let name = item.name ?? completion.title
             let address = item.placemark.title
             let value = [name, address]
                 .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -92,7 +58,7 @@ final class TimelinePlaceSearch: ObservableObject {
                     if !values.contains(part) { values.append(part) }
                 }
                 .joined(separator: ", ")
-            return (value.isEmpty ? suggestion.query : value, item)
+            return (value.isEmpty ? completion.title : value, item)
         } catch {
             return nil
         }
@@ -162,7 +128,9 @@ struct TimelinePlacePickerField: View {
                                     selectedMapItem = nil
                                     latitude = nil
                                     longitude = nil
-                                    text = result.query
+                                    text = [result.title, result.subtitle]
+                                        .filter { !$0.isEmpty }
+                                        .joined(separator: ", ")
                                 }
                                 search.update(query: "")
                                 isFocused = false
@@ -188,7 +156,7 @@ struct TimelinePlacePickerField: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        if result.id != search.results.last?.id {
+                        if result.title != search.results.last?.title {
                             Divider()
                         }
                     }
