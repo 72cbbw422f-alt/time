@@ -9,8 +9,7 @@ struct EventOccurrenceIdentity: Hashable {
 
     var stableID: String {
         guard let occurrenceDate else { return eventIdentifier }
-        // EventKit may round occurrence dates slightly between fetches.
-        // Match the one-second identity tolerance used by `matches`.
+        // Canonicalize EventKit's subsecond Date precision to the nearest second.
         let second = Int64(occurrenceDate.timeIntervalSince1970.rounded())
         return "\(eventIdentifier)::\(second)"
     }
@@ -18,13 +17,13 @@ struct EventOccurrenceIdentity: Hashable {
     func matches(
         eventIdentifier candidateIdentifier: String,
         occurrenceDate candidateDate: Date?,
-        tolerance: TimeInterval = 1
     ) -> Bool {
         guard candidateIdentifier == eventIdentifier else { return false }
 
         switch (self.occurrenceDate, candidateDate) {
         case let (expected?, candidate?):
-            return abs(expected.timeIntervalSince(candidate)) < tolerance
+            return Int64(expected.timeIntervalSince1970.rounded()) ==
+                Int64(candidate.timeIntervalSince1970.rounded())
         case (nil, nil):
             return true
         default:
