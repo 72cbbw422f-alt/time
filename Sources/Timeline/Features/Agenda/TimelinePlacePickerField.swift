@@ -1,7 +1,7 @@
 import SwiftUI
 import MapKit
 
-private struct TimelinePlaceSuggestion: Identifiable, Sendable {
+struct TimelinePlaceSuggestion: Identifiable, Sendable {
     let title: String
     let subtitle: String
 
