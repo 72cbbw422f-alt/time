@@ -20,9 +20,9 @@ struct OCRSupplementaryDetails: Equatable {
 
     private static func uniqueValue(in text: String, labels: [String]) -> String? {
         let escapedLabels = labels.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
-        // Use horizontal whitespace only: \\s also matches newlines and can
+        // Use horizontal whitespace only: \s also matches newlines and can
         // accidentally consume the next labelled OCR row as this row's value.
-        let pattern = #"(?im)^[ \\t]*(?:"# + escapedLabels + #")[ \\t]*:[ \\t]*(.*?)[ \\t]*$"#
+        let pattern = #"(?im)^[ \t]*(?:"# + escapedLabels + #")[ \t]*:[ \t]*(.*?)[ \t]*$"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
 
         let range = NSRange(text.startIndex..., in: text)
