@@ -124,6 +124,32 @@ final class CalendarPeriodNavigationTests: XCTestCase {
         XCTAssertEqual(window?.start, overnightEnd)
     }
 
+    func testSmartAvailabilityTreatsAllDayEventAsBusyForTheWholeDay() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
+        let dayEnd = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 16)))
+        let event = AgendaItem(
+            title: "Heldag",
+            start: try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15))),
+            end: dayEnd,
+            category: .work,
+            isAllDay: true
+        )
+
+        let window = SmartAvailabilityCalculator.nextWindow(events: [event], now: now, calendar: calendar)
+
+        XCTAssertNil(window)
+    }
+
+    func testSmartAvailabilityUsesFullDayFallbackWhenAllDayEventHasNoEnd() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
+        let eventStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15)))
+        let event = AgendaItem(title: "Heldag utan sluttid", start: eventStart, category: .work, isAllDay: true)
+
+        let window = SmartAvailabilityCalculator.nextWindow(events: [event], now: now, calendar: calendar)
+
+        XCTAssertNil(window)
+    }
+
     func testSmartAvailabilityAcceptsExactlyMinimumDurationBeforeNextEvent() throws {
         let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
         let nextEventStart = now.addingTimeInterval(45 * 60)
