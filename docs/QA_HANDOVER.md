@@ -49,7 +49,7 @@ The five tests added in the latest commit cover calendar-event notification date
 - [ ] Verify read-only calendars and restricted reminder lists never expose unsupported write actions.
 - [ ] Verify external changes while an event/reminder editor is open are rejected safely without losing the user's draft.
 - [ ] Verify recurring events and detached exceptions on real accounts. Confirm selected-occurrence wording and behavior.
-- [ ] Reload recurring occurrences repeatedly and confirm sub-second EventKit date precision changes do not create duplicate agenda identities.
+- [ ] Reload recurring occurrences repeatedly and confirm the stable ID and occurrence lookup use the same nearest-second canonicalization.
 - [ ] Verify notification permission, scheduling, delivery, cancellation and permission revocation on device.
 - [ ] Verify preference backup export/import, malformed backup rejection and explicit restore confirmation.
 - [ ] Exercise large calendars and reminder lists; check scrolling, navigation, refresh and memory/performance.
