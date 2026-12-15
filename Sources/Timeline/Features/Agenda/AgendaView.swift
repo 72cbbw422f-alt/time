@@ -794,14 +794,32 @@ private struct NewAgendaItemSheet: View {
     }
 
     private func applyNaturalLanguageEntry() {
+        let sourceText = quickEntry
         let parser = NaturalLanguageEventParser()
-        let drafts = parser.parseMultiple(quickEntry)
+        let drafts = parser.parseMultiple(sourceText)
         guard let first = drafts.first else {
             imageCaptureError = "Kunde inte hitta en tydlig händelse med datum och tid. Kontrollera texten och komplettera manuellt."
             return
         }
         pendingImageDrafts = drafts
         applyDraftToEditor(first)
+
+        // Supporting OCR details are attached only when the image resolves to
+        // one event. With multiple events, a shared address/note could belong
+        // to any one of them, so leave those fields for manual review.
+        if drafts.count == 1 {
+            let supplementary = OCRSupplementaryDetails.extract(from: sourceText)
+            if locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let location = supplementary.location {
+                locationTitle = location
+                locationLatitude = nil
+                locationLongitude = nil
+            }
+            if detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let notes = supplementary.notes {
+                detail = notes
+            }
+        }
         imageCaptureError = nil
         quickEntry = ""
     }
