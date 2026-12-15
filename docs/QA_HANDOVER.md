@@ -128,7 +128,8 @@ The run is simulator CI only. It does not validate Photos picker/Vision behavior
 - [x] Add camera capture entry point using the system camera picker.
 - [ ] Add share-sheet entry point.
 - [ ] Deterministic extraction of location and notes, with ambiguous text left for manual review.
-- [ ] Duplicate detection against the selected writable calendar.
+- [x] Add an advisory duplicate warning scoped to the selected writable calendar; matching is conservative and never blocks an explicit save.
+- [ ] Verify duplicate-warning behavior against real EventKit calendars on a physical iPhone/iPad.
 - [ ] Physical iPhone/iPad validation of Photos picker, Vision, event review and EventKit save.
 - [ ] Representative poster corpus validation for multi-column and wrapped-title reading order.
 
@@ -178,3 +179,12 @@ This entry supersedes the pending-CI statements in the OCR regression and whites
 - PR #25 remains open, draft and unmerged. No IPA has been generated.
 
 Next: perform physical-device validation, then complete share-sheet intake and duplicate-warning design before considering release packaging.
+
+
+## Duplicate warning implementation – 2026-12-16
+
+- Added title normalization that preserves Swedish letters, compares timed events within five minutes and compares all-day events by local calendar day.
+- The EventKit lookup is restricted to the event's selected writable calendar. When editing, the existing occurrence is excluded from the duplicate result.
+- A match presents “Liknande händelse finns redan” with “Spara ändå” and “Avbryt”. No event is automatically deleted or changed.
+- Added five Foundation unit tests for title normalization, Swedish letter distinctions, time tolerance, all-day matching and mismatched event types.
+- The new code has not yet been confirmed by a completed CI run. Physical-device/EventKit validation remains outstanding.
