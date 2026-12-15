@@ -228,7 +228,8 @@ This addendum supersedes the older 45-test verification note above.
 - [x] Reject OCR entries containing multiple clock tokens (for example `10:00–12:00`) until explicit time-range parsing is implemented; this avoids silently treating the end time as part of the event title.
 - [x] Reject nonexistent local wall-clock times during daylight-saving transitions instead of allowing Calendar to silently normalize the requested time; add a Europe/Stockholm spring-transition regression test.
 - [x] Add conservative geometry-aware ordering for clear two-column OCR layouts: read down the left column, then down the right. A clearly separated full-width heading above the columns is retained first; ambiguous mid-poster full-width text falls back to top-to-bottom row ordering. Added five Foundation-level ordering tests.
-- [ ] Add camera capture and share-sheet entry points.
+- [x] Add camera capture entry point using the system camera picker; physical-device verification remains open.
+- [ ] Add share-sheet entry point.
 - [ ] Extract location and notes from recognized text when deterministic and unambiguous.
 - [ ] Detect likely duplicates against the selected writable calendar.
 - [ ] Add OCR/parser tests for multiple event layouts, image failure states, date ambiguity and locale/time-zone boundaries.
@@ -254,3 +255,11 @@ This change is included in the consolidated image-capture pull request so calend
 - The run includes the calendar destination fail-closed resolver, OCR date/parser and reading-order regressions, and the one-shot continuation gate protecting the Vision completion callback and synchronous request error path.
 - This is simulator validation only. It does not establish physical-device Vision behavior, EventKit provider behavior, visual fidelity, a signed archive or an installable IPA.
 - The latest QA handover has been refreshed with this run. Subsequent documentation commits require their own CI check before being treated as the current verified head.
+
+
+## Camera capture and OCR label regression – 2026-12-15
+
+- Added `CameraCaptureView`, a UIKit system-camera wrapper, and a camera action in the event image capture flow. The captured image is sent through the existing local Vision OCR path; it is not saved as a separate attachment.
+- Added the Swedish `NSCameraUsageDescription` to `project.yml` and an explicit UIKit import in `AgendaView.swift`.
+- The 2026-12-15 CI retry for commit `8132d4b5dd331071940a12111f7cb6a57145aec5` ran 136 tests and exposed one failure in empty OCR supplementary labels. The multiline regex allowed whitespace matching across newlines, so an empty label could capture the next label. It now uses horizontal whitespace only, and a regression test covers adjacent OCR lines.
+- The corrected code is newer than the failed CI run. It is not yet build-verified. Camera operation, Photos picker, Vision recognition and EventKit save still require physical-device checks. Share-sheet intake and duplicate detection are not implemented.
