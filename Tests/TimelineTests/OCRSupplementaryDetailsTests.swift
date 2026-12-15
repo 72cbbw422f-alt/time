@@ -54,6 +54,15 @@ final class OCRSupplementaryDetailsTests: XCTestCase {
         XCTAssertNil(details.notes)
     }
 
+    func testEmptyLabelDoesNotConsumeFollowingOCRLine() {
+        let details = OCRSupplementaryDetails.extract(
+            from: "Plats:\nHudiksvall\nAnteckningar:\nTa med biljett"
+        )
+
+        XCTAssertNil(details.location)
+        XCTAssertNil(details.notes)
+    }
+
     func testPreservesPunctuationAndInternalSpacing() {
         let details = OCRSupplementaryDetails.extract(
             from: "Adress: Storgatan 4, 824 30 Hudiksvall"
