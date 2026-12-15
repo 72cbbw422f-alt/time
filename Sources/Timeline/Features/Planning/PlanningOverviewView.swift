@@ -323,12 +323,8 @@ enum SmartAvailabilityCalculator {
         let busyIntervals = events
             .compactMap { event -> (start: Date, end: Date)? in
                 let start = max(now, event.start)
-                // EventKit normally supplies an end date for all-day events,
-                // but retain a full-day fallback if a source omits it.
-                let fallbackEnd = event.isAllDay
-                    ? (calendar.date(byAdding: .day, value: 1, to: event.start) ?? event.start.addingTimeInterval(24 * 60 * 60))
-                    : event.start.addingTimeInterval(60 * 60)
-                let eventEnd = event.end ?? fallbackEnd
+                // Use the shared calendar-aware fallback for missing event ends.
+                let eventEnd = event.resolvedEndDate(using: calendar)
                 let end = min(dayEnd, eventEnd)
                 // Include all-day events and events that began yesterday but continue into today.
                 guard end > start, event.start < dayEnd, end > now else { return nil }
@@ -363,10 +359,7 @@ enum PlanningEventInterval {
         calendar: Calendar
     ) -> Bool {
         guard intervalStart < intervalEnd else { return false }
-        let fallbackEnd = event.isAllDay
-            ? (calendar.date(byAdding: .day, value: 1, to: event.start) ?? event.start.addingTimeInterval(24 * 60 * 60))
-            : event.start.addingTimeInterval(60 * 60)
-        let eventEnd = event.end ?? fallbackEnd
+        let eventEnd = event.resolvedEndDate(using: calendar)
         return event.start < intervalEnd && eventEnd > intervalStart
     }
 }
