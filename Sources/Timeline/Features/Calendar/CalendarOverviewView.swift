@@ -288,7 +288,7 @@ struct CalendarOverviewView: View {
     private func eventsFor(_ date: Date) -> [AgendaItem] {
         let interval = CalendarDayInterval(containing: date, calendar: calendar)
         return events
-            .filter { interval.overlaps($0) }
+            .filter { interval.overlaps($0, calendar: calendar) }
             .sorted { $0.start < $1.start }
     }
 
