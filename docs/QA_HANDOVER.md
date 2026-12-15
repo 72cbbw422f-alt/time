@@ -164,3 +164,17 @@ This remains simulator CI only. It does not validate Photos picker/Vision behavi
 - A follow-up review tightened the regex character class to match actual horizontal tabs as well as spaces (rather than treating the escaped sequence as literal characters).
 - Added a test for tab-indented labels and tab-separated label/value formatting.
 - These newest parser and test commits are newer than run #300. GitHub Actions must execute against the new head before this fix is considered verified.
+
+
+## Current branch-head verification – 2026-12-15 22:54 UTC
+
+This entry supersedes the pending-CI statements in the OCR regression and whitespace follow-up entries above.
+
+- Tested commit: `7bedaae203e95fdc15775f1094ffae3ee0d10c06` on `feature/local-image-event-capture`.
+- GitHub Actions run [49663427166](https://github.com/72cbbw422f-alt/time/actions/runs/49663427166), run #304, workflow `iOS tests`.
+- Result: **success**. The simulator build and test job completed successfully; Xcode reported `** TEST SUCCEEDED **`.
+- Test result: **138 tests, 0 failures**. This includes the empty-label/newline regression and the horizontal-tab OCR label test.
+- This verifies the current source on the configured iOS Simulator only. It does not validate camera permission behavior, physical camera hardware, Photos picker, Vision recognition quality on real images, EventKit accounts, iPhone/iPad visual behavior, signing or an installable IPA.
+- PR #25 remains open, draft and unmerged. No IPA has been generated.
+
+Next: perform physical-device validation, then complete share-sheet intake and duplicate-warning design before considering release packaging.
