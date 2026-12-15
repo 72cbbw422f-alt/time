@@ -55,12 +55,11 @@ struct NaturalLanguageEventParser {
         return drafts
     }
 
-    func parse(_ input: String, relativeTo referenceDate: Date = .now) -> NaturalLanguageEventDraft? {
     /// Matches a date token only when it is not embedded in a larger word.
     /// Unicode letter boundaries keep Swedish abbreviations such as "mån"
     /// from matching the beginning of ordinary titles such as "månadsmöte".
     private func wordBoundedRange(of token: String, in text: String) -> Range<String.Index>? {
-        let pattern = #"(?<![\\p{L}])\(NSRegularExpression.escapedPattern(for: token))(?![\\p{L}])"#
+        let pattern = #"(?<![\p{L}])\(NSRegularExpression.escapedPattern(for: token))(?![\p{L}])"#
         guard let regex = try? NSRegularExpression(
             pattern: pattern,
             options: [.caseInsensitive, .diacriticInsensitive]
@@ -71,6 +70,7 @@ struct NaturalLanguageEventParser {
         return Range(match.range, in: text)
     }
 
+    func parse(_ input: String, relativeTo referenceDate: Date = .now) -> NaturalLanguageEventDraft? {
         var remaining = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !remaining.isEmpty else { return nil }
 
