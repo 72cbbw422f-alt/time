@@ -282,7 +282,9 @@ struct PlanningOverviewView: View {
 
         appState.calendarAccess.refreshAuthorizationStatus()
         if appState.calendarAccess.accessState.canReadEvents {
-            let start = calendar.startOfDay(for: .now)
+            // Load from Monday, not only from today: the weekly pulse must
+            // include events earlier in the current ISO week as well.
+            let start = ISOWeek.startDate(containing: .now)
             let end = calendar.date(byAdding: .day, value: 366, to: start) ?? start
             events = appState.calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: appState.visibleCalendarIdentifiers)
         } else {
