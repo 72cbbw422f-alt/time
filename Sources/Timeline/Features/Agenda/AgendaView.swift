@@ -980,10 +980,11 @@ private struct NewAgendaItemSheet: View {
             defer {
                 // A cancelled older task must not clear the state of a newer
                 // Photos selection while Vision is still finishing its request.
-                guard imageRecognitionRequestID == requestID else { return }
-                isRecognizingImageText = false
-                imageRecognitionRequestID = nil
-                self.selectedPhoto = nil
+                if imageRecognitionRequestID == requestID {
+                    isRecognizingImageText = false
+                    imageRecognitionRequestID = nil
+                    self.selectedPhoto = nil
+                }
             }
             do {
                 guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
