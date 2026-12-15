@@ -159,7 +159,7 @@ This remains simulator CI only. It does not validate Photos picker/Vision behavi
 - Next validation: fresh CI for the current branch head, then physical camera/Photos/Vision/EventKit tests. Share-sheet intake and duplicate warnings remain open. No IPA; PR #25 remains draft and unmerged.
 
 
-## OCR whitespace follow-up – 2026-12-15 22:3x CET
+## OCR whitespace follow-up – 2026-12-15
 
 - A follow-up review tightened the regex character class to match actual horizontal tabs as well as spaces (rather than treating the escaped sequence as literal characters).
 - Added a test for tab-indented labels and tab-separated label/value formatting.
