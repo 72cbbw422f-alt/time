@@ -107,3 +107,26 @@ Earlier runs remain historical baselines; this 95-test run supersedes the older 
 - [ ] Test complex layouts with wrapped titles, dates on separate lines and multiple columns; record extraction limitations.
 - [ ] Verify two-column ordering with representative Swedish and English posters, including top full-width headings, mid-poster section headings and uneven column heights; confirm the geometry heuristic falls back safely when the split is ambiguous.
 - [ ] Before release, test camera capture, share-sheet entry and duplicate warnings once implemented.
+
+
+## Latest branch-head verification – 2026-12-15 20:38 CET
+
+This addendum supersedes the earlier automated-baseline entries above for the current PR head.
+
+- Pull request: [#25 – Add on-device photo OCR to event creation](https://github.com/72cbbw422f-alt/time/pull/25).
+- Branch: `feature/local-image-event-capture`.
+- Tested head commit: `a937ccbe854af6a7080dde6f43afa57f5e2f1f4f`.
+- GitHub Actions run: [49602315195](https://github.com/72cbbw422f-alt/time/actions/runs/49602315195), workflow `iOS tests`.
+- Result: **success**. Job `Build and test iOS app` completed successfully.
+- Simulator test result from the job log: **127 tests, 0 failures**.
+- This run includes the shared all-day event interval fallback in `AgendaView.itemsFor(_:)`, so agenda day filtering uses the same calendar-aware all-day end-date resolution as the other calendar-day overlap paths.
+
+The run is simulator CI only. It does not validate Photos picker/Vision behavior on a physical device, real EventKit accounts, visual fidelity on iPhone/iPad, signing, or an installable IPA. PR #25 remains open and in draft; it has not been merged.
+
+## Remaining image-capture work
+
+- [ ] Camera capture and share-sheet entry points.
+- [ ] Deterministic extraction of location and notes, with ambiguous text left for manual review.
+- [ ] Duplicate detection against the selected writable calendar.
+- [ ] Physical iPhone/iPad validation of Photos picker, Vision, event review and EventKit save.
+- [ ] Representative poster corpus validation for multi-column and wrapped-title reading order.
