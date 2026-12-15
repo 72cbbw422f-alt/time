@@ -741,6 +741,7 @@ private struct NewAgendaItemSheet: View {
     @State private var recurrenceFrequency = "none"
     @State private var selectedCalendarIdentifier = ""
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var imageRecognitionRequestID: UUID?
     @State private var isRecognizingImageText = false
     @State private var imageCaptureError: String?
     @State private var pendingImageDrafts: [NaturalLanguageEventDraft] = []
@@ -972,10 +973,16 @@ private struct NewAgendaItemSheet: View {
         }
         .task(id: selectedPhoto) {
             guard let selectedPhoto else { return }
+            let requestID = UUID()
+            imageRecognitionRequestID = requestID
             isRecognizingImageText = true
             imageCaptureError = nil
             defer {
+                // A cancelled older task must not clear the state of a newer
+                // Photos selection while Vision is still finishing its request.
+                guard imageRecognitionRequestID == requestID else { return }
                 isRecognizingImageText = false
+                imageRecognitionRequestID = nil
                 self.selectedPhoto = nil
             }
             do {
@@ -983,8 +990,15 @@ private struct NewAgendaItemSheet: View {
                       let image = UIImage(data: data) else {
                     throw ImageTextRecognitionError.noImage
                 }
-                quickEntry = try await ImageTextRecognizer.recognize(in: image)
+                try Task.checkCancellation()
+                let recognizedText = try await ImageTextRecognizer.recognize(in: image)
+                try Task.checkCancellation()
+                guard imageRecognitionRequestID == requestID else { return }
+                quickEntry = recognizedText
+            } catch is CancellationError {
+                // Selection changed or the editor was dismissed.
             } catch {
+                guard imageRecognitionRequestID == requestID else { return }
                 imageCaptureError = error.localizedDescription
             }
         }
