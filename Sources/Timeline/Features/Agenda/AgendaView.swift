@@ -881,7 +881,7 @@ private struct NewAgendaItemSheet: View {
                     HStack {
                         Text("Vecka")
                         Spacer()
-                        Text(ISOWeek.label(for: date))
+                        Text("\(ISOWeek.label(for: date)) · \(ISOWeek.weekYear(for: date))")
                             .foregroundStyle(.secondary)
                     }
                     Toggle("Heldag", isOn: $isAllDay)
