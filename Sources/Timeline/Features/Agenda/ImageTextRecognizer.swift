@@ -15,6 +15,22 @@ enum ImageTextRecognitionError: LocalizedError {
     }
 }
 
+private final class OCRContinuationGate: @unchecked Sendable {
+    private let lock = NSLock()
+    private var hasResumed = false
+
+    func resume(
+        _ continuation: CheckedContinuation<String, Error>,
+        with result: Result<String, Error>
+    ) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !hasResumed else { return }
+        hasResumed = true
+        continuation.resume(with: result)
+    }
+}
+
 enum ImageTextRecognizer {
     static func recognize(in image: UIImage) async throws -> String {
         guard let cgImage = image.cgImage else {
@@ -22,9 +38,10 @@ enum ImageTextRecognizer {
         }
 
         return try await withCheckedThrowingContinuation { continuation in
+            let gate = OCRContinuationGate()
             let request = VNRecognizeTextRequest { request, error in
                 if let error {
-                    continuation.resume(throwing: error)
+                    gate.resume(continuation, with: .failure(error))
                     return
                 }
 
@@ -45,10 +62,10 @@ enum ImageTextRecognizer {
                     .trimmingCharacters(in: .whitespacesAndNewlines)
 
                 guard !text.isEmpty else {
-                    continuation.resume(throwing: ImageTextRecognitionError.noText)
+                    gate.resume(continuation, with: .failure(ImageTextRecognitionError.noText))
                     return
                 }
-                continuation.resume(returning: text)
+                gate.resume(continuation, with: .success(text))
             }
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = true
@@ -59,7 +76,7 @@ enum ImageTextRecognizer {
                 do {
                     try handler.perform([request])
                 } catch {
-                    continuation.resume(throwing: error)
+                    gate.resume(continuation, with: .failure(error))
                 }
             }
         }
