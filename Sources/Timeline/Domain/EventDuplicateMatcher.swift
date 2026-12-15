@@ -27,7 +27,7 @@ enum EventDuplicateMatcher {
 
     private static func normalized(_ value: String) -> String {
         value
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "sv_SE"))
+            .lowercased(with: Locale(identifier: "sv_SE"))
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
     }
