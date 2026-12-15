@@ -40,7 +40,7 @@ final class CalendarDayIntervalTests: XCTestCase {
         let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
         let event = AgendaItem(title: "Heldag", start: date(13, 0), category: .work, isAllDay: true)
 
-        XCTAssertTrue(interval.overlaps(event))
+        XCTAssertTrue(interval.overlaps(event, calendar: calendar))
     }
 
     func testTimedEventWithoutEndUsesOneHourFallback() {
@@ -66,6 +66,19 @@ final class CalendarDayIntervalTests: XCTestCase {
         XCTAssertEqual(interval.start, stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 0)))
         XCTAssertEqual(interval.end, stockholm.date(from: DateComponents(year: 2026, month: 3, day: 30, hour: 0)))
         XCTAssertEqual(interval.end.timeIntervalSince(interval.start), 23 * 60 * 60)
+    }
+
+    func testAllDayEventWithoutEndUsesCalendarDayAcrossSpringDST() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 0))!
+        let nextMidnight = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 30, hour: 0))!
+        let interval = CalendarDayInterval(containing: start, calendar: stockholm)
+        let event = AgendaItem(title: "Heldag", start: start, category: .work, isAllDay: true)
+
+        XCTAssertTrue(interval.overlaps(event, calendar: stockholm))
+        let followingDay = CalendarDayInterval(containing: nextMidnight, calendar: stockholm)
+        XCTAssertFalse(followingDay.overlaps(event, calendar: stockholm))
     }
 
     func testDayIntervalUses25HoursAcrossAutumnDSTTransition() {
