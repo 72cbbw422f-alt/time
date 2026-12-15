@@ -15,4 +15,11 @@ struct CalendarDayInterval: Equatable {
     func overlaps(start eventStart: Date, end eventEnd: Date) -> Bool {
         eventStart < end && eventEnd > start
     }
+
+    /// Uses the same fallback durations as planning when a source omits an end date.
+    func overlaps(_ event: AgendaItem) -> Bool {
+        let fallbackDuration: TimeInterval = event.isAllDay ? 24 * 60 * 60 : 60 * 60
+        let eventEnd = event.end ?? event.start.addingTimeInterval(fallbackDuration)
+        return overlaps(start: event.start, end: eventEnd)
+    }
 }
