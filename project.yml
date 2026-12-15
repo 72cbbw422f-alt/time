@@ -12,6 +12,7 @@ settings:
     INFOPLIST_KEY_CFBundleDisplayName: TIMELINE
     INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: TIMELINE behöver åtkomst till dina kalendrar för att visa och hantera dina händelser.
     INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: TIMELINE behöver åtkomst till dina påminnelser för att samla planeringen på ett ställe.
+    INFOPLIST_KEY_NSCameraUsageDescription: TIMELINE använder kameran för att läsa datum och tider från evenemangsaffischer. Bilden bearbetas lokalt på enheten.
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
 targets:
   Timeline:
