@@ -120,4 +120,26 @@ final class CalendarDayIntervalTests: XCTestCase {
         XCTAssertEqual(interval.end, stockholm.date(from: DateComponents(year: 2026, month: 10, day: 26, hour: 0)))
         XCTAssertEqual(interval.end.timeIntervalSince(interval.start), 25 * 60 * 60)
     }
+
+    func testAllDayEventWithoutEndOverlapsItsEntireDayAcrossAutumnDST() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 0))!
+        let interval = CalendarDayInterval(containing: start, calendar: stockholm)
+        let event = AgendaItem(title: "Heldag", start: start, category: .work, isAllDay: true)
+
+        XCTAssertTrue(interval.overlaps(event, calendar: stockholm))
+        XCTAssertEqual(interval.end.timeIntervalSince(interval.start), 25 * 60 * 60)
+    }
+
+    func testAllDayEventWithoutEndDoesNotOverlapFollowingDayAcrossAutumnDST() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 25, hour: 0))!
+        let nextMidnight = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 26, hour: 0))!
+        let followingDay = CalendarDayInterval(containing: nextMidnight, calendar: stockholm)
+        let event = AgendaItem(title: "Heldag", start: start, category: .work, isAllDay: true)
+
+        XCTAssertFalse(followingDay.overlaps(event, calendar: stockholm))
+    }
 }
