@@ -35,17 +35,18 @@ The repository has progressed beyond the initial UI shell. Current implemented a
 - System/Light/Dark appearance selection.
 - Versioned JSON backup and restore for TIMELINE-owned preferences.
 - Search across a bounded calendar date range and incomplete reminders.
+- Local Apple Vision OCR from a selected Photos image or a camera capture, with editable text and an explicit review/save step.
 - Central EventKit change observation and foreground refresh handling.
 
 Apple Calendar and Apple Reminders remain the source of truth for their respective records. TIMELINE must not silently overwrite external changes or create shadow copies that drift from EventKit.
 
 ## Verification status
 
-Latest confirmed GitHub Actions run on 2026-12-12: [run 49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833), testing commit `64f3f7e51e749ed04149a2e36c3f85cab0432c48`.
+Latest confirmed GitHub Actions run for the current feature branch: [run 49663427166](https://github.com/72cbbw422f-alt/time/actions/runs/49663427166), testing commit `7bedaae203e95fdc15775f1094ffae3ee0d10c06`.
 
-- Xcode 26.3 iOS Simulator build succeeded.
-- **50 unit tests passed with 0 failures.**
-- Five tests cover calendar-event notification dates, including all-day scheduling at 09:00 local time and Stockholm daylight-saving behavior.
+- Xcode iOS Simulator build succeeded.
+- **138 unit tests passed with 0 failures.**
+- Coverage includes calendar and reminder date behavior, Stockholm daylight-saving transitions, OCR parsing and reading order, empty OCR labels and horizontal-tab whitespace, plus calendar destination safety.
 
 This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
 
