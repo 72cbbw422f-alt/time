@@ -231,7 +231,8 @@ This addendum supersedes the older 45-test verification note above.
 - [x] Add camera capture entry point using the system camera picker; physical-device verification remains open.
 - [ ] Add share-sheet entry point.
 - [ ] Extract location and notes from recognized text when deterministic and unambiguous.
-- [ ] Detect likely duplicates against the selected writable calendar.
+- [x] Detect likely duplicates against the selected writable calendar and ask before saving; the user can explicitly continue.
+- [ ] Verify duplicate warnings against real EventKit calendars on a physical iPhone/iPad.
 - [ ] Add OCR/parser tests for multiple event layouts, image failure states, date ambiguity and locale/time-zone boundaries.
 - [ ] Verify Photos picker, Vision recognition and the complete EventKit save flow on a physical iPhone and iPad.
 
