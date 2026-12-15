@@ -176,7 +176,7 @@ struct MoreSettingsView: View {
                 } header: {
                     Text("Notiser")
                 } footer: {
-                    Text("TIMELINE schemalägger notiser för kommande daterade Apple-påminnelser. Datum utan angiven tid får en notis klockan 09.00. Högst 60 kommande notiser schemaläggs åt gången.")
+                    Text("TIMELINE schemalägger notiser för kommande daterade Apple-påminnelser. Datum utan angiven tid får en notis klockan 09.00. Högst 30 kommande påminnelser schemaläggs åt gången.")
                 }
 
                 Section {
@@ -223,7 +223,7 @@ struct MoreSettingsView: View {
                 } header: {
                     Text("Kalendernotiser")
                 } footer: {
-                    Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 60 kommande händelser schemaläggs åt gången.")
+                    Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 30 kommande händelser schemaläggs åt gången.")
                 }
 
                 Section {
