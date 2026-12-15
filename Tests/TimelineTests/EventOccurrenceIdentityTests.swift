@@ -46,8 +46,8 @@ final class EventOccurrenceIdentityTests: XCTestCase {
     }
 
     func testMatchingRejectsDatesInDifferentCanonicalSeconds() {
-        let firstDate = Date(timeIntervalSince1970: 1_800_000_000.9)
-        let secondDate = Date(timeIntervalSince1970: 1_800_000_001.1)
+        let firstDate = Date(timeIntervalSince1970: 1_800_000_000.4)
+        let secondDate = Date(timeIntervalSince1970: 1_800_000_000.6)
         let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: firstDate)
         let candidate = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: secondDate)
 
