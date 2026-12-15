@@ -36,6 +36,27 @@ final class CalendarDayIntervalTests: XCTestCase {
         XCTAssertFalse(previous.overlaps(start: date(13, 0), end: date(13, 0)))
     }
 
+    func testAllDayEventWithoutEndOverlapsItsEntireDay() {
+        let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
+        let event = AgendaItem(title: "Heldag", start: date(13, 0), category: .work, isAllDay: true)
+
+        XCTAssertTrue(interval.overlaps(event))
+    }
+
+    func testTimedEventWithoutEndUsesOneHourFallback() {
+        let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
+        let event = AgendaItem(title: "Möte", start: date(13, 11, 30), category: .work)
+
+        XCTAssertTrue(interval.overlaps(event))
+    }
+
+    func testTimedEventWithoutEndDoesNotOverlapFollowingDay() {
+        let interval = CalendarDayInterval(containing: date(13, 12), calendar: calendar)
+        let event = AgendaItem(title: "Möte", start: date(12, 23), category: .work)
+
+        XCTAssertFalse(interval.overlaps(event))
+    }
+
     func testDayIntervalUses23HoursAcrossSpringDSTTransition() {
         var stockholm = Calendar(identifier: .gregorian)
         stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
