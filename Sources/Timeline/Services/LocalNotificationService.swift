@@ -67,8 +67,13 @@ final class LocalNotificationService {
         reminderRequestRevision &+= 1
         let revision = reminderRequestRevision
         lastError = nil
-        if enabled && !canSchedule {
-            guard await requestPermissionIfNeeded(), revision == reminderRequestRevision else { return false }
+        if enabled {
+            let settings = await center.notificationSettings()
+            guard revision == reminderRequestRevision else { return false }
+            authorizationStatus = settings.authorizationStatus
+            if !canSchedule {
+                guard await requestPermissionIfNeeded(), revision == reminderRequestRevision else { return false }
+            }
         }
         guard revision == reminderRequestRevision else { return false }
         isEnabled = enabled
@@ -87,8 +92,13 @@ final class LocalNotificationService {
         eventRequestRevision &+= 1
         let revision = eventRequestRevision
         lastError = nil
-        if enabled && !canSchedule {
-            guard await requestPermissionIfNeeded(), revision == eventRequestRevision else { return false }
+        if enabled {
+            let settings = await center.notificationSettings()
+            guard revision == eventRequestRevision else { return false }
+            authorizationStatus = settings.authorizationStatus
+            if !canSchedule {
+                guard await requestPermissionIfNeeded(), revision == eventRequestRevision else { return false }
+            }
         }
         guard revision == eventRequestRevision else { return false }
         eventNotificationsEnabled = enabled
