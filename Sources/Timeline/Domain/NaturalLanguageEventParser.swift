@@ -62,7 +62,7 @@ struct NaturalLanguageEventParser {
         let pattern = "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: token) + "(?![\\p{L}])"
         guard let regex = try? NSRegularExpression(
             pattern: pattern,
-            options: [.caseInsensitive, .diacriticInsensitive]
+            options: [.caseInsensitive]
         ),
         let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else {
             return nil
