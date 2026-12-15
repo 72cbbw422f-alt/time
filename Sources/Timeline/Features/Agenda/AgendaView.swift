@@ -741,6 +741,7 @@ private struct NewAgendaItemSheet: View {
     @State private var recurrenceFrequency = "none"
     @State private var selectedCalendarIdentifier = ""
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showingCamera = false
     @State private var imageRecognitionRequestID: UUID?
     @State private var isRecognizingImageText = false
     @State private var imageCaptureError: String?
@@ -841,14 +842,48 @@ private struct NewAgendaItemSheet: View {
         }
     }
 
+    private func recognizeCapturedImage(_ image: UIImage) {
+        let requestID = UUID()
+        imageRecognitionRequestID = requestID
+        isRecognizingImageText = true
+        imageCaptureError = nil
+
+        Task {
+            defer {
+                if imageRecognitionRequestID == requestID {
+                    isRecognizingImageText = false
+                    imageRecognitionRequestID = nil
+                }
+            }
+            do {
+                let recognizedText = try await ImageTextRecognizer.recognize(in: image)
+                guard imageRecognitionRequestID == requestID else { return }
+                quickEntry = recognizedText
+            } catch {
+                guard imageRecognitionRequestID == requestID else { return }
+                imageCaptureError = error.localizedDescription
+            }
+        }
+    }
+
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("Snabbregistrering") {
                     PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
-                        Label("Skapa från bild", systemImage: "text.viewfinder")
+                        Label("Välj bild", systemImage: "photo")
                     }
                     .disabled(isRecognizingImageText)
+
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button {
+                            showingCamera = true
+                        } label: {
+                            Label("Ta foto", systemImage: "camera")
+                        }
+                        .disabled(isRecognizingImageText)
+                    }
                     if isRecognizingImageText {
                         HStack(spacing: 8) {
                             ProgressView()
@@ -995,6 +1030,14 @@ private struct NewAgendaItemSheet: View {
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
             }
+        }
+        .sheet(isPresented: $showingCamera) {
+            CameraCaptureView { image in
+                showingCamera = false
+                guard let image else { return }
+                recognizeCapturedImage(image)
+            }
+            .ignoresSafeArea()
         }
         .task(id: selectedPhoto) {
             guard let selectedPhoto else { return }
