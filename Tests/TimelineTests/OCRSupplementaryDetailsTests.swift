@@ -63,6 +63,14 @@ final class OCRSupplementaryDetailsTests: XCTestCase {
         XCTAssertNil(details.notes)
     }
 
+    func testAcceptsHorizontalTabsAroundExplicitLabels() {
+        let details = OCRSupplementaryDetails.extract(
+            from: "\tPlats\t: \tKulturhuset\t"
+        )
+
+        XCTAssertEqual(details.location, "Kulturhuset")
+    }
+
     func testPreservesPunctuationAndInternalSpacing() {
         let details = OCRSupplementaryDetails.extract(
             from: "Adress: Storgatan 4, 824 30 Hudiksvall"
