@@ -73,7 +73,7 @@ final class ReminderAccessService {
         let availableLists = eventStore.calendars(for: .reminder)
         let resolution = ReminderListSelectionResolution.resolve(
             selectedIdentifier: preferredListIdentifier,
-            availableIdentifiers: Set(availableLists.map(\\.calendarIdentifier)),
+            availableIdentifiers: Set(availableLists.map(\.calendarIdentifier)),
             defaultIdentifier: eventStore.defaultCalendarForNewReminders()?.calendarIdentifier
         )
         let targetIdentifier: String
