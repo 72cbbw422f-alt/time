@@ -263,3 +263,13 @@ This change is included in the consolidated image-capture pull request so calend
 - Added the Swedish `NSCameraUsageDescription` to `project.yml` and an explicit UIKit import in `AgendaView.swift`.
 - The 2026-12-15 CI retry for commit `8132d4b5dd331071940a12111f7cb6a57145aec5` ran 136 tests and exposed one failure in empty OCR supplementary labels. The multiline regex allowed whitespace matching across newlines, so an empty label could capture the next label. It now uses horizontal whitespace only, and a regression test covers adjacent OCR lines.
 - The corrected code is newer than the failed CI run. It is not yet build-verified. Camera operation, Photos picker, Vision recognition and EventKit save still require physical-device checks. Share-sheet intake and duplicate detection are not implemented.
+
+
+## Current branch-head verification – 2026-12-15
+
+- Current tested commit: `7bedaae203e95fdc15775f1094ffae3ee0d10c06`.
+- GitHub Actions run [49663427166](https://github.com/72cbbw422f-alt/time/actions/runs/49663427166), run #304, completed successfully.
+- **138 simulator unit tests passed; 0 failures.** Xcode reported `** TEST SUCCEEDED **`.
+- The run includes the latest OCR supplementary-label parser fix, including regression coverage for empty labels, adjacent OCR lines and horizontal tabs, as well as the camera capture source changes.
+- Physical iPhone/iPad checks remain outstanding for camera authorization and capture, Photos picker, Vision image quality and real EventKit behavior. Share-sheet intake and duplicate warnings are still unimplemented.
+- PR #25 remains draft and unmerged. No IPA has been generated.
