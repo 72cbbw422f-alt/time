@@ -56,6 +56,21 @@ struct NaturalLanguageEventParser {
     }
 
     func parse(_ input: String, relativeTo referenceDate: Date = .now) -> NaturalLanguageEventDraft? {
+    /// Matches a date token only when it is not embedded in a larger word.
+    /// Unicode letter boundaries keep Swedish abbreviations such as "mån"
+    /// from matching the beginning of ordinary titles such as "månadsmöte".
+    private func wordBoundedRange(of token: String, in text: String) -> Range<String.Index>? {
+        let pattern = #"(?<![\\p{L}])\(NSRegularExpression.escapedPattern(for: token))(?![\\p{L}])"#
+        guard let regex = try? NSRegularExpression(
+            pattern: pattern,
+            options: [.caseInsensitive, .diacriticInsensitive]
+        ),
+        let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else {
+            return nil
+        }
+        return Range(match.range, in: text)
+    }
+
         var remaining = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !remaining.isEmpty else { return nil }
 
@@ -125,16 +140,16 @@ struct NaturalLanguageEventParser {
             }
         }
 
-        let lower = remaining.lowercased(with: locale)
         let dateTokens: [(String, Int)] = [
             ("i övermorgon", 2), ("day after tomorrow", 2),
             ("imorgon", 1), ("i morgon", 1), ("tomorrow", 1),
             ("idag", 0), ("today", 0)
         ]
         if !didFindDate {
-            for (token, offset) in dateTokens where lower.range(of: token) != nil {
+            for (token, offset) in dateTokens {
+                guard let tokenRange = wordBoundedRange(of: token, in: remaining) else { continue }
                 targetDay = calendar.date(byAdding: .day, value: offset, to: targetDay) ?? targetDay
-                remaining = remaining.replacingOccurrences(of: token, with: "", options: [.caseInsensitive, .diacriticInsensitive])
+                remaining.removeSubrange(tokenRange)
                 didFindDate = true
                 break
             }
@@ -160,13 +175,12 @@ struct NaturalLanguageEventParser {
                 "fredag": 6, "fre": 6, "friday": 6,
                 "lördag": 7, "lör": 7, "saturday": 7
             ]
-            let normalized = remaining.lowercased(with: locale)
             for (word, weekday) in weekdayNames.sorted(by: { $0.key.count > $1.key.count }) {
-                guard normalized.range(of: word) != nil else { continue }
+                guard let wordRange = wordBoundedRange(of: word, in: remaining) else { continue }
                 let currentWeekday = calendar.component(.weekday, from: referenceDate)
                 let delta = (weekday - currentWeekday + 7) % 7
                 targetDay = calendar.date(byAdding: .day, value: delta == 0 ? 7 : delta, to: calendar.startOfDay(for: referenceDate)) ?? targetDay
-                remaining = remaining.replacingOccurrences(of: word, with: "", options: [.caseInsensitive, .diacriticInsensitive])
+                remaining.removeSubrange(wordRange)
                 break
             }
         }
