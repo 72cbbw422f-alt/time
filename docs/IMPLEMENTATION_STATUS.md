@@ -245,3 +245,12 @@ This change is included in the consolidated image-capture pull request so calend
 - The system default is used only when no explicit calendar identifier is present. If the system default is unavailable or not among the available calendars, creation is rejected.
 - Added Foundation-only resolver tests for valid explicit selection, unavailable explicit selection, valid system-default fallback, missing default and unavailable default.
 - This protects the user's chosen destination but still requires physical-device validation with removed calendars, account disconnection and read-only calendars.
+
+
+## Latest consolidated verification – 2026-12-15
+
+- GitHub Actions run [49499702226](https://github.com/72cbbw422f-alt/time/actions/runs/49499702226) tested commit `a65e84b09cfd5a1b0e947b90c701102f80809d3f`.
+- The iOS Simulator build completed successfully and **all 95 unit tests passed with 0 failures**.
+- The run includes the calendar destination fail-closed resolver, OCR date/parser and reading-order regressions, and the one-shot continuation gate protecting the Vision completion callback and synchronous request error path.
+- This is simulator validation only. It does not establish physical-device Vision behavior, EventKit provider behavior, visual fidelity, a signed archive or an installable IPA.
+- The latest QA handover has been refreshed with this run. Subsequent documentation commits require their own CI check before being treated as the current verified head.
