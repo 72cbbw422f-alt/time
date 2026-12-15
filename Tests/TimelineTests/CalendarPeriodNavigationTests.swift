@@ -113,3 +113,36 @@ final class CalendarPeriodNavigationTests: XCTestCase {
     }
 
 }
+
+    func testSmartAvailabilityIncludesOvernightEventThatEndsToday() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
+        let overnightStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 23)))
+        let overnightEnd = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8, minute: 30)))
+        let event = AgendaItem(title: "Nattpass", start: overnightStart, end: overnightEnd, category: .work)
+
+        let window = SmartAvailabilityCalculator.nextWindow(events: [event], now: now, calendar: calendar)
+
+        XCTAssertEqual(window?.start, overnightEnd)
+    }
+
+    func testSmartAvailabilityAcceptsExactlyMinimumDurationBeforeNextEvent() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
+        let nextEventStart = now.addingTimeInterval(45 * 60)
+        let event = AgendaItem(title: "Möte", start: nextEventStart, end: nextEventStart.addingTimeInterval(3600), category: .work)
+
+        let window = SmartAvailabilityCalculator.nextWindow(events: [event], now: now, calendar: calendar)
+
+        XCTAssertEqual(window?.start, now)
+        XCTAssertEqual(window?.end, nextEventStart)
+    }
+
+    func testSmartAvailabilityReturnsNilWhenDayIsFullyBooked() throws {
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 8)))
+        let dayEnd = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 18)))
+        let event = AgendaItem(title: "Heldag", start: now, end: dayEnd, category: .work)
+
+        let window = SmartAvailabilityCalculator.nextWindow(events: [event], now: now, calendar: calendar)
+
+        XCTAssertNil(window)
+    }
+\n
