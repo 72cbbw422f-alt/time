@@ -15,9 +15,9 @@ Simulator test result: **95 tests, 0 failures** (Xcode 26.3 on macOS 15).
 
 This run includes the consolidated calendar-selection, OCR/parser, OCR reading-order and continuation-completion changes. The OCR completion gate is compiled and included in this passing simulator run.
 
-The workflow checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app. The workflow currently runs an opaque placeholder app-icon generation step; the bundled icon still needs a separate CI/device verification.
+The workflow checks out the repository, selects Xcode, installs XcodeGen, generates the Xcode project and runs `xcodebuild test` against an available iPhone simulator with code signing disabled. It does not archive or export an iOS device app. The opaque placeholder app-icon generation step has been removed from the workflow, so CI no longer overwrites the bundled `AppIcon.png`. The actual icon appearance still requires installation and verification on a physical device.
 
-Earlier runs remain historical baselines; this 95-test run supersedes the older 50-test result for the current PR head.
+Earlier runs remain historical baselines; this 95-test run supersedes the older 50-test result for the code commit it tested. The newer workflow-only commit `54bbc0f1a8d39124a1d79c26f6381d21b707a605` has a separate CI run ([49502549433](https://github.com/72cbbw422f-alt/time/actions/runs/49502549433)); at the time of this review it is still pending and has not started a job. Do not treat the latest branch head as verified until that run completes.
 
 ## Implemented functional areas
 
