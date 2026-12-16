@@ -168,4 +168,24 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(draft.title, "Tandläkare")
         XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 14, hour: 8, minute: 30)))
     }
+
+    func testDoesNotCombineTitleWithUnrelatedPosterLine() {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let drafts = parser.parseMultiple(
+            "Sommarkonsert\\nFri entré\\n15/12/2026\\n18:30",
+            relativeTo: referenceDate()
+        )
+        XCTAssertTrue(drafts.isEmpty)
+    }
+
+    func testCombinesTitleOnlyWithAdjacentDateAndTimeMetadata() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let drafts = parser.parseMultiple(
+            "Föräldramöte\\n15/12/2026\\n18:30",
+            relativeTo: referenceDate()
+        )
+        XCTAssertEqual(drafts.count, 1)
+        XCTAssertEqual(drafts[0].title, "Föräldramöte")
+        XCTAssertEqual(drafts[0].start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 18, minute: 30)))
+    }
 }
