@@ -78,4 +78,13 @@ final class OCRSupplementaryDetailsTests: XCTestCase {
 
         XCTAssertEqual(details.location, "Storgatan 4, 824 30 Hudiksvall")
     }
+
+    func testExtractsClinicLocationFromAppointmentPhrase() {
+        let details = OCRSupplementaryDetails.extract(
+            from: "Du har tid 13:15 den 11 januari hos Folktandvården Hudiksvall. Boka om senast 24h innan."
+        )
+
+        XCTAssertEqual(details.location, "Folktandvården Hudiksvall")
+    }
+
 }
