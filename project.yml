@@ -20,6 +20,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Timeline
+        excludes:
+          - Resources/Assets.xcassets
       - path: Sources/Timeline/Resources/Assets.xcassets
     settings:
       base:
