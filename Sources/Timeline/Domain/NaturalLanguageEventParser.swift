@@ -21,6 +21,8 @@ struct NaturalLanguageEventParser {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         var drafts: [NaturalLanguageEventDraft] = []
+        // OCR is line-oriented; keep a greeting found elsewhere in the SMS.
+        let recipientName = Self.greetingName(in: input)
         var seen = Set<String>()
         var index = 0
 
@@ -58,9 +60,15 @@ struct NaturalLanguageEventParser {
             }
 
             if let match {
-                let key = "\(match.draft.title.lowercased())|\(match.draft.start.timeIntervalSince1970)"
+                let draft: NaturalLanguageEventDraft
+                if match.draft.title == "Besök", let recipientName {
+                    draft = NaturalLanguageEventDraft(title: "Besök – \(recipientName)", start: match.draft.start, end: match.draft.end)
+                } else {
+                    draft = match.draft
+                }
+                let key = "\(draft.title.lowercased())|\(draft.start.timeIntervalSince1970)"
                 if seen.insert(key).inserted {
-                    drafts.append(match.draft)
+                    drafts.append(draft)
                 }
                 index += match.consumed
             } else {
@@ -68,6 +76,14 @@ struct NaturalLanguageEventParser {
             }
         }
         return drafts
+    }
+
+    private static func greetingName(in input: String) -> String? {
+        let pattern = #"(?i)\\bhej\\s+([\\p{L}][\\p{L}'’-]*)\\s*[!,.:]?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
+              let nameRange = Range(match.range(at: 1), in: input) else { return nil }
+        return String(input[nameRange])
     }
 
     private static func isStandaloneDateOrTimeLine(_ input: String) -> Bool {
@@ -264,13 +280,7 @@ struct NaturalLanguageEventParser {
         // time (for example 02:30 during the spring DST jump) into another time.
         let resolvedTime = calendar.dateComponents([.hour, .minute], from: start)
         guard resolvedTime.hour == hour, resolvedTime.minute == minute else { return nil }
-        let greetingName: String? = {
-            let pattern = #"(?i)\bhej\s+([\p{L}][\p{L}'’-]*)\s*[!,.:]?"#
-            guard let regex = try? NSRegularExpression(pattern: pattern),
-                  let match = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
-                  let nameRange = Range(match.range(at: 1), in: input) else { return nil }
-            return String(input[nameRange])
-        }()
+        let greetingName = Self.greetingName(in: input)
         var title = remaining
             .replacingOccurrences(of: #"(?i)hej\s+[\p{L}][\p{L}'’-]*\s*[!,.:]?"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: "du har tid", with: "", options: .caseInsensitive)
