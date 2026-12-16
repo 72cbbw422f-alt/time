@@ -63,4 +63,34 @@ final class EventDuplicateMatcherTests: XCTestCase {
             calendar: calendar
         ))
     }
+
+    func testTimedEventsAtExactlyFiveMinutesStillMatch() {
+        XCTAssertTrue(EventDuplicateMatcher.matches(
+            candidateTitle: "Möte", candidateStart: start, candidateIsAllDay: false,
+            existingTitle: "Möte", existingStart: start.addingTimeInterval(300), existingIsAllDay: false,
+            calendar: calendar
+        ))
+    }
+
+    func testEmptyTitlesNeverMatch() {
+        XCTAssertFalse(EventDuplicateMatcher.matches(
+            candidateTitle: "   ", candidateStart: start, candidateIsAllDay: false,
+            existingTitle: "   ", existingStart: start, existingIsAllDay: false,
+            calendar: calendar
+        ))
+        XCTAssertFalse(EventDuplicateMatcher.matches(
+            candidateTitle: "Möte", candidateStart: start, candidateIsAllDay: false,
+            existingTitle: nil, existingStart: start, existingIsAllDay: false,
+            calendar: calendar
+        ))
+    }
+
+    func testTimedEventsOutsideFiveMinuteBoundaryDoNotMatch() {
+        XCTAssertFalse(EventDuplicateMatcher.matches(
+            candidateTitle: "Möte", candidateStart: start, candidateIsAllDay: false,
+            existingTitle: "Möte", existingStart: start.addingTimeInterval(300.001), existingIsAllDay: false,
+            calendar: calendar
+        ))
+    }
+
 }
