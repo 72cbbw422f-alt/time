@@ -272,11 +272,14 @@ struct NaturalLanguageEventParser {
             return String(input[nameRange])
         }()
         var title = remaining
-            .replacingOccurrences(of: #"(?i)\bhej\s+[\p{L}][\p{L}'’-]*\s*[!,.:]?"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\bdu har tid\b"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\bhos\s+[^.\n]+"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-            .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
+            .replacingOccurrences(of: #"(?i)hej\s+[\p{L}][\p{L}'’-]*\s*[!,.:]?"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: "du har tid", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: #"(?i)hos\s+[^.\n]+"#, with: "", options: .regularExpression)
+        title = title
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .trimmingCharacters(in: CharacterSet(charactersIn: ",.-"))
         if title.isEmpty, input.range(of: #"(?i)\bdu har tid\b"#, options: .regularExpression) != nil {
             title = greetingName.map { "Besök – \($0)" } ?? "Besök"
         }
