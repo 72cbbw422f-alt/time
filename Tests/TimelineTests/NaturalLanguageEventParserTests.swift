@@ -198,6 +198,13 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 11, hour: 13, minute: 15)))
     }
 
+    func testIncludesRecipientNameFromAppointmentSMSGreetingInTitle() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let sms = "Hej Alva!\\nDu har tid 13:15 den 11 januari hos Folktandvården Hudiksvall."
+        let draft = try XCTUnwrap(parser.parse(sms, relativeTo: referenceDate()))
+        XCTAssertEqual(draft.title, "Besök – Alva")
+    }
+
     func testDoesNotTreatYesterdayTimestampAsAnEventWhenParsingAppointmentScreenshot() {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         XCTAssertNil(parser.parse("i förrgår 08:47", relativeTo: referenceDate()))

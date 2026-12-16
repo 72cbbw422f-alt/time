@@ -264,13 +264,21 @@ struct NaturalLanguageEventParser {
         // time (for example 02:30 during the spring DST jump) into another time.
         let resolvedTime = calendar.dateComponents([.hour, .minute], from: start)
         guard resolvedTime.hour == hour, resolvedTime.minute == minute else { return nil }
+        let greetingName: String? = {
+            let pattern = #"(?i)\bhej\s+([\p{L}][\p{L}'’-]*)\s*[!,.:]?"#
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
+                  let nameRange = Range(match.range(at: 1), in: input) else { return nil }
+            return String(input[nameRange])
+        }()
         var title = remaining
+            .replacingOccurrences(of: #"(?i)\bhej\s+[\p{L}][\p{L}'’-]*\s*[!,.:]?"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"(?i)\bdu har tid\b"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"(?i)\bhos\s+[^.\n]+"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
         if title.isEmpty, input.range(of: #"(?i)\bdu har tid\b"#, options: .regularExpression) != nil {
-            title = "Besök"
+            title = greetingName.map { "Besök – \($0)" } ?? "Besök"
         }
         guard !title.isEmpty else { return nil }
         let end = calendar.date(byAdding: .hour, value: 1, to: start) ?? start.addingTimeInterval(3600)
