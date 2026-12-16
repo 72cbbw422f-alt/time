@@ -26,10 +26,17 @@ struct NaturalLanguageEventParser {
 
         while index < lines.count {
             var match: (draft: NaturalLanguageEventDraft, consumed: Int)?
+            // Only join a title with immediately following date/time metadata.
+            // Never concatenate arbitrary neighboring poster text: that can turn
+            // venue names, prices, phone numbers or a second event into a false title.
             for length in 1...min(3, lines.count - index) {
-                // Never absorb a later line that already forms a complete event.
-                // This prevents a title-only line from being attached to the next
-                // event merely because that next line contains its date and time.
+                if length > 1 {
+                    let metadataLines = lines[(index + 1)..<(index + length)]
+                    guard metadataLines.allSatisfy(Self.isStandaloneDateOrTimeLine) else {
+                        continue
+                    }
+                }
+
                 let containsIndependentEvent = (1..<length).contains { offset in
                     parse(lines[index + offset], relativeTo: referenceDate) != nil
                 }
@@ -53,6 +60,20 @@ struct NaturalLanguageEventParser {
             }
         }
         return drafts
+    }
+
+    private static func isStandaloneDateOrTimeLine(_ input: String) -> Bool {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: ".,:;–—- "))
+        let patterns = [
+            #"(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[./-]\\d{1,2}(?:[./-]\\d{4})?)"#,
+            #"(?:[01]?\\d|2[0-3])[:.]([0-5]\\d)"#,
+            #"(?:idag|today|imorgon|i morgon|tomorrow|i övermorgon|day after tomorrow)"#,
+            #"(?:måndag|mån|monday|tisdag|tis|tuesday|onsdag|ons|wednesday|torsdag|tors|thursday|fredag|fre|friday|lördag|lör|saturday|söndag|sönd|sunday)"#
+        ]
+        return patterns.contains { pattern in
+            value.range(of: "^" + pattern + "$", options: [.regularExpression, .caseInsensitive]) != nil
+        }
     }
 
     /// Matches a date token only when it is not embedded in a larger word.
