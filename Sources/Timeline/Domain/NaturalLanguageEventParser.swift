@@ -143,6 +143,51 @@ struct NaturalLanguageEventParser {
             break
         }
 
+        // Swedish month-name dates such as "den 11 januari" are common in appointment SMS.
+        // When the year is omitted, choose the next calendar occurrence (not today's date).
+        if !didFindDate {
+            let monthPattern = #"(?i)(?:den\\s+)?(\\d{1,2})\\s+(januari|jan|februari|feb|mars|mar|april|apr|maj|juni|jun|juli|jul|augusti|aug|september|sep|oktober|okt|november|nov|december|dec)(?:\\s+(\\d{4}))?"#
+            if let regex = try? NSRegularExpression(pattern: monthPattern),
+               let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
+               let dayRange = Range(match.range(at: 1), in: remaining),
+               let monthRange = Range(match.range(at: 2), in: remaining),
+               let fullRange = Range(match.range, in: remaining) {
+                let months = [
+                    "januari": 1, "jan": 1, "februari": 2, "feb": 2, "mars": 3, "mar": 3,
+                    "april": 4, "apr": 4, "maj": 5, "juni": 6, "jun": 6, "juli": 7, "jul": 7,
+                    "augusti": 8, "aug": 8, "september": 9, "sep": 9, "oktober": 10, "okt": 10,
+                    "november": 11, "nov": 11, "december": 12, "dec": 12
+                ]
+                let day = Int(remaining[dayRange]) ?? 0
+                let monthName = remaining[monthRange].lowercased(with: locale)
+                let month = months[monthName] ?? 0
+                let explicitYear = Range(match.range(at: 3), in: remaining).flatMap { Int(remaining[$0]) }
+                let reference = calendar.dateComponents([.year, .month, .day], from: referenceDate)
+                var year = explicitYear ?? reference.year ?? 2001
+                if explicitYear == nil,
+                   month < (reference.month ?? 1) ||
+                    (month == reference.month && day < (reference.day ?? 1)) {
+                    year += 1
+                }
+                var components = DateComponents()
+                components.calendar = calendar
+                components.timeZone = calendar.timeZone
+                components.year = year
+                components.month = month
+                components.day = day
+                if month > 0, let parsedDate = calendar.date(from: components),
+                   calendar.component(.year, from: parsedDate) == year,
+                   calendar.component(.month, from: parsedDate) == month,
+                   calendar.component(.day, from: parsedDate) == day {
+                    targetDay = calendar.startOfDay(for: parsedDate)
+                    remaining.removeSubrange(fullRange)
+                    didFindDate = true
+                } else {
+                    return nil
+                }
+            }
+        }
+
         let yearlessDatePattern = #"(?<!\d)\d{1,2}[./-]\d{1,2}(?![./-]\d)"#
         let timePattern = #"(?<!\d)([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)"#
         let searchRange = NSRange(remaining.startIndex..., in: remaining)
