@@ -88,7 +88,7 @@ struct NaturalLanguageEventParser {
     /// Unicode letter boundaries keep Swedish abbreviations such as "mån"
     /// from matching the beginning of ordinary titles such as "månadsmöte".
     private func wordBoundedRange(of token: String, in text: String) -> Range<String.Index>? {
-        let pattern = "(?<![\\p{L}])" + NSRegularExpression.escapedPattern(for: token) + "(?![\\p{L}])"
+        let pattern = "(?<![\p{L}])" + NSRegularExpression.escapedPattern(for: token) + "(?![\p{L}])"
         guard let regex = try? NSRegularExpression(
             pattern: pattern,
             options: [.caseInsensitive]
@@ -146,7 +146,7 @@ struct NaturalLanguageEventParser {
         // Swedish month-name dates such as "den 11 januari" are common in appointment SMS.
         // When the year is omitted, choose the next calendar occurrence (not today's date).
         if !didFindDate {
-            let monthPattern = #"(?i)(?:den\\s+)?(\\d{1,2})\\s+(januari|jan|februari|feb|mars|mar|april|apr|maj|juni|jun|juli|jul|augusti|aug|september|sep|oktober|okt|november|nov|december|dec)(?:\\s+(\\d{4}))?"#
+            let monthPattern = #"(?i)(?:den\s+)?(\d{1,2})\s+(januari|jan|februari|feb|mars|mar|april|apr|maj|juni|jun|juli|jul|augusti|aug|september|sep|oktober|okt|november|nov|december|dec)(?:\s+(\d{4}))?"#
             if let regex = try? NSRegularExpression(pattern: monthPattern),
                let match = regex.firstMatch(in: remaining, range: NSRange(remaining.startIndex..., in: remaining)),
                let dayRange = Range(match.range(at: 1), in: remaining),
@@ -264,11 +264,11 @@ struct NaturalLanguageEventParser {
         let resolvedTime = calendar.dateComponents([.hour, .minute], from: start)
         guard resolvedTime.hour == hour, resolvedTime.minute == minute else { return nil }
         var title = remaining
-            .replacingOccurrences(of: #"(?i)\\bdu har tid\\b"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\\bhos\\s+[^.\\n]+"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: #"\\s+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\bdu har tid\b"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\bhos\s+[^.\n]+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
-        if title.isEmpty, input.range(of: #"(?i)\\bdu har tid\\b"#, options: .regularExpression) != nil {
+        if title.isEmpty, input.range(of: #"(?i)\bdu har tid\b"#, options: .regularExpression) != nil {
             title = "Besök"
         }
         guard !title.isEmpty else { return nil }
