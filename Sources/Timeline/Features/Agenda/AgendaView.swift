@@ -140,7 +140,12 @@ struct AgendaView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        header
+                        header {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                appState.selectedDate = .now
+                                proxy.scrollTo(calendar.startOfDay(for: .now), anchor: .top)
+                            }
+                        }
                         dateStrip { date in
                             withAnimation(.snappy(duration: 0.25)) {
                                 appState.selectedDate = date
@@ -176,7 +181,7 @@ struct AgendaView: View {
         
     }
 
-    private var header: some View {
+    private func header(onToday: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
             TimelineBrandMark(size: 38)
 
@@ -186,6 +191,17 @@ struct AgendaView: View {
                 .foregroundStyle(.primary)
 
             Spacer()
+
+            if !calendar.isDateInToday(appState.selectedDate) {
+                Button(action: onToday) {
+                    Text("Idag")
+                        .font(.system(size: 13, weight: .semibold))
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(TimelineColor.accent.opacity(0.12), in: Capsule())
+                }
+                .accessibilityLabel("Gå till dagens datum")
+            }
 
             Button { showingSearch = true } label: {
                 Image(systemName: "magnifyingglass")
