@@ -188,4 +188,22 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         XCTAssertEqual(drafts[0].title, "Föräldramöte")
         XCTAssertEqual(drafts[0].start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 18, minute: 30)))
     }
+
+    func testParsesSwedishMonthNameDateFromAppointmentSMSAndInfersNextYear() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let sms = "Du har tid 13:15 den 11 januari hos Folktandvården Hudiksvall."
+        let draft = try XCTUnwrap(parser.parse(sms, relativeTo: referenceDate()))
+
+        XCTAssertEqual(draft.title, "Besök")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 11, hour: 13, minute: 15)))
+    }
+
+    func testParsesSwedishMonthNameDateWithExplicitYear() throws {
+        let parser = NaturalLanguageEventParser(calendar: calendar)
+        let draft = try XCTUnwrap(parser.parse("Tandläkare den 11 januari 2027 13:15", relativeTo: referenceDate()))
+
+        XCTAssertEqual(draft.title, "Tandläkare")
+        XCTAssertEqual(draft.start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 11, hour: 13, minute: 15)))
+    }
+
 }
