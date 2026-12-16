@@ -172,7 +172,7 @@ final class NaturalLanguageEventParserTests: XCTestCase {
     func testDoesNotCombineTitleWithUnrelatedPosterLine() {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         let drafts = parser.parseMultiple(
-            "Sommarkonsert\\nFri entré\\n15/12/2026\\n18:30",
+            "Sommarkonsert\nFri entré\n15/12/2026\n18:30",
             relativeTo: referenceDate()
         )
         XCTAssertTrue(drafts.isEmpty)
@@ -181,7 +181,7 @@ final class NaturalLanguageEventParserTests: XCTestCase {
     func testCombinesTitleOnlyWithAdjacentDateAndTimeMetadata() throws {
         let parser = NaturalLanguageEventParser(calendar: calendar)
         let drafts = parser.parseMultiple(
-            "Föräldramöte\\n15/12/2026\\n18:30",
+            "Föräldramöte\n15/12/2026\n18:30",
             relativeTo: referenceDate()
         )
         XCTAssertEqual(drafts.count, 1)
