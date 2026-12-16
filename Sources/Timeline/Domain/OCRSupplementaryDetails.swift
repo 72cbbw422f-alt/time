@@ -23,7 +23,7 @@ struct OCRSupplementaryDetails: Equatable {
     }
 
     private static func uniqueValueAfterHos(in text: String) -> String? {
-        let pattern = #"(?im)\\bhos\\s+([^.!?\\n]+)"#
+        let pattern = #"(?im)\bhos\s+([^.!?\n]+)"#
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let range = NSRange(text.startIndex..., in: text)
         let values = regex.matches(in: text, range: range).compactMap { match -> String? in
