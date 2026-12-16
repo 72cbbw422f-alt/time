@@ -1,6 +1,8 @@
 # Implementation status
 
-Last updated: 2026-12-12
+Last updated: 2026-12-16
+
+Latest feature-branch verification: GitHub Actions run [49674643460](https://github.com/72cbbw422f-alt/time/actions/runs/49674643460) completed successfully for commit `2e56e546dd3a6a2a03f983ca4cbd241ca455c0ab`. The iOS Simulator build and unit-test job passed, including the new duplicate-matching tests. Physical-device validation and an installable IPA remain outstanding.
 
 ## Phase 0 – Repository foundation
 
