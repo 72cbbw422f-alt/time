@@ -43,10 +43,10 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest confirmed GitHub Actions run for the current feature branch: [run 49663427166](https://github.com/72cbbw422f-alt/time/actions/runs/49663427166), testing commit `7bedaae203e95fdc15775f1094ffae3ee0d10c06`.
+Latest confirmed GitHub Actions run for the current feature branch: [run 49674643460](https://github.com/72cbbw422f-alt/time/actions/runs/49674643460), testing commit `2e56e546dd3a6a2a03f983ca4cbd241ca455c0ab`.
 
-- Xcode iOS Simulator build succeeded.
-- **138 unit tests passed with 0 failures.**
+- Xcode iOS Simulator build and unit-test job completed successfully.
+- The run includes the event duplicate-matching regression tests.
 - Coverage includes calendar and reminder date behavior, Stockholm daylight-saving transitions, OCR parsing and reading order, empty OCR labels and horizontal-tab whitespace, plus calendar destination safety.
 
 This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
