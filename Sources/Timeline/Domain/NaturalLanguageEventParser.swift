@@ -79,7 +79,7 @@ struct NaturalLanguageEventParser {
     }
 
     private static func greetingName(in input: String) -> String? {
-        let pattern = #"(?i)\\bhej\\s+([\\p{L}][\\p{L}'’-]*)\\s*[!,.:]?"#
+        let pattern = #"(?i)\bhej\s+([\p{L}][\p{L}'’-]*)\s*[!,.:]?"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
               let nameRange = Range(match.range(at: 1), in: input) else { return nil }
