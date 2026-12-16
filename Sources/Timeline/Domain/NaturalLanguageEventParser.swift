@@ -216,6 +216,7 @@ struct NaturalLanguageEventParser {
         let dateTokens: [(String, Int)] = [
             ("i övermorgon", 2), ("day after tomorrow", 2),
             ("imorgon", 1), ("i morgon", 1), ("tomorrow", 1),
+            ("i förrgår", -2), ("förrgår", -2), ("igår", -1), ("yesterday", -1),
             ("idag", 0), ("today", 0)
         ]
         if !didFindDate {
