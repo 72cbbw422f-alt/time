@@ -31,6 +31,14 @@ struct NaturalLanguageEventParser {
             // venue names, prices, phone numbers or a second event into a false title.
             for length in 1...min(3, lines.count - index) {
                 if length > 1 {
+                    // A non-metadata line immediately before this candidate is
+                    // an intervening poster detail, not a reason to reinterpret
+                    // that detail as the event title for the following date.
+                    if index > 0,
+                       !Self.isStandaloneDateOrTimeLine(lines[index - 1]),
+                       parse(lines[index - 1], relativeTo: referenceDate) == nil {
+                        continue
+                    }
                     let metadataLines = lines[(index + 1)..<(index + length)]
                     guard metadataLines.allSatisfy(Self.isStandaloneDateOrTimeLine) else {
                         continue
@@ -104,7 +112,6 @@ struct NaturalLanguageEventParser {
             (#"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)"#, true),
             (#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#, false)
         ]
-
 
         for (pattern, isISO) in explicitDatePatterns {
             guard let regex = try? NSRegularExpression(pattern: pattern),
