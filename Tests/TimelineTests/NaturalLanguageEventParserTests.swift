@@ -200,7 +200,7 @@ final class NaturalLanguageEventParserTests: XCTestCase {
 
     func testIncludesRecipientNameFromAppointmentSMSGreetingInTitle() throws {
         let parser = NaturalLanguageEventParser(calendar: calendar)
-        let sms = "Hej Alva!\\nDu har tid 13:15 den 11 januari hos Folktandvården Hudiksvall."
+        let sms = "Hej Alva!\nDu har tid 13:15 den 11 januari hos Folktandvården Hudiksvall."
         let draft = try XCTUnwrap(parser.parse(sms, relativeTo: referenceDate()))
         XCTAssertEqual(draft.title, "Besök – Alva")
     }
