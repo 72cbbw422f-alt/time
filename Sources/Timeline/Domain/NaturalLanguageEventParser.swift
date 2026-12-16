@@ -64,14 +64,12 @@ struct NaturalLanguageEventParser {
 
     private static func isStandaloneDateOrTimeLine(_ input: String) -> Bool {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
-            .trimmingCharacters(in: CharacterSet(charactersIn: ".,:;–—- "))
-        let date = #"(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?)"#
-        let time = #"(?:[01]?\d|2[0-3])[:.]([0-5]\d)"#
+            .trimmingCharacters(in: CharacterSet(charactersIn: ". ,:;–—-"))
         let patterns = [
-            "^(?:" + date + ")(?:\\\s+" + time + ")?$",
-            "^" + time + "$",
-            #"(?i)^(?:idag|today|imorgon|i morgon|tomorrow|i övermorgon|day after tomorrow)$"#,
-            #"(?i)^(?:måndag|mån|monday|tisdag|tis|tuesday|onsdag|ons|wednesday|torsdag|tors|thursday|fredag|fre|friday|lördag|lör|saturday|söndag|sönd|sunday)$"#
+            #"(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?)(?:\s+(?:[01]?\d|2[0-3])[:.][0-5]\d)?"#,
+            #"(?:[01]?\d|2[0-3])[:.][0-5]\d"#,
+            #"(?i)(?:idag|today|imorgon|i morgon|tomorrow|i övermorgon|day after tomorrow)"#,
+            #"(?i)(?:måndag|mån|monday|tisdag|tis|tuesday|onsdag|ons|wednesday|torsdag|tors|thursday|fredag|fre|friday|lördag|lör|saturday|söndag|sönd|sunday)"#
         ]
         return patterns.contains { pattern in
             value.range(of: "^" + pattern + "$", options: [.regularExpression, .caseInsensitive]) != nil
