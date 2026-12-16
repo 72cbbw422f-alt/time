@@ -263,9 +263,14 @@ struct NaturalLanguageEventParser {
         // time (for example 02:30 during the spring DST jump) into another time.
         let resolvedTime = calendar.dateComponents([.hour, .minute], from: start)
         guard resolvedTime.hour == hour, resolvedTime.minute == minute else { return nil }
-        let title = remaining
-            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        var title = remaining
+            .replacingOccurrences(of: #"(?i)\\bdu har tid\\b"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\\bhos\\s+[^.\\n]+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\\s+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
+        if title.isEmpty, input.range(of: #"(?i)\\bdu har tid\\b"#, options: .regularExpression) != nil {
+            title = "Besök"
+        }
         guard !title.isEmpty else { return nil }
         let end = calendar.date(byAdding: .hour, value: 1, to: start) ?? start.addingTimeInterval(3600)
         return NaturalLanguageEventDraft(title: title, start: start, end: end)
