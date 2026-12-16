@@ -106,7 +106,7 @@ Earlier runs remain historical baselines; this 95-test run supersedes the older 
 - [ ] Test a multi-event image where each event is fully represented on its own line; verify review order, editing and that saving one advances to the next.
 - [ ] Test complex layouts with wrapped titles, dates on separate lines and multiple columns; record extraction limitations.
 - [ ] Verify two-column ordering with representative Swedish and English posters, including top full-width headings, mid-poster section headings and uneven column heights; confirm the geometry heuristic falls back safely when the split is ambiguous.
-- [ ] Verify camera capture on a physical iPhone/iPad; share-sheet intake and duplicate warnings remain unimplemented.
+- [ ] Verify camera capture on a physical iPhone/iPad. Share-sheet intake remains unimplemented. Duplicate warnings are implemented as advisory checks within the selected writable calendar; verify timed events at the five-minute boundary, all-day events, editing an existing occurrence and the explicit save-anyway/cancel choices on device.
 
 
 ## Latest branch-head verification – 2026-12-15 20:38 CET
@@ -188,3 +188,13 @@ Next: perform physical-device validation, then complete share-sheet intake and d
 - A match presents “Liknande händelse finns redan” with “Spara ändå” and “Avbryt”. No event is automatically deleted or changed.
 - Added five Foundation unit tests for title normalization, Swedish letter distinctions, time tolerance, all-day matching and mismatched event types.
 - The new code has not yet been confirmed by a completed CI run. Physical-device/EventKit validation remains outstanding.
+
+
+## Duplicate-event warning – 2026-12-16
+
+- [x] Add conservative title normalization (Swedish locale, case and whitespace only; Swedish letters remain distinct).
+- [x] Match timed events only within five minutes and all-day events only on the same local calendar day.
+- [x] Limit lookup to the selected writable calendar and exclude the event occurrence being edited.
+- [x] Keep detection advisory; the user explicitly chooses whether to save anyway or cancel.
+- [x] Add regression coverage for exact five-minute boundary, just-outside boundary, empty titles, nil existing title, Swedish letters, all-day dates and mismatched event types.
+- [ ] Verify duplicate lookup and confirmation behavior against real EventKit calendars on iPhone and iPad.
