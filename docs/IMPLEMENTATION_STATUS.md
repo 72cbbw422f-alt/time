@@ -276,3 +276,12 @@ This change is included in the consolidated image-capture pull request so calend
 - The run includes the latest OCR supplementary-label parser fix, including regression coverage for empty labels, adjacent OCR lines and horizontal tabs, as well as the camera capture source changes.
 - Physical iPhone/iPad checks remain outstanding for camera authorization and capture, Photos picker, Vision image quality and real EventKit behavior. Share-sheet intake and duplicate warnings are still unimplemented.
 - PR #25 remains draft and unmerged. No IPA has been generated.
+
+
+## Duplicate warning and latest CI status – 2026-12-16
+
+- Implemented conservative duplicate detection for event creation and editing. Matching requires the same normalized non-empty title and the same all-day mode; timed events match within five minutes, while all-day events match on the same local calendar day.
+- EventKit lookup is limited to the selected writable calendar. When editing, the current occurrence is excluded. The warning is advisory and offers an explicit “Spara ändå” choice; no event is silently removed or changed.
+- Added nine matcher test methods covering normalization, Swedish letter distinctions, exact five-minute boundary, just-outside boundary, empty/nil titles, all-day matching and mismatched titles/types.
+- Latest branch-head CI run: [run #315](https://github.com/72cbbw422f-alt/time/actions/runs/49734354336), for commit `8cbdaeb8a5e0681e2f97f689b3669b759d82bc0e). At the time of this update the run is **pending** and has not produced a test result. The earlier successful run #312 tested the prior code commit, not this latest test addition.
+- Share-sheet intake remains unimplemented. Physical iPhone/iPad validation of camera, Photos, Vision, duplicate lookup and real EventKit behavior remains outstanding. No installable IPA has been generated; PR #25 remains draft and unmerged.
