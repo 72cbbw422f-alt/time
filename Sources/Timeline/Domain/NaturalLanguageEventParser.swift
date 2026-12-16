@@ -66,8 +66,8 @@ struct NaturalLanguageEventParser {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
             .trimmingCharacters(in: CharacterSet(charactersIn: ".,:;–—- "))
         let patterns = [
-            #"(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[./-]\\d{1,2}(?:[./-]\\d{4})?)"#,
-            #"(?:[01]?\\d|2[0-3])[:.]([0-5]\\d)"#,
+            #"(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{4})?)"#,
+            #"(?:[01]?\d|2[0-3])[:.]([0-5]\d)"#,
             #"(?:idag|today|imorgon|i morgon|tomorrow|i övermorgon|day after tomorrow)"#,
             #"(?:måndag|mån|monday|tisdag|tis|tuesday|onsdag|ons|wednesday|torsdag|tors|thursday|fredag|fre|friday|lördag|lör|saturday|söndag|sönd|sunday)"#
         ]
