@@ -276,7 +276,7 @@ struct NaturalLanguageEventParser {
             .replacingOccurrences(of: "du har tid", with: "", options: .caseInsensitive)
             .replacingOccurrences(of: #"(?i)hos\s+[^.\n]+"#, with: "", options: .regularExpression)
         title = title
-            .replacingOccurrences(of: #"[\\s\\u{00A0}]+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"[\s\u{00A0}]+"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ",.-")))
         if title.isEmpty, input.range(of: #"(?i)\bdu har tid\b"#, options: .regularExpression) != nil {
             title = greetingName.map { "Besök – \($0)" } ?? "Besök"
