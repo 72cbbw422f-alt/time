@@ -242,7 +242,7 @@ struct CalendarOverviewView: View {
                                         .foregroundStyle(.primary)
                                         .lineLimit(2)
                                     HStack(spacing: 8) {
-                                        Text(event.isAllDay ? "Heldag" : event.start.formatted(date: .omitted, time: .shortened))
+                                        Text(eventTimeLabel(event))
                                         if let location = event.locationTitle, !location.isEmpty {
                                             Label(location, systemImage: "mappin.and.ellipse")
                                                 .lineLimit(1)
@@ -276,6 +276,32 @@ struct CalendarOverviewView: View {
                 .stroke(Color.primary.opacity(0.055), lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
+    }
+
+
+    private func eventTimeLabel(_ event: AgendaItem) -> String {
+        if event.isAllDay {
+            let end = event.resolvedEndDate(using: calendar)
+            let lastIncludedDay = end > event.start
+                ? calendar.date(byAdding: .second, value: -1, to: end) ?? end
+                : event.start
+            if !calendar.isDate(event.start, inSameDayAs: lastIncludedDay) {
+                let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
+                let endLabel = lastIncludedDay.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
+                return "Heldag · \(startLabel)–\(endLabel)"
+            }
+            return "Heldag"
+        }
+
+        let end = event.resolvedEndDate(using: calendar)
+        let startTime = event.start.formatted(date: .omitted, time: .shortened)
+        let endTime = end.formatted(date: .omitted, time: .shortened)
+        if calendar.isDate(event.start, inSameDayAs: end) {
+            return "\(startTime)–\(endTime)"
+        }
+        let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
+        let endLabel = end.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
+        return "\(startLabel)–\(endLabel)"
     }
 
     private var monthSummary: some View {
