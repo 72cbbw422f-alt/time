@@ -331,7 +331,13 @@ struct CalendarOverviewView: View {
     }
 
     private var monthEvents: [AgendaItem] {
-        events.filter { calendar.isDate($0.start, equalTo: selectedDate, toGranularity: .month) }
+        guard let interval = calendar.dateInterval(of: .month, for: selectedDate) else { return [] }
+        // Include events that begin in the previous month but continue into
+        // this one; month summaries describe events touching the month.
+        return events.filter {
+            $0.start < interval.end &&
+            $0.resolvedEndDate(using: calendar) > interval.start
+        }
     }
 
     private var activeMonthDays: Int {
