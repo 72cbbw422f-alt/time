@@ -190,8 +190,10 @@ struct CalendarOverviewView: View {
                 selectedDayPanel
                     .padding(.top, 8)
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 20)
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 12)
+            .padding(.bottom, 24)
+            .frame(maxWidth: horizontalSizeClass == .regular ? 1120 : .infinity)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -267,8 +269,12 @@ struct CalendarOverviewView: View {
                 .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
             }
         }
-        .padding(14)
+        .padding(horizontalSizeClass == .regular ? 20 : 14)
         .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.primary.opacity(0.055), lineWidth: 1)
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -324,7 +330,7 @@ struct CalendarOverviewView: View {
         let today = calendar.isDateInToday(date)
         let dayEvents = eventsFor(date)
         let eventLimit = horizontalSizeClass == .regular ? 3 : 2
-        let cellHeight: CGFloat = horizontalSizeClass == .regular ? 116 : 92
+        let cellHeight: CGFloat = horizontalSizeClass == .regular ? 136 : 92
         return Button {
             appState.selectedDate = date
         } label: {
