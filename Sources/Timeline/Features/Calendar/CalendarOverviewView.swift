@@ -194,13 +194,33 @@ struct CalendarOverviewView: View {
     }
 
     private var monthSummary: some View {
-        let activeDays = Set(events.map { calendar.startOfDay(for: $0.start) }).count
+        let activeDays = activeMonthDays
         return HStack(spacing: 8) {
             monthMetric(value: String(events.count), label: "Händelser", symbol: "calendar")
             monthMetric(value: String(activeDays), label: "Aktiva dagar", symbol: "circle.grid.2x2")
             monthMetric(value: ISOWeek.label(for: selectedDate), label: "Vald vecka", symbol: "number")
         }
         .padding(.horizontal, 12)
+    }
+
+    private var activeMonthDays: Int {
+        guard let monthInterval = calendar.dateInterval(of: .month, for: selectedDate) else { return 0 }
+        var activeDays = Set<Date>()
+        for event in events {
+            let start = calendar.startOfDay(for: event.start)
+            let resolvedEnd = event.resolvedEndDate(using: calendar)
+            let lastIncluded = resolvedEnd > event.start ? resolvedEnd.addingTimeInterval(-1) : event.start
+            let lastDay = calendar.startOfDay(for: lastIncluded)
+            var day = start
+            while day <= lastDay {
+                if day >= monthInterval.start && day < monthInterval.end {
+                    activeDays.insert(day)
+                }
+                guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > day else { break }
+                day = next
+            }
+        }
+        return activeDays.count
     }
 
     private func monthMetric(value: String, label: String, symbol: String) -> some View {
