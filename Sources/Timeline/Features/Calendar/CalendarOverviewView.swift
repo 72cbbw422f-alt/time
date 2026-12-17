@@ -172,9 +172,11 @@ struct CalendarOverviewView: View {
                     HStack(alignment: .top, spacing: 4) {
                         if let firstDay = week.first {
                             Text(String(ISOWeek.number(for: firstDay)))
-                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundStyle(.secondary)
-                                .frame(width: 22)
+                                .frame(width: 24)
+                                .padding(.vertical, 7)
+                                .background(Color.primary.opacity(0.045), in: Capsule())
                                 .padding(.top, 5)
                         }
                         HStack(alignment: .top, spacing: 4) {
@@ -230,10 +232,10 @@ struct CalendarOverviewView: View {
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: 14, weight: selected || today ? .bold : .medium))
+                    .font(.system(size: horizontalSizeClass == .regular ? 17 : 15, weight: selected || today ? .bold : .semibold))
                     .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
                     .frame(maxWidth: .infinity)
-                    .frame(height: 20)
+                    .frame(height: 25)
                     .background {
                         if selected {
                             RoundedRectangle(cornerRadius: 7).fill(TimelineColor.accent)
@@ -245,9 +247,9 @@ struct CalendarOverviewView: View {
                     HStack(spacing: 3) {
                         Circle()
                             .fill(TimelineColor.event(event))
-                            .frame(width: 4, height: 4)
+                            .frame(width: horizontalSizeClass == .regular ? 5 : 4, height: horizontalSizeClass == .regular ? 5 : 4)
                         Text(event.title)
-                            .font(.system(size: 9, weight: .medium))
+                            .font(.system(size: horizontalSizeClass == .regular ? 11 : 10, weight: .medium))
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
@@ -264,12 +266,12 @@ struct CalendarOverviewView: View {
             .padding(4)
             .frame(maxWidth: .infinity, minHeight: cellHeight, maxHeight: cellHeight, alignment: .topLeading)
             .background {
-                RoundedRectangle(cornerRadius: 9)
-                    .fill(selected ? TimelineColor.accent.opacity(0.12) : Color.primary.opacity(inMonth ? 0.035 : 0.012))
+                RoundedRectangle(cornerRadius: 11)
+                    .fill(selected ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(inMonth ? 0.045 : 0.012))
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 9)
-                    .stroke(selected ? TimelineColor.accent.opacity(0.75) : Color.primary.opacity(0.06), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 11)
+                    .stroke(selected ? TimelineColor.accent : (today ? TimelineColor.accent.opacity(0.65) : Color.primary.opacity(0.07)), lineWidth: selected || today ? 1.5 : 1)
             }
         }
         .buttonStyle(.plain)
