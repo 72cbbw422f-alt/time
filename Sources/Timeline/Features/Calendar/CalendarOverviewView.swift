@@ -187,10 +187,78 @@ struct CalendarOverviewView: View {
                         }
                     }
                 }
+                selectedDayPanel
+                    .padding(.top, 8)
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 20)
         }
+    }
+
+    private var selectedDayPanel: some View {
+        let dayEvents = eventsFor(selectedDate)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(selectedDate.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
+                        .font(.headline.weight(.bold))
+                    Text(ISOWeek.label(for: selectedDate))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(dayEvents.isEmpty ? "Ledig dag" : "\(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            if dayEvents.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "sun.max")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                    Text("Inga händelser den här dagen.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
+                .padding(14)
+                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(dayEvents) { event in
+                        HStack(spacing: 11) {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(TimelineColor.event(event))
+                                .frame(width: 4, height: 34)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(event.title)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(2)
+                                Text(event.isAllDay ? "Heldag" : event.start.formatted(date: .omitted, time: .shortened))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 4)
+                            if let location = event.locationTitle, !location.isEmpty {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .font(.caption)
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+                        .padding(.vertical, 9)
+                        if event.id != dayEvents.last?.id {
+                            Divider().opacity(0.55)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
+            }
+        }
+        .padding(14)
+        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .contain)
     }
 
     private var monthSummary: some View {
@@ -248,7 +316,6 @@ struct CalendarOverviewView: View {
         let cellHeight: CGFloat = horizontalSizeClass == .regular ? 116 : 92
         return Button {
             appState.selectedDate = date
-            mode = .day
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(date.formatted(.dateTime.day()))
