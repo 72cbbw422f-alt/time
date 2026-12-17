@@ -119,14 +119,32 @@ struct CalendarOverviewView: View {
                     .foregroundStyle(.secondary)
                 ForEach(dates, id: \.self) { date in
                     VStack(alignment: .leading, spacing: 7) {
-                        HStack {
-                            Text(date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
-                                .font(.subheadline.weight(.semibold))
-                            Spacer()
-                            Text(ISOWeek.label(for: date))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        Button {
+                            appState.selectedDate = date
+                            mode = .day
+                        } label: {
+                            HStack {
+                                Text(date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(calendar.isDateInToday(date) ? TimelineColor.accent : Color.primary)
+                                if calendar.isDateInToday(date) {
+                                    Text("Idag")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(TimelineColor.accent)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 3)
+                                        .background(TimelineColor.accent.opacity(0.12), in: Capsule())
+                                }
+                                Spacer()
+                                Text(ISOWeek.label(for: date))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Visa dag: \\(date.formatted(date: .complete, time: .omitted)), \\(ISOWeek.label(for: date))")
+
                         let dayEvents = eventsFor(date)
                         if dayEvents.isEmpty {
                             Text("Inga händelser")
@@ -138,8 +156,6 @@ struct CalendarOverviewView: View {
                     }
                     .padding(12)
                     .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
-                    .contentShape(Rectangle())
-                    .onTapGesture { appState.selectedDate = date; mode = .day }
                 }
             }
             .padding(.horizontal)
