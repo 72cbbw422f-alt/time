@@ -226,26 +226,37 @@ struct CalendarOverviewView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(dayEvents) { event in
-                        HStack(spacing: 11) {
-                            RoundedRectangle(cornerRadius: 2)
-                                .fill(TimelineColor.event(event))
-                                .frame(width: 4, height: 34)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(event.title)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.primary)
-                                    .lineLimit(2)
-                                Text(event.isAllDay ? "Heldag" : event.start.formatted(date: .omitted, time: .shortened))
+                        Button {
+                            appState.selectedDate = event.start
+                            appState.selectedTab = .today
+                        } label: {
+                            HStack(spacing: 11) {
+                                RoundedRectangle(cornerRadius: 2)
+                                    .fill(TimelineColor.event(event))
+                                    .frame(width: 4, height: 42)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(event.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(2)
+                                    HStack(spacing: 8) {
+                                        Text(event.isAllDay ? "Heldag" : event.start.formatted(date: .omitted, time: .shortened))
+                                        if let location = event.locationTitle, !location.isEmpty {
+                                            Label(location, systemImage: "mappin.and.ellipse")
+                                                .lineLimit(1)
+                                        }
+                                    }
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 4)
-                            if let location = event.locationTitle, !location.isEmpty {
-                                Image(systemName: "mappin.and.ellipse")
-                                    .font(.caption)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
                                     .foregroundStyle(.tertiary)
                             }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                         .padding(.vertical, 9)
                         if event.id != dayEvents.last?.id {
                             Divider().opacity(0.55)
