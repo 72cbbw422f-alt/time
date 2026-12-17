@@ -323,17 +323,21 @@ struct CalendarOverviewView: View {
     private var monthSummary: some View {
         let activeDays = activeMonthDays
         return HStack(spacing: 8) {
-            monthMetric(value: String(events.count), label: "Händelser", symbol: "calendar")
+            monthMetric(value: String(monthEvents.count), label: "Händelser", symbol: "calendar")
             monthMetric(value: String(activeDays), label: "Aktiva dagar", symbol: "circle.grid.2x2")
             monthMetric(value: ISOWeek.label(for: selectedDate), label: "Vald vecka", symbol: "number")
         }
         .padding(.horizontal, 12)
     }
 
+    private var monthEvents: [AgendaItem] {
+        events.filter { calendar.isDate($0.start, equalTo: selectedDate, toGranularity: .month) }
+    }
+
     private var activeMonthDays: Int {
         guard let monthInterval = calendar.dateInterval(of: .month, for: selectedDate) else { return 0 }
         var activeDays = Set<Date>()
-        for event in events {
+        for event in monthEvents {
             let start = calendar.startOfDay(for: event.start)
             let resolvedEnd = event.resolvedEndDate(using: calendar)
             let lastIncluded = resolvedEnd > event.start ? resolvedEnd.addingTimeInterval(-1) : event.start
