@@ -12,6 +12,7 @@ private enum CalendarDisplayMode: String, CaseIterable, Identifiable {
 
 struct CalendarOverviewView: View {
     @Environment(TimelineAppState.self) private var appState
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     private var selectedDate: Date { appState.selectedDate }
     @State private var mode: CalendarDisplayMode = .month
     @State private var events: [AgendaItem] = []
@@ -152,7 +153,8 @@ struct CalendarOverviewView: View {
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
         return ScrollView {
-            VStack(spacing: 7) {
+            VStack(spacing: 10) {
+                monthSummary
                 HStack(spacing: 4) {
                     Text("v.")
                         .font(.system(size: 10, weight: .semibold))
@@ -189,11 +191,39 @@ struct CalendarOverviewView: View {
         }
     }
 
+    private var monthSummary: some View {
+        let activeDays = Set(events.map { calendar.startOfDay(for: $0.start) }).count
+        return HStack(spacing: 8) {
+            monthMetric(value: String(events.count), label: "Händelser", symbol: "calendar")
+            monthMetric(value: String(activeDays), label: "Aktiva dagar", symbol: "circle.grid.2x2")
+            monthMetric(value: ISOWeek.label(for: selectedDate), label: "Vald vecka", symbol: "number")
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func monthMetric(value: String, label: String, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(label, systemImage: symbol)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Text(value)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(.primary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+    }
+
     private func monthDayCell(_ date: Date) -> some View {
         let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
         let today = calendar.isDateInToday(date)
         let dayEvents = eventsFor(date)
+        let eventLimit = horizontalSizeClass == .regular ? 3 : 2
+        let cellHeight: CGFloat = horizontalSizeClass == .regular ? 116 : 92
         return Button {
             appState.selectedDate = date
             mode = .day
@@ -211,7 +241,7 @@ struct CalendarOverviewView: View {
                             RoundedRectangle(cornerRadius: 7).stroke(TimelineColor.accent, lineWidth: 1.2)
                         }
                     }
-                ForEach(Array(dayEvents.prefix(2))) { event in
+                ForEach(Array(dayEvents.prefix(eventLimit))) { event in
                     HStack(spacing: 3) {
                         Circle()
                             .fill(TimelineColor.event(event))
@@ -224,15 +254,15 @@ struct CalendarOverviewView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                if dayEvents.count > 2 {
-                    Text("+\(dayEvents.count - 2)")
+                if dayEvents.count > eventLimit {
+                    Text("+\(dayEvents.count - eventLimit) fler")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }
             .padding(4)
-            .frame(maxWidth: .infinity, minHeight: 82, maxHeight: 82, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: cellHeight, maxHeight: cellHeight, alignment: .topLeading)
             .background {
                 RoundedRectangle(cornerRadius: 9)
                     .fill(selected ? TimelineColor.accent.opacity(0.12) : Color.primary.opacity(inMonth ? 0.035 : 0.012))
