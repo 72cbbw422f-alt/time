@@ -550,9 +550,20 @@ struct CalendarOverviewView: View {
             start = ISOWeek.startDate(containing: selectedDate)
             end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
         case .month:
-            let interval = calendar.dateInterval(of: .month, for: selectedDate)
-            start = interval?.start ?? calendar.startOfDay(for: selectedDate)
-            end = interval?.end ?? start
+            // The month grid includes the leading and trailing days needed to
+            // complete ISO weeks. Fetch those too so visible cells never look
+            // empty merely because their date belongs to an adjacent month.
+            let visibleDates = monthGridDates
+            if let firstVisibleDay = visibleDates.first,
+               let lastVisibleDay = visibleDates.last,
+               let dayAfterGrid = calendar.date(byAdding: .day, value: 1, to: lastVisibleDay) {
+                start = calendar.startOfDay(for: firstVisibleDay)
+                end = dayAfterGrid
+            } else {
+                let interval = calendar.dateInterval(of: .month, for: selectedDate)
+                start = interval?.start ?? calendar.startOfDay(for: selectedDate)
+                end = interval?.end ?? start
+            }
         case .year:
             let interval = calendar.dateInterval(of: .year, for: selectedDate)
             start = interval?.start ?? calendar.startOfDay(for: selectedDate)
