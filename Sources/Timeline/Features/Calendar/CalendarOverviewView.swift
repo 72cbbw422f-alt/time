@@ -466,9 +466,15 @@ struct CalendarOverviewView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.title).font(.subheadline.weight(.medium))
                         .foregroundStyle(.primary)
-                    Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 7) {
+                        Text(eventTimeLabel(item))
+                        if let location = item.locationTitle, !location.isEmpty {
+                            Label(location, systemImage: "mappin.and.ellipse")
+                                .lineLimit(1)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
                 Image(systemName: "chevron.right")
