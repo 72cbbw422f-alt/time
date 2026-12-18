@@ -117,17 +117,49 @@ struct CalendarOverviewView: View {
 
     private var dayView: some View {
         let dayEvents = eventsFor(selectedDate)
-        return List {
-            if dayEvents.isEmpty {
-                ContentUnavailableView("Inga händelser", systemImage: "calendar", description: Text("Den här dagen är fri i dina anslutna kalendrar."))
-            } else {
-                ForEach(dayEvents) { event in
-                    calendarEventRow(event)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TimelineSectionCard(tint: TimelineColor.mint, padding: 14) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(selectedDate.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                .font(.title2.weight(.bold))
+                            Text(selectedDate.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text(ISOWeek.label(for: selectedDate))
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(TimelineColor.accent)
+                            Text(dayEvents.isEmpty ? "Ledig dag" : "\(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if dayEvents.isEmpty {
+                    TimelineSectionCard(tint: TimelineColor.sky, padding: 22) {
+                        ContentUnavailableView("Inga händelser", systemImage: "sun.max", description: Text("Den här dagen är fri i dina anslutna kalendrar."))
+                            .frame(maxWidth: .infinity, minHeight: 150)
+                    }
+                } else {
+                    TimelineSectionCard(tint: TimelineColor.sky, padding: 10) {
+                        VStack(spacing: 8) {
+                            ForEach(dayEvents) { event in
+                                calendarEventRow(event)
+                            }
+                        }
+                    }
                 }
             }
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 980)
+            .frame(maxWidth: .infinity)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
         .background { TimelineAuroraBackground() }
     }
 
