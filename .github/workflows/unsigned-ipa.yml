@@ -50,6 +50,8 @@ jobs:
           APP_PATH="$RUNNER_TEMP/Timeline.xcarchive/Products/Applications/Timeline.app"
           test -d "$APP_PATH"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" | grep -Fx "se.timeline.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$APP_PATH/Info.plist" | grep -Fx "AppIcon"
+          test -s "$APP_PATH/Assets.car"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/Timeline.app"
           cd "$RUNNER_TEMP/ipa"
