@@ -147,11 +147,14 @@ final class TimelineAppState {
         hiddenCalendarIdentifiers = Set(backup.hiddenCalendarIdentifiers)
         setDefaultCalendar(backup.defaultCalendarIdentifier)
         setDefaultReminderList(backup.defaultReminderListIdentifier)
-        notificationService.setEnabled(backup.reminderNotificationsEnabled)
-        notificationService.setEventNotificationsEnabled(backup.eventNotificationsEnabled)
-        notificationService.setEventLeadTimeMinutes(backup.eventLeadTimeMinutes)
+        await notificationService.restorePreferences(
+            remindersEnabled: backup.reminderNotificationsEnabled,
+            eventsEnabled: backup.eventNotificationsEnabled,
+            leadTimeMinutes: backup.eventLeadTimeMinutes
+        )
         refreshCalendarEvents()
         await refreshReminderNotifications()
+        await refreshEventNotifications()
     }
 
     func refreshReminderNotifications() async {
@@ -159,24 +162,24 @@ final class TimelineAppState {
         let revision = reminderRefreshRevision
         reminderAccess.refreshAuthorizationStatus()
         guard reminderAccess.accessState.canReadReminders else {
-            await notificationService.cancelReminderNotifications()
+            await notificationService.cancelScheduledReminders()
             return
         }
         let reminders = await reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
-        await notificationService.syncReminderNotifications(for: reminders)
+        await notificationService.refreshScheduledReminders(reminders)
     }
 
     private func refreshEventNotifications() async {
         eventNotificationRefreshRevision &+= 1
         let revision = eventNotificationRefreshRevision
         guard notificationService.eventNotificationsEnabled, isCalendarConnected else {
-            await notificationService.cancelEventNotifications()
+            await notificationService.cancelScheduledEvents()
             return
         }
         let events = calendarAccess.fetchEvents(from: .now, to: Calendar.current.date(byAdding: .day, value: 30, to: .now) ?? .now, calendarIdentifiers: visibleCalendarIdentifiers)
         guard revision == eventNotificationRefreshRevision else { return }
-        await notificationService.syncEventNotifications(for: events, leadTimeMinutes: notificationService.eventLeadTimeMinutes)
+        await notificationService.refreshScheduledEvents(events)
     }
 }
 
