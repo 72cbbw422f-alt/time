@@ -654,21 +654,15 @@ struct CalendarOverviewView: View {
         .scrollIndicators(.hidden)
     }
 
-    /// Counts every event that intersects the displayed month, including
+    /// Counts every event intersecting the displayed month, including
     /// multi-day events that began in the previous month.
     private func eventCount(inMonth month: Int, year: Int) -> Int {
         var components = DateComponents()
         components.year = year
         components.month = month
         components.day = 1
-        guard let monthDate = calendar.date(from: components),
-              let interval = calendar.dateInterval(of: .month, for: monthDate) else {
-            return 0
-        }
-        return events.filter {
-            $0.start < interval.end &&
-            $0.resolvedEndDate(using: calendar) > interval.start
-        }.count
+        guard let monthDate = calendar.date(from: components) else { return 0 }
+        return CalendarMonthEventCounter.count(events, in: monthDate, calendar: calendar)
     }
 
     private var monthGridDates: [Date] {
