@@ -391,3 +391,16 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Corrected the year overview's per-month event count. It previously counted only events whose start date fell inside that month, while the month view summary counts events that intersect the month.
 - The year overview now uses calendar-month interval overlap and the shared resolved event-end fallback, so a multi-day event beginning in one month is also counted in each later month it spans.
 - This is a source-level consistency fix. The automated test and archive workflows must validate the current branch head; physical calendar-provider validation remains outstanding.
+
+
+
+## Latest branch-head verification – 2026-12-18 (21:08 UTC)
+
+- Exact PR head: `74cc5e0c55123d195aeb39a6f5eb21404f5b6022`.
+- iOS Simulator workflow [50388737611](https://github.com/72cbbw422f-alt/time/actions/runs/50388737611) completed successfully. The Xcode test job and all reported workflow steps have a successful conclusion. The connector's step summary does not expose the Xcode test count or detailed test log, so no test-count claim is made here.
+- Unsigned archive workflow [50388725558](https://github.com/72cbbw422f-alt/time/actions/runs/50388725558) completed successfully, including archive, IPA packaging and artifact upload.
+- Artifact `TIMELINE-FlareStore-unsigned`, ID `17268250195`, size 667,896 bytes, SHA-256 `dc01876ea5cbca166a2b4fd61aaccc57101b4788912f6933f19923b67fe183f8`; expires 2026-12-25 21:10:57 UTC.
+- The package is unsigned and intended for the user's FlareStore signing flow. No physical-device installation, visual review, or provider-sync sign-off is implied by these CI results.
+- Source review of the year overview confirms month counts use half-open month intervals and resolved event end dates. The year view fetches events over the selected calendar-year interval; cross-year provider behavior still requires validation against real EventKit calendars, especially an event beginning in December and continuing into January.
+- Existing `CalendarDayIntervalTests` cover day overlap, midnight boundaries, missing-end fallbacks and 23-/25-hour DST days. They do not directly unit-test the year overview's month-count helper. Consider extracting that month-overlap count into a small domain-level helper before adding direct tests; avoid broad view architecture changes solely for testability.
+- PR #25 remains open, draft and unmerged. Physical iPhone/iPad validation, accessibility sizing, EventKit provider behavior and orientation checks remain outstanding.
