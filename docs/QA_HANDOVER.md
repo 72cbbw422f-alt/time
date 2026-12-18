@@ -404,3 +404,12 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Source review of the year overview confirms month counts use half-open month intervals and resolved event end dates. The year view fetches events over the selected calendar-year interval; cross-year provider behavior still requires validation against real EventKit calendars, especially an event beginning in December and continuing into January.
 - Existing `CalendarDayIntervalTests` cover day overlap, midnight boundaries, missing-end fallbacks and 23-/25-hour DST days. They do not directly unit-test the year overview's month-count helper. Consider extracting that month-overlap count into a small domain-level helper before adding direct tests; avoid broad view architecture changes solely for testability.
 - PR #25 remains open, draft and unmerged. Physical iPhone/iPad validation, accessibility sizing, EventKit provider behavior and orientation checks remain outstanding.
+
+
+## Month-overlap counter extraction and regression tests – 2026-12-18
+
+- Extracted year-overview month intersection counting into the small domain helper `CalendarMonthEventCounter`, keeping the half-open month interval semantics and the shared `AgendaItem.resolvedEndDate(using:)` fallback.
+- `CalendarOverviewView` now delegates its per-month count to this helper; the visible UI and Aurora layout are unchanged.
+- Added six focused unit tests covering a multi-day event crossing December/January, exclusion at exact month boundaries, inclusion at the month start, all-day missing-end fallback, and an empty month.
+- This provides direct regression coverage for the year-boundary/month-boundary logic. It does not establish EventKit's provider fetch behavior for an event whose original start is outside the selected year query; that still needs a real-calendar device test.
+- Source and tests have been committed on `feature/local-image-event-capture`. CI must be rerun against the resulting branch head before treating this change as verified. No IPA is being proposed for installation until that run succeeds.
