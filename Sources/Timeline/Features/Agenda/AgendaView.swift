@@ -146,24 +146,32 @@ struct AgendaView: View {
                                 proxy.scrollTo(calendar.startOfDay(for: .now), anchor: .top)
                             }
                         }
-                        dateStrip { date in
-                            withAnimation(.snappy(duration: 0.25)) {
-                                appState.selectedDate = date
-                                proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
+                        TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
+                            dateStrip { date in
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    appState.selectedDate = date
+                                    proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
+                                }
                             }
                         }
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
                         calendarConnectionBanner
                         VStack(alignment: .leading, spacing: 22) {
                             ForEach(visibleDates, id: \.self) { date in
-                                AgendaDaySection(
-                                    date: date,
-                                    items: itemsFor(date),
-                                    reminders: remindersFor(date),
-                                    isToday: calendar.isDateInToday(date),
-                                    onSelect: { editingItem = $0 },
-                                    onDelete: { pendingDelete = $0 },
-                                    onCompleteReminder: completeReminder
-                                )
+                                TimelineSectionCard(
+                                    tint: calendar.isDateInToday(date) ? TimelineColor.accent : TimelineColor.sky,
+                                    padding: 12
+                                ) {
+                                    AgendaDaySection(
+                                        date: date,
+                                        items: itemsFor(date),
+                                        reminders: remindersFor(date),
+                                        isToday: calendar.isDateInToday(date),
+                                        onSelect: { editingItem = $0 },
+                                        onDelete: { pendingDelete = $0 },
+                                        onCompleteReminder: completeReminder
+                                    )
+                                }
                                 .id(calendar.startOfDay(for: date))
                             }
                         }
