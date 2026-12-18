@@ -372,74 +372,93 @@ struct AgendaView: View {
             .navigationTitle("TIMELINE")
             .listStyle(.sidebar)
         } detail: {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(calendar.isDateInToday(appState.selectedDate) ? "Idag och framåt" : "Agenda")
-                            .font(.largeTitle.bold())
-                        Text("\(appState.selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: appState.selectedDate))")
-                            .foregroundStyle(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack(spacing: 14) {
+                        TimelineBrandMark(size: 48)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(calendar.isDateInToday(appState.selectedDate) ? "Idag och framåt" : "Agenda")
+                                .font(.largeTitle.bold())
+                            Text("\(appState.selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: appState.selectedDate))")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 16)
+                        Button {
+                            appState.selectedDate = .now
+                        } label: {
+                            Label("Idag", systemImage: "calendar")
+                        }
+                        .buttonStyle(.bordered)
+                        Button {
+                            showingNewEvent = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.headline)
+                                .frame(width: 22, height: 22)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityLabel("Skapa ny händelse")
                     }
-                    Spacer()
-                    Button {
-                        appState.selectedDate = .now
-                    } label: {
-                        Text("Idag")
+
+                    TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
+                        dateStrip { appState.selectedDate = $0 }
                     }
-                    .buttonStyle(.bordered)
-                    Button {
-                        showingNewEvent = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
+                    calendarConnectionBanner
 
-                TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
-                    dateStrip { appState.selectedDate = $0 }
-                }
-                calendarConnectionBanner
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 190), spacing: 14, alignment: .top)],
+                        alignment: .leading,
+                        spacing: 14
+                    ) {
+                        ForEach(visibleDates, id: \.self) { date in
+                            TimelineSectionCard(
+                                tint: calendar.isDateInToday(date) ? TimelineColor.accent : TimelineColor.sky,
+                                padding: 12
+                            ) {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                            .font(.headline)
+                                        Text("\(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) · \(ISOWeek.label(for: date))")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(10)
+                                    .background(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
 
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(visibleDates, id: \.self) { date in
-                        TimelineSectionCard(
-                            tint: calendar.isDateInToday(date) ? TimelineColor.accent : TimelineColor.sky,
-                            padding: 12
-                        ) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
-                                    .font(.headline)
-                                Text("\(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) · \(ISOWeek.label(for: date))")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
-
-                            ForEach(itemsFor(date)) { item in
-                                AgendaEventCard(
-                                    item: item,
-                                    compact: true,
-                                    onSelect: { editingItem = item },
-                                    onDelete: { pendingDelete = item }
-                                )
-                            }
-                            ForEach(remindersFor(date)) { reminder in
-                                ReminderAgendaCard(item: reminder, compact: true) {
-                                    completeReminder(reminder)
+                                    ForEach(itemsFor(date)) { item in
+                                        AgendaEventCard(
+                                            item: item,
+                                            compact: true,
+                                            onSelect: { editingItem = item },
+                                            onDelete: { pendingDelete = item }
+                                        )
+                                    }
+                                    ForEach(remindersFor(date)) { reminder in
+                                        ReminderAgendaCard(item: reminder, compact: true) {
+                                            completeReminder(reminder)
+                                        }
+                                    }
+                                    if itemsFor(date).isEmpty && remindersFor(date).isEmpty {
+                                        Text("Inget planerat")
+                                            .font(.caption)
+                                            .foregroundStyle(.tertiary)
+                                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                    }
                                 }
+                                .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
                             }
-                            Spacer(minLength: 0)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
                         }
                     }
                 }
-                Spacer()
+                .padding(24)
+                .frame(maxWidth: 1440, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .top)
+                .padding(.bottom, 28)
             }
-            .padding(24)
+            .scrollIndicators(.hidden)
             .background { TimelineAuroraBackground() }
         }
         .tint(TimelineColor.accent)
