@@ -23,36 +23,50 @@ struct CalendarOverviewView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
-                TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
-                Picker("Vy", selection: $mode) {
-                    ForEach(CalendarDisplayMode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 9) {
+                    Picker("Vy", selection: $mode) {
+                        ForEach(CalendarDisplayMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
                     }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 4)
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 4)
                 }
 
                 TimelineSectionCard(tint: TimelineColor.sky, padding: 13) {
-                HStack {
-                    Button {
-                        moveDate(by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left")
+                    HStack(spacing: 14) {
+                        Button {
+                            moveDate(by: -1)
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 13, weight: .bold))
+                                .frame(width: 34, height: 34)
+                                .background(.thinMaterial, in: Circle())
+                        }
+                        .accessibilityLabel("Föregående period")
+                        Spacer(minLength: 4)
+                        VStack(spacing: 3) {
+                            Text(periodTitle)
+                                .font(.system(.headline, design: .rounded, weight: .bold))
+                                .contentTransition(.numericText())
+                                .multilineTextAlignment(.center)
+                            Text(mode == .month ? ISOWeek.label(for: selectedDate) : "TIMELINE · \(mode.rawValue.lowercased())")
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .tracking(1.1)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 4)
+                        Button {
+                            moveDate(by: 1)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .bold))
+                                .frame(width: 34, height: 34)
+                                .background(.thinMaterial, in: Circle())
+                        }
+                        .accessibilityLabel("Nästa period")
                     }
-                    .accessibilityLabel("Föregående period")
-                    Spacer()
-                    Text(periodTitle)
-                        .font(.headline)
-                    Spacer()
-                    Button {
-                        moveDate(by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .accessibilityLabel("Nästa period")
-                }
-                .padding(.horizontal, 4)
+                    .padding(.horizontal, 4)
                 }
 
                 Group {
@@ -125,7 +139,11 @@ struct CalendarOverviewView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ForEach(dates, id: \.self) { date in
-                    VStack(alignment: .leading, spacing: 7) {
+                    TimelineSectionCard(
+                        tint: calendar.isDateInToday(date) ? TimelineColor.mint : TimelineColor.sky,
+                        padding: 13
+                    ) {
+                    VStack(alignment: .leading, spacing: 9) {
                         Button {
                             appState.selectedDate = date
                             mode = .day
@@ -161,11 +179,11 @@ struct CalendarOverviewView: View {
                             ForEach(dayEvents) { event in calendarEventRow(event) }
                         }
                     }
-                    .padding(12)
-                    .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    }
                 }
             }
-            .padding(.horizontal)
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
             .padding(.bottom, 20)
         }
     }
@@ -463,7 +481,10 @@ struct CalendarOverviewView: View {
 
     private var yearView: some View {
         let year = calendar.component(.year, from: selectedDate)
-        let columns = [GridItem(.flexible()), GridItem(.flexible())]
+        let columns = Array(
+            repeating: GridItem(.flexible(), spacing: 14),
+            count: horizontalSizeClass == .regular ? 3 : 2
+        )
         return ScrollView {
             LazyVGrid(columns: columns, spacing: 14) {
                 ForEach(1...12, id: \.self) { month in
@@ -477,14 +498,18 @@ struct CalendarOverviewView: View {
                             mode = .month
                         }
                     } label: {
+                        TimelineSectionCard(tint: TimelineColor.violet, padding: 2) {
                         MiniMonthView(year: year, month: month, calendar: calendar)
+                    }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year)")
                 }
             }
-            .padding(.horizontal)
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
             .padding(.bottom, 20)
+            .frame(maxWidth: horizontalSizeClass == .regular ? 1120 : .infinity)
+            .frame(maxWidth: .infinity)
         }
     }
 
