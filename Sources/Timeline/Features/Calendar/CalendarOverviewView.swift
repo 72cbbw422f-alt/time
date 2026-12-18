@@ -584,32 +584,79 @@ struct CalendarOverviewView: View {
             repeating: GridItem(.flexible(), spacing: 14),
             count: horizontalSizeClass == .regular ? 3 : 2
         )
+        let yearEvents = events.count
+        let activeMonths = Set(events.compactMap { item -> Int? in
+            let month = calendar.component(.month, from: item.start)
+            return (1...12).contains(month) ? month : nil
+        }).count
+
         return ScrollView {
-            LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(1...12, id: \.self) { month in
-                    Button {
-                        var components = DateComponents()
-                        components.year = year
-                        components.month = month
-                        components.day = 1
-                        if let date = calendar.date(from: components) {
-                            appState.selectedDate = date
-                            mode = .month
+            VStack(alignment: .leading, spacing: 14) {
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(String(year))
+                                .font(.largeTitle.weight(.bold))
+                            Text("Årsöversikt · ISO-veckor")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
                         }
-                    } label: {
-                        TimelineSectionCard(tint: TimelineColor.violet, padding: 2) {
-                        MiniMonthView(year: year, month: month, calendar: calendar)
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text("\(yearEvents)")
+                                .font(.title2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(TimelineColor.accent)
+                            Text(yearEvents == 1 ? "händelse" : "händelser")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                }
+
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(1...12, id: \.self) { month in
+                        Button {
+                            var components = DateComponents()
+                            components.year = year
+                            components.month = month
+                            components.day = 1
+                            if let date = calendar.date(from: components) {
+                                appState.selectedDate = date
+                                mode = .month
+                            }
+                        } label: {
+                            TimelineSectionCard(
+                                tint: month == calendar.component(.month, from: .now) && year == calendar.component(.year, from: .now)
+                                    ? TimelineColor.mint
+                                    : TimelineColor.violet,
+                                padding: 8
+                            ) {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    HStack {
+                                        Text(DateFormatter.monthName(month, year: year, calendar: calendar))
+                                            .font(.headline.weight(.semibold))
+                                            .foregroundStyle(.primary)
+                                        Spacer()
+                                        Text("\(events.filter { calendar.component(.month, from: $0.start) == month }.count)")
+                                            .font(.caption.weight(.bold).monospacedDigit())
+                                            .foregroundStyle(TimelineColor.accent)
+                                    }
+                                    MiniMonthView(year: year, month: month, calendar: calendar)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year)")
                 }
             }
             .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
+            .padding(.vertical, 12)
             .padding(.bottom, 20)
-            .frame(maxWidth: horizontalSizeClass == .regular ? 1120 : .infinity)
+            .frame(maxWidth: 1120)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var monthGridDates: [Date] {
