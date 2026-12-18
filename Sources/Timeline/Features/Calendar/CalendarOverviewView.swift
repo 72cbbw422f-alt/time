@@ -585,11 +585,6 @@ struct CalendarOverviewView: View {
             count: horizontalSizeClass == .regular ? 3 : 2
         )
         let yearEvents = events.count
-        let activeMonths = Set(events.compactMap { item -> Int? in
-            let month = calendar.component(.month, from: item.start)
-            return (1...12).contains(month) ? month : nil
-        }).count
-
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
