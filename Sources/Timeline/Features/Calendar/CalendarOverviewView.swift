@@ -454,7 +454,7 @@ struct CalendarOverviewView: View {
                         MiniMonthView(year: year, month: month, calendar: calendar)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year)) \(year)")
+                    .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year)")
                 }
             }
             .padding(.horizontal)
@@ -584,12 +584,12 @@ struct CalendarOverviewView: View {
 }
 
 private extension DateFormatter {
-    static func monthName(_ month: Int, year: Int) -> String {
+    static func monthName(_ month: Int, year: Int, calendar: Calendar) -> String {
         var components = DateComponents()
         components.year = year
         components.month = month
         components.day = 1
-        let date = Calendar.current.date(from: components) ?? .now
+        let date = calendar.date(from: components) ?? .now
         return date.formatted(.dateTime.month(.wide).locale(Locale(identifier: "sv_SE"))).capitalized
     }
 }
@@ -623,7 +623,7 @@ private struct MiniMonthView: View {
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
         VStack(alignment: .leading, spacing: 7) {
-            Text(DateFormatter.monthName(month, year: year))
+            Text(DateFormatter.monthName(month, year: year, calendar: calendar))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.primary)
             HStack(spacing: 2) {
