@@ -210,6 +210,7 @@ struct CalendarOverviewView: View {
                     }
                 }
                 }
+                }
                 selectedDayPanel
                     .padding(.top, 8)
             }
