@@ -23,14 +23,17 @@ struct CalendarOverviewView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
                 Picker("Vy", selection: $mode) {
                     ForEach(CalendarDisplayMode.allCases) { mode in
                         Text(mode.rawValue).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
-                .padding(.horizontal)
+                .padding(.horizontal, 4)
+                }
 
+                TimelineSectionCard(tint: TimelineColor.sky, padding: 13) {
                 HStack {
                     Button {
                         moveDate(by: -1)
@@ -49,7 +52,8 @@ struct CalendarOverviewView: View {
                     }
                     .accessibilityLabel("Nästa period")
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, 4)
+                }
 
                 Group {
                     switch mode {
@@ -183,6 +187,8 @@ struct CalendarOverviewView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
+                TimelineSectionCard(tint: TimelineColor.sky, padding: 10) {
+                VStack(spacing: 6) {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
                     let week = entry.element
                     HStack(alignment: .top, spacing: 4) {
@@ -202,6 +208,7 @@ struct CalendarOverviewView: View {
                             }
                         }
                     }
+                }
                 }
                 selectedDayPanel
                     .padding(.top, 8)
@@ -286,10 +293,19 @@ struct CalendarOverviewView: View {
             }
         }
         .padding(horizontalSizeClass == .regular ? 20 : 14)
-        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [TimelineColor.accent.opacity(0.075), Color.primary.opacity(0.025)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+        }
         .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.primary.opacity(0.055), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(TimelineColor.accent.opacity(0.14), lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
     }
@@ -322,10 +338,12 @@ struct CalendarOverviewView: View {
 
     private var monthSummary: some View {
         let activeDays = activeMonthDays
-        return HStack(spacing: 8) {
-            monthMetric(value: String(monthEvents.count), label: "Händelser", symbol: "calendar")
-            monthMetric(value: String(activeDays), label: "Aktiva dagar", symbol: "circle.grid.2x2")
-            monthMetric(value: ISOWeek.label(for: selectedDate), label: "Vald vecka", symbol: "number")
+        return TimelineSectionCard(tint: TimelineColor.mint, padding: 10) {
+            HStack(spacing: 8) {
+                monthMetric(value: String(monthEvents.count), label: "Händelser", symbol: "calendar", tint: TimelineColor.sky)
+                monthMetric(value: String(activeDays), label: "Aktiva dagar", symbol: "circle.grid.2x2", tint: TimelineColor.mint)
+                monthMetric(value: ISOWeek.label(for: selectedDate), label: "Vald vecka", symbol: "number", tint: TimelineColor.violet)
+            }
         }
         .padding(.horizontal, 12)
     }
@@ -360,11 +378,11 @@ struct CalendarOverviewView: View {
         return activeDays.count
     }
 
-    private func monthMetric(value: String, label: String, symbol: String) -> some View {
+    private func monthMetric(value: String, label: String, symbol: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Label(label, systemImage: symbol)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.secondary)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Text(value)
@@ -373,7 +391,11 @@ struct CalendarOverviewView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
+        .background(tint.opacity(0.085), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(tint.opacity(0.12), lineWidth: 1)
+        }
     }
 
     private func monthDayCell(_ date: Date) -> some View {
