@@ -255,6 +255,10 @@ final class ReminderAccessService {
     }
 
     func fetchIncompleteReminders() async -> [ReminderItem] {
+        // Clear a previous CRUD error before a fresh read. Otherwise the
+        // Reminders and Tasks screens can keep showing a stale error after
+        // the next successful fetch.
+        lastError = nil
         refreshAuthorizationStatus()
         guard accessState.canReadReminders else { return [] }
 
