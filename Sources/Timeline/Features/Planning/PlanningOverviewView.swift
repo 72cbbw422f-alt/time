@@ -242,6 +242,7 @@ struct PlanningOverviewView: View {
             .padding(.horizontal, 14)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
+        }
     }
 
     private func sectionHeading(_ title: String, subtitle: String) -> some View {
