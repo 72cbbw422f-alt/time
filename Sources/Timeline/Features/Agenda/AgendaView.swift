@@ -395,11 +395,17 @@ struct AgendaView: View {
                     .buttonStyle(.borderedProminent)
                 }
 
-                dateStrip { appState.selectedDate = $0 }
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
+                    dateStrip { appState.selectedDate = $0 }
+                }
                 calendarConnectionBanner
 
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(visibleDates, id: \.self) { date in
+                        TimelineSectionCard(
+                            tint: calendar.isDateInToday(date) ? TimelineColor.accent : TimelineColor.sky,
+                            padding: 12
+                        ) {
                         VStack(alignment: .leading, spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
@@ -428,6 +434,7 @@ struct AgendaView: View {
                             Spacer(minLength: 0)
                         }
                         .frame(maxWidth: .infinity, alignment: .topLeading)
+                        }
                     }
                 }
                 Spacer()
