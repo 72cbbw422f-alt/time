@@ -92,6 +92,7 @@ struct PlanningOverviewView: View {
     }
 
     private var forwardLookingSection: some View {
+        TimelineSectionCard(tint: TimelineColor.sky, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Framåtspanaren", subtitle: "Det som närmar sig")
             HStack(spacing: 10) {
@@ -123,9 +124,12 @@ struct PlanningOverviewView: View {
                 .buttonStyle(.plain)
             }
         }
+        }
+        .padding(.horizontal, 2)
     }
 
     private var weeklyPulseSection: some View {
+        TimelineSectionCard(tint: TimelineColor.mint, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Veckans puls", subtitle: "Vecka \(ISOWeek.number(for: .now)) · \(ISOWeek.weekYear(for: .now))")
             VStack(alignment: .leading, spacing: 14) {
@@ -161,9 +165,12 @@ struct PlanningOverviewView: View {
             .padding(16)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
+        }
+        .padding(.horizontal, 2)
     }
 
     private var smartSlotSection: some View {
+        TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Smart lucka", subtitle: "Ledig tid att använda")
             HStack(spacing: 12) {
@@ -187,9 +194,12 @@ struct PlanningOverviewView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
+        }
+        .padding(.horizontal, 2)
     }
 
     private var lifeTimelineSection: some View {
+        TimelineSectionCard(tint: TimelineColor.amber, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Livets tidslinje", subtitle: "Datum att se fram emot")
             VStack(alignment: .leading, spacing: 0) {
@@ -255,9 +265,20 @@ struct PlanningOverviewView: View {
 
     private func metric(_ title: String, value: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(TimelineColor.accent)
+            Image(systemName: symbol).foregroundStyle(metricTint(for: symbol))
             Text(value).font(.title3.weight(.bold).monospacedDigit())
             Text(title).font(.caption2).foregroundStyle(.secondary)
+        }
+        }
+        .padding(.horizontal, 2)
+    }
+
+    private func metricTint(for symbol: String) -> Color {
+        switch symbol {
+        case "calendar": TimelineColor.sky
+        case "sun.max": TimelineColor.amber
+        case "checkmark.circle": TimelineColor.mint
+        default: TimelineColor.accent
         }
     }
 
