@@ -93,9 +93,11 @@ struct TasksView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                     .refreshable { await refresh() }
                 }
             }
+            .background { TimelineAuroraBackground() }
             .navigationTitle("Uppgifter")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {

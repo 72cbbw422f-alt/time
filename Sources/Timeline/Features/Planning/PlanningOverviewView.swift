@@ -69,7 +69,8 @@ struct PlanningOverviewView: View {
                 }
                 .padding()
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background { TimelineAuroraBackground() }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Överblick")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -66,6 +66,7 @@ struct CalendarOverviewView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             .padding(.top, 10)
+            .background { TimelineAuroraBackground() }
             .navigationTitle("Kalender")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -112,6 +113,8 @@ struct CalendarOverviewView: View {
             }
         }
         .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background { TimelineAuroraBackground() }
     }
 
     private var weekView: some View {

@@ -250,6 +250,8 @@ struct MoreSettingsView: View {
                     LabeledContent("Påminnelser", value: "Apple Påminnelser")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { TimelineAuroraBackground() }
             .navigationTitle("Mer")
         }
         .fileExporter(

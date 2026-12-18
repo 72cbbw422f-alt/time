@@ -136,7 +136,7 @@ struct AgendaView: View {
 
     private var iPhoneAgenda: some View {
         ZStack(alignment: .bottomTrailing) {
-            TimelineColor.canvas.ignoresSafeArea()
+            TimelineAuroraBackground()
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -440,7 +440,7 @@ struct AgendaView: View {
                 Spacer()
             }
             .padding(24)
-            .background(TimelineColor.canvas.ignoresSafeArea())
+            .background { TimelineAuroraBackground() }
         }
         .tint(TimelineColor.accent)
     }

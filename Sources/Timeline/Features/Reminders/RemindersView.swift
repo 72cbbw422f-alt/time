@@ -54,9 +54,11 @@ struct RemindersView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                     .refreshable { await refresh() }
                 }
             }
+            .background { TimelineAuroraBackground() }
             .navigationTitle("Påminnelser")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
