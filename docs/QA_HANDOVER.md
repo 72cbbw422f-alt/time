@@ -198,3 +198,25 @@ Next: perform physical-device validation, then complete share-sheet intake and d
 - [x] Keep detection advisory; the user explicitly chooses whether to save anyway or cancel.
 - [x] Add regression coverage for exact five-minute boundary, just-outside boundary, empty titles, nil existing title, Swedish letters, all-day dates and mismatched event types.
 - [ ] Verify duplicate lookup and confirmation behavior against real EventKit calendars on iPhone and iPad.
+
+
+## Latest verified branch-head build – 2026-12-18
+
+- Branch: `feature/local-image-event-capture`.
+- Verified commit: `b1941383f782224c3db03fd15d28cc5030ea18cb`.
+- iOS Simulator workflow: [50311701880](https://github.com/72cbbw422f-alt/time/actions/runs/50311701880) – **success**.
+- Test result: **155 tests, 0 failures**.
+- Unsigned archive/package workflow: [50311691128](https://github.com/72cbbw422f-alt/time/actions/runs/50311691128) – **success**.
+- Artifact: `TIMELINE-FlareStore-unsigned` (GitHub Actions artifact ID `17234845409`, approximately 667 kB). The workflow checked the app bundle identifier, AppIcon metadata and compiled asset catalog before packaging.
+- The artifact is an **unsigned** IPA package. It is not signed for installation and has not been installed or validated on a physical device.
+- A build warning remains: the target does not declare support for all interface orientations. Review intended iPhone/iPad orientation behavior before changing any project setting.
+- PR #25 remains open and draft. No physical-device, EventKit provider-account, notification-delivery, camera/Vision quality or visual-reference validation has been completed by this CI run.
+
+### Next release gates
+
+1. Install and launch on a physical iPhone and iPad using an appropriate signing/install method.
+2. Verify Aurora appearance and layout against the approved reference in both light and dark modes.
+3. Exercise real Apple Calendar and Reminders permissions, account sync, event/reminder CRUD, recurring occurrences and local notification delivery.
+4. Verify Photos picker, camera capture, OCR and multi-event review with representative images.
+5. Review the orientation warning against the intended device experience; do not change supported orientations without product validation.
+6. Re-run the complete test workflow after any source changes. Do not describe the unsigned artifact as a ready-to-install IPA.
