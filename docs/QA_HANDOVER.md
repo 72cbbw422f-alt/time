@@ -279,3 +279,27 @@ Reviewed the complete adaptive agenda branch and the day/week/month/year calenda
 - The month grid uses compact fixed typography and fixed day-cell heights (136 points for regular size class). Verify long event titles, accessibility text sizes and high event counts do not make the grid feel cramped or truncate essential information.
 
 No layout code was changed: the review identified product-validation questions, not a confirmed defect. The app's orientation support warning remains open. Physical iPad validation is still required before marking the remake complete.
+
+
+
+## EventKit synchronization and reminder-fetch review – 2026-12-18
+
+Reviewed `CalendarAccessService`, `ReminderAccessService`, `TimelineAppState`, `RemindersView` and `TasksView`.
+
+### Confirmed in source
+- Calendar and reminder authorization states are refreshed before reads and when the app returns to the foreground.
+- Calendar reads return an empty array when full read access is unavailable; the app separately checks authorization before presenting the calendar.
+- Reminder and task screens distinguish unavailable authorization, active loading and an empty result. Both use a refresh revision so an older asynchronous fetch cannot overwrite a newer refresh.
+- Reminder fetch clears an earlier CRUD error before starting a new read.
+- Reminder create/update preserves date-only reminders by storing only year/month/day components when no time is selected. Timed reminders store hour and minute as well.
+- Reminder updates compare a snapshot of title, notes, priority, completion state, list, due date and time-presence before writing. Calendar event updates similarly compare the live EventKit occurrence before writing.
+- Calendar occurrence lookup is constrained to the original calendar when an identifier is available and matches both event identifier and occurrence date.
+
+### Remaining synchronization risks / device gates
+- `EKEventStore.fetchReminders(matching:)` supplies an optional reminder array but this implementation has no explicit error channel. The callback currently converts a nil array to an empty list. Source inspection cannot establish whether a nil callback represents a valid empty result or a provider/account failure in every supported iOS configuration. Verify with empty lists, offline accounts, account errors and permission changes on real devices before changing this behavior.
+- Calendar event fetching uses the synchronous `events(matching:)` API and likewise has no separate fetch-error result. A returned empty array must not be interpreted as proof that remote calendar synchronization is healthy.
+- Reminder due-date components are created and reconstructed using `Calendar.current`. Validate date-only and timed reminders across time-zone changes, daylight-saving transitions, device locale/calendar settings and remote account sync.
+- The EventKit change observer triggers calendar and reminder-notification refreshes, while foreground activation refreshes calendar data and reminder notifications. Confirm actual provider updates and authorization changes after returning from iOS Settings on device.
+- Reminder/task UI currently relies on the service's `lastError` after fetch. The callback's nil-to-empty conversion means provider-fetch failure cannot currently be surfaced as a distinct state.
+
+No source behavior was changed in this review: the EventKit callback semantics and real account behavior require device/provider validation rather than a speculative fix. Keep PR #25 draft and do not treat simulator success or the unsigned artifact as physical-device sign-off.
