@@ -220,3 +220,25 @@ Next: perform physical-device validation, then complete share-sheet intake and d
 4. Verify Photos picker, camera capture, OCR and multi-event review with representative images.
 5. Review the orientation warning against the intended device experience; do not change supported orientations without product validation.
 6. Re-run the complete test workflow after any source changes. Do not describe the unsigned artifact as a ready-to-install IPA.
+
+
+## Navigation, iPad and notification review – 2026-12-18
+
+Reviewed the current source on `feature/local-image-event-capture` after the 2026-12-18 simulator verification.
+
+### Confirmed in source
+- The app targets both iPhone and iPad (`TARGETED_DEVICE_FAMILY: "1,2"`) and uses iOS 17.0 as its deployment target.
+- The root experience is currently a five-tab `TabView` for Idag, Kalender, Uppgifter, Påminnelser and Mer.
+- The Today/agenda view contains a width-adaptive iPad branch with `NavigationSplitView`; the calendar and other root tabs remain their own navigation stacks inside the root tab view.
+- The calendar view supports day, ISO week, month and year modes. Month rows and year mini-months show ISO week numbers.
+- The appearance preference supports system, light and dark. The app applies the selected preferred color scheme at the root.
+- Calendar and reminder EventKit changes are observed through `.EKEventStoreChanged`; foreground activation also refreshes calendar data and reminder notifications.
+- Reminder and event notifications use separate serialized operation queues and revision guards. Each category is capped at 30 scheduled requests.
+
+### Product/QA findings – not yet physical-device verified
+- The iPad experience is only partially adapted at the root level: the agenda has a split view, but the overall app still uses the same tab-based root navigation as iPhone. Verify the approved Aurora iPad reference across all main sections before calling the iPad remake complete.
+- Notification settings, permission-denied recovery, changes to authorization in iOS Settings, and actual delivery need physical-device testing. Source inspection is not evidence of delivery.
+- Theme persistence and legibility need visual checks in both forced light and forced dark modes, including forms, sheets, lists, tab bar and system pickers.
+- The project currently declares iPhone and iPad device families but does not explicitly declare a supported-orientation matrix. Keep the existing orientation warning open until the intended product behavior is decided and verified; do not silence it by guessing.
+
+No source behavior was changed as part of this review. These are QA gates, not claims that the flows have passed device testing. The 155-test result and unsigned artifact recorded above remain simulator/build evidence only. PR #25 remains draft and unmerged.
