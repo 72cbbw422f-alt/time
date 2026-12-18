@@ -303,3 +303,23 @@ Reviewed `CalendarAccessService`, `ReminderAccessService`, `TimelineAppState`, `
 - Reminder/task UI currently relies on the service's `lastError` after fetch. The callback's nil-to-empty conversion means provider-fetch failure cannot currently be surfaced as a distinct state.
 
 No source behavior was changed in this review: the EventKit callback semantics and real account behavior require device/provider validation rather than a speculative fix. Keep PR #25 draft and do not treat simulator success or the unsigned artifact as physical-device sign-off.
+
+
+
+## Recurring events and daylight-saving source audit – 2026-12-18
+
+Reviewed `AgendaEventTimeRange`, `AgendaItem`, `EventOccurrenceIdentity`, `CalendarAccessService`, the event editor and their unit tests.
+
+### Confirmed in source and tests
+- Recurring occurrences are keyed by EventKit event identifier plus occurrence date, canonicalized to the nearest second. Tests cover distinct occurrences, subsecond precision, mismatched occurrences and detached occurrences.
+- Editing and deleting an existing recurring occurrence use EventKit's `.thisEvent` span. The editor communicates that changes apply to the selected occurrence; the recurrence controls are only offered for a new event.
+- All-day event end dates use calendar-day arithmetic rather than adding a fixed 86,400 seconds.
+- Event time-range construction handles overnight events and rejects equal start/end clock times as ambiguous.
+- Stockholm DST tests cover 23-hour spring-forward all-day intervals, 25-hour autumn intervals, a nonexistent 02:30 time shifted to 03:30, and the first occurrence of a repeated autumn 02:30 time.
+
+### Remaining validation
+- The source/test audit is not proof of EventKit provider behavior. Test recurring series, detached/moved occurrences, edits and deletes against real iCloud, Google and Exchange calendars on physical iPhone and iPad devices.
+- Verify recurrence expansion and occurrence identity when a provider changes an event identifier after sync, when a series is edited externally, and when an occurrence is moved across a DST boundary.
+- Current recurrence creation supports daily, weekly, monthly and yearly frequency with an interval and no recurrence end rule. This is a deliberately limited feature surface; do not imply support for arbitrary weekday patterns or bounded recurrence series.
+- DST unit tests use the `Europe/Stockholm` time zone and fixed 2026 transition dates. Re-run them on the supported iOS runtime and verify UI behavior on device after system time-zone changes.
+- No source code was changed in this audit. No physical-device/EventKit provider sign-off is claimed.
