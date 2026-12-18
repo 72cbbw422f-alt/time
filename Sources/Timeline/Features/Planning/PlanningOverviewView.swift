@@ -270,8 +270,6 @@ struct PlanningOverviewView: View {
             Text(value).font(.title3.weight(.bold).monospacedDigit())
             Text(title).font(.caption2).foregroundStyle(.secondary)
         }
-        }
-        .padding(.horizontal, 2)
     }
 
     private func metricTint(for symbol: String) -> Color {
