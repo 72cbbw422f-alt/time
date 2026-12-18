@@ -242,3 +242,21 @@ Reviewed the current source on `feature/local-image-event-capture` after the 202
 - The project currently declares iPhone and iPad device families but does not explicitly declare a supported-orientation matrix. Keep the existing orientation warning open until the intended product behavior is decided and verified; do not silence it by guessing.
 
 No source behavior was changed as part of this review. These are QA gates, not claims that the flows have passed device testing. The 155-test result and unsigned artifact recorded above remain simulator/build evidence only. PR #25 remains draft and unmerged.
+
+
+## Aurora color-system review – 2026-12-18
+
+Reviewed `TimelineDesignSystem.swift`, `TimelineBrand.swift` and the main agenda, calendar, planning, reminders and tasks views.
+
+### Confirmed in source
+- The shared Aurora palette uses semantic system canvas/card colors plus violet, sky and mint accents. The aurora background and translucent section cards explicitly vary tint opacity and border/shadow strength for light and dark appearances.
+- Main-screen title and card text predominantly use semantic `.primary` / `.secondary` styles rather than fixed foreground colors.
+- The only fixed white foreground usages found in the reviewed agenda/calendar views are the selected day-number labels. Both are placed on the solid Aurora accent selection background; this is intentional, but the small-text contrast and visual weight should still be checked on-device.
+- No fixed black foreground text or fixed white/black surface fills were found in the reviewed feature views.
+
+### Remaining visual QA
+- The source review cannot establish actual contrast over material, blur and gradient composition. Verify all key labels, calendar event dots, disabled dates, selected states, tab/navigation chrome and form controls on real iPhone and iPad screens in forced light and dark modes.
+- The current design tokens `navy`, `surfaceDark`, `card` and `textSecondary` are declared centrally; confirm their actual usage remains intentional as the visual remake is completed. Do not remove or recolor tokens based only on declaration-level inspection.
+- No color or layout source changes were made in this review. Aurora remains the approved direction; visual acceptance still requires comparison with the locked reference on devices.
+
+This is a source-level audit, not a WCAG contrast certification or physical-device sign-off.
