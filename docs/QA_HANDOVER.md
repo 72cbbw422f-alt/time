@@ -413,3 +413,11 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Added six focused unit tests covering a multi-day event crossing December/January, exclusion at exact month boundaries, inclusion at the month start, all-day missing-end fallback, and an empty month.
 - This provides direct regression coverage for the year-boundary/month-boundary logic. It does not establish EventKit's provider fetch behavior for an event whose original start is outside the selected year query; that still needs a real-calendar device test.
 - Source and tests have been committed on `feature/local-image-event-capture`. CI must be rerun against the resulting branch head before treating this change as verified. No IPA is being proposed for installation until that run succeeds.
+
+
+## Month counter DST regression coverage – 2026-12-18
+
+- Extended `CalendarMonthEventCounterTests` with Stockholm time-zone cases for all-day events on the final day of March and October 2026.
+- These cases verify that the all-day end fallback uses calendar-day arithmetic across the 23-hour spring and 25-hour autumn DST transitions and does not incorrectly count the event in the following month.
+- The focused month-counter suite now contains eight tests. This is source-level test coverage only; the latest test workflow has not yet been observed for the current branch head.
+- Workflow configuration review: `ios-tests.yml` runs on pull requests targeting `main`, pushes to `main`, or manual dispatch. `unsigned-ipa.yml` also runs on pushes to `feature/local-image-event-capture`. Both expose `workflow_dispatch`, but no dispatch action is available through the current GitHub connector. Do not claim CI success until a run for the exact current head is returned.
