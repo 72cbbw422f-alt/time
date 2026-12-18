@@ -60,6 +60,14 @@ final class TimelineAppState {
         calendarAccess.accessState.canReadEvents
     }
 
+    func connectCalendar() async {
+        guard !isLoadingCalendar else { return }
+        isLoadingCalendar = true
+        _ = await calendarAccess.requestFullAccess()
+        refreshCalendarEvents()
+        isLoadingCalendar = false
+    }
+
     func refreshCalendarEvents() {
         calendarAccess.refreshAuthorizationStatus()
         guard isCalendarConnected else {
@@ -170,7 +178,7 @@ final class TimelineAppState {
         await notificationService.refreshScheduledReminders(reminders)
     }
 
-    private func refreshEventNotifications() async {
+    func refreshEventNotifications() async {
         eventNotificationRefreshRevision &+= 1
         let revision = eventNotificationRefreshRevision
         guard notificationService.eventNotificationsEnabled, isCalendarConnected else {
