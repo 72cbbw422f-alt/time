@@ -184,7 +184,18 @@ struct TasksView: View {
                         .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 3)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(color.opacity(0.16), lineWidth: 0.8)
+                        }
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
         } header: {
             HStack(spacing: 8) {
@@ -203,7 +214,7 @@ struct TasksView: View {
                     .background(color.opacity(0.12), in: Capsule())
             }
             .textCase(nil)
-            .padding(.vertical, 4)
+            .padding(.vertical, 7)
         }
     }
 

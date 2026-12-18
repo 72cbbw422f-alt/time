@@ -252,6 +252,7 @@ struct MoreSettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background { TimelineAuroraBackground() }
+            .tint(TimelineColor.accent)
             .navigationTitle("Mer")
         }
         .fileExporter(
