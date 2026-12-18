@@ -165,59 +165,96 @@ struct CalendarOverviewView: View {
 
     private var weekView: some View {
         let dates = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: ISOWeek.startDate(containing: selectedDate)) }
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(ISOWeek.weekRangeLabel(for: selectedDate))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                ForEach(dates, id: \.self) { date in
-                    TimelineSectionCard(
-                        tint: calendar.isDateInToday(date) ? TimelineColor.mint : TimelineColor.sky,
-                        padding: 13
-                    ) {
-                    VStack(alignment: .leading, spacing: 9) {
-                        Button {
-                            appState.selectedDate = date
-                            mode = .day
-                        } label: {
-                            HStack {
-                                Text(date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(calendar.isDateInToday(date) ? TimelineColor.accent : Color.primary)
-                                if calendar.isDateInToday(date) {
-                                    Text("Idag")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(TimelineColor.accent)
-                                        .padding(.horizontal, 7)
-                                        .padding(.vertical, 3)
-                                        .background(TimelineColor.accent.opacity(0.12), in: Capsule())
-                                }
-                                Spacer()
-                                Text(ISOWeek.label(for: date))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Visa dag: \\(date.formatted(date: .complete, time: .omitted)), \\(ISOWeek.label(for: date))")
+        let totalEvents = dates.reduce(0) { $0 + eventsFor($1).count }
+        let columns = [GridItem(.adaptive(minimum: horizontalSizeClass == .regular ? 250 : 310), spacing: 12, alignment: .top)]
 
-                        let dayEvents = eventsFor(date)
-                        if dayEvents.isEmpty {
-                            Text("Inga händelser")
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
+                    HStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(ISOWeek.label(for: selectedDate))
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(TimelineColor.accent)
+                            Text(ISOWeek.weekRangeLabel(for: selectedDate))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text("\(totalEvents)")
+                                .font(.title2.weight(.bold).monospacedDigit())
+                            Text(totalEvents == 1 ? "händelse" : "händelser")
                                 .font(.caption)
-                                .foregroundStyle(.tertiary)
-                        } else {
-                            ForEach(dayEvents) { event in calendarEventRow(event) }
+                                .foregroundStyle(.secondary)
                         }
                     }
-                    }
+                }
+
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+                    ForEach(dates, id: \.self) { date in
+                        let dayEvents = eventsFor(date)
+                        TimelineSectionCard(
+                            tint: calendar.isDateInToday(date) ? TimelineColor.mint : TimelineColor.sky,
+                            padding: 12
+                        ) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Button {
+                                    appState.selectedDate = date
+                                    mode = .day
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                                .font(.headline.weight(.semibold))
+                                            Text(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                        if calendar.isDateInToday(date) {
+                                            Text("Idag")
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundStyle(TimelineColor.accent)
+                                                .padding(.horizontal, 8)
+                                                .padding(.vertical, 4)
+                                                .background(TimelineColor.accent.opacity(0.12), in: Capsule())
+                                        }
+                                        Spacer()
+                                        Text("\(dayEvents.count)")
+                                            .font(.caption.weight(.bold).monospacedDigit())
+                                            .foregroundStyle(TimelineColor.accent)
+                                            .padding(.horizontal, 9)
+                                            .padding(.vertical, 5)
+                                            .background(TimelineColor.accent.opacity(0.1), in: Capsule())
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(.tertiary)
+                                    }
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Visa dag: \(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date))")
+
+                                if dayEvents.isEmpty {
+                                    Label("Inget planerat", systemImage: "sun.max")
+                                        .font(.caption)
+                                        .foregroundStyle(.tertiary)
+                                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                } else {
+                                    ForEach(dayEvents) { event in calendarEventRow(event) }
+                                }
+                            }
+                        }
                     }
                 }
             }
             .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
+            .padding(.vertical, 12)
             .padding(.bottom, 20)
+            .frame(maxWidth: 1120)
+            .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var monthView: some View {
