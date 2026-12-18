@@ -323,3 +323,26 @@ Reviewed `AgendaEventTimeRange`, `AgendaItem`, `EventOccurrenceIdentity`, `Calen
 - Current recurrence creation supports daily, weekly, monthly and yearly frequency with an interval and no recurrence end rule. This is a deliberately limited feature surface; do not imply support for arbitrary weekday patterns or bounded recurrence series.
 - DST unit tests use the `Europe/Stockholm` time zone and fixed 2026 transition dates. Re-run them on the supported iOS runtime and verify UI behavior on device after system time-zone changes.
 - No source code was changed in this audit. No physical-device/EventKit provider sign-off is claimed.
+
+
+
+## OCR multi-event import source audit – 2026-12-18
+
+Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `NaturalLanguageEventParser`, and the event-editor draft queue.
+
+### Confirmed behavior
+- Vision OCR runs locally on the device, requests Swedish and English recognition, uses accurate recognition and applies the UIImage orientation.
+- OCR observations are ordered using normalized bounding boxes. A two-column layout is inferred only when there are at least two observations per column and a clear horizontal gap; ambiguous full-width section headings fall back to row ordering.
+- The parser requires one unambiguous time token per event. Numeric dates require an explicit year; unsupported time ranges and nonexistent local clock times are rejected rather than silently guessed.
+- Multiple parsed events are queued for sequential review. Each event is saved separately; a failed save does not advance the queue. Shared location/notes are deliberately not copied to multiple event drafts.
+- The editor clears event-specific details when advancing to the next OCR draft. Duplicate warnings still require an explicit user choice before saving.
+- OCR requests use request identifiers to prevent an older result from replacing a newer selection. The Vision continuation gate prevents a checked continuation from being resumed twice if request completion and thrown errors race.
+
+### Risks and physical QA still required
+- OCR reading order is heuristic. Test real posters with three or more columns, rotated text, decorative typography, overlapping text, full-width section headings between columns, and images with large whitespace.
+- Parser support for time ranges is intentionally absent. Inputs such as 10:00–12:00 are rejected; verify the UI explains that the user must enter the end time manually.
+- Month-name dates without a year resolve to the next calendar occurrence. Confirm this behavior is visible and editable before saving, especially near year boundaries.
+- The OCR queue has no explicit per-draft progress/remaining-count indicator in the reviewed queue state. Validate that users understand they are reviewing multiple separate events and can cancel safely.
+- Confirm whether the queue should preserve shared venue details when the source image contains several events at the same venue. Current behavior intentionally leaves those details blank for multi-event OCR to avoid attaching a potentially incorrect location.
+- Test large/high-resolution and HEIC images, low-light camera captures, orientation metadata, language mixing, memory pressure, and dismissing the editor during recognition on physical iPhone/iPad.
+- No source code was changed in this audit. No physical-device OCR accuracy or usability sign-off is claimed.
