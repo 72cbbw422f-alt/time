@@ -73,4 +73,26 @@ final class CalendarMonthEventCounterTests: XCTestCase {
     func testEmptyMonthHasZeroEvents() {
         XCTAssertEqual(CalendarMonthEventCounter.count([], in: date(2027, 1, 1), calendar: calendar), 0)
     }
+
+    func testAllDayEventOnSpringDSTMonthEndDoesNotLeakIntoNextMonth() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 31, hour: 0))!
+        let april = stockholm.date(from: DateComponents(year: 2026, month: 4, day: 1))!
+        let event = AgendaItem(title: "Heldag", start: start, category: .personal, isAllDay: true)
+
+        XCTAssertEqual(CalendarMonthEventCounter.count([event], in: start, calendar: stockholm), 1)
+        XCTAssertEqual(CalendarMonthEventCounter.count([event], in: april, calendar: stockholm), 0)
+    }
+
+    func testAllDayEventOnAutumnDSTMonthEndDoesNotLeakIntoNextMonth() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 10, day: 31, hour: 0))!
+        let november = stockholm.date(from: DateComponents(year: 2026, month: 11, day: 1))!
+        let event = AgendaItem(title: "Heldag", start: start, category: .personal, isAllDay: true)
+
+        XCTAssertEqual(CalendarMonthEventCounter.count([event], in: start, calendar: stockholm), 1)
+        XCTAssertEqual(CalendarMonthEventCounter.count([event], in: november, calendar: stockholm), 0)
+    }
 }
