@@ -384,3 +384,10 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Increased the ISO week-number column from 11 to 18 points so two-digit week numbers have more room; day numbers retain monospaced digits for alignment.
 - This is a focused legibility improvement and does not change the Aurora palette, three-column regular-width year grid, month navigation or ISO week-number coverage.
 - Source change committed as 84c468df7ecddeec695d5f670aea6af6f980fc67. Automated simulator tests and unsigned archive must be rerun against this source head. Larger accessibility text sizes and visual density still require physical iPhone/iPad validation.
+
+
+## Year overview cross-month event count correction – 2026-12-18
+
+- Corrected the year overview's per-month event count. It previously counted only events whose start date fell inside that month, while the month view summary counts events that intersect the month.
+- The year overview now uses calendar-month interval overlap and the shared resolved event-end fallback, so a multi-day event beginning in one month is also counted in each later month it spans.
+- This is a source-level consistency fix. The automated test and archive workflows must validate the current branch head; physical calendar-provider validation remains outstanding.
