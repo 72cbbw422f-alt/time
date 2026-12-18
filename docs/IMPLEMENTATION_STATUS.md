@@ -285,3 +285,11 @@ This change is included in the consolidated image-capture pull request so calend
 - Added nine matcher test methods covering normalization, Swedish letter distinctions, exact five-minute boundary, just-outside boundary, empty/nil titles, all-day matching and mismatched titles/types.
 - Latest branch-head CI run: [run #315](https://github.com/72cbbw422f-alt/time/actions/runs/49734354336), for commit `8cbdaeb8a5e0681e2f97f689b3669b759d82bc0e). At the time of this update the run is **pending** and has not produced a test result. The earlier successful run #312 tested the prior code commit, not this latest test addition.
 - Share-sheet intake remains unimplemented. Physical iPhone/iPad validation of camera, Photos, Vision, duplicate lookup and real EventKit behavior remains outstanding. No installable IPA has been generated; PR #25 remains draft and unmerged.
+
+
+## Latest CI verification – 2026-12-18
+
+- Verified branch commit: `b1941383f782224c3db03fd15d28cc5030ea18cb`.
+- iOS Simulator CI: [50311701880](https://github.com/72cbbw422f-alt/time/actions/runs/50311701880) passed with **155 tests, 0 failures**.
+- Unsigned iOS archive and package: [50311691128](https://github.com/72cbbw422f-alt/time/actions/runs/50311691128) succeeded and uploaded artifact `TIMELINE-FlareStore-unsigned`.
+- The package is unsigned and has not been installed or validated on physical devices. Real EventKit accounts, notification delivery, camera/Vision image quality and iPhone/iPad visual fidelity remain open validation items.
