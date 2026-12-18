@@ -346,3 +346,14 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Confirm whether the queue should preserve shared venue details when the source image contains several events at the same venue. Current behavior intentionally leaves those details blank for multi-event OCR to avoid attaching a potentially incorrect location.
 - Test large/high-resolution and HEIC images, low-light camera captures, orientation metadata, language mixing, memory pressure, and dismissing the editor during recognition on physical iPhone/iPad.
 - No source code was changed in this audit. No physical-device OCR accuracy or usability sign-off is claimed.
+
+
+## Latest unsigned archive verification – 2026-12-18
+
+- GitHub Actions run [50365000240](https://github.com/72cbbw422f-alt/time/actions/runs/50365000240) completed successfully for branch head `b6a1dedbc66b93e80ab4085e794a53c1ceb94340`.
+- Xcode 26.3 archive succeeded. The workflow verified the app bundle exists, bundle identifier `se.timeline.app`, AppIcon metadata and a non-empty compiled `Assets.car`, then packaged and uploaded `TIMELINE-FlareStore-unsigned`.
+- Artifact ID: `17258607287`; size 667,663 bytes; SHA-256 `6952cdba041154bc5fb6c74ae48f11f0f25fbbb8356a5ffd41619b9a990f2d47`; expires 2026-12-25 19:14 UTC.
+- This is an unsigned archive/package only. It is not signed, installed or physically validated. No simulator test run was triggered for this documentation-only head; the last confirmed simulator result remains 155 tests with 0 failures on an earlier code commit.
+- Xcode emitted the warning: “All interface orientations must be supported unless the app requires full screen.” Review the app's supported orientations and actual iPhone/iPad rotation behavior before release. Do not suppress the warning without confirming the intended product behavior.
+- iPad source review confirms the root five-tab navigation remains in place and the Today tab adds its own split-view sidebar at widths of 700 points and above. Calendar week mode uses an adaptive grid and can show multiple day cards side-by-side on wide layouts. This remains a physical UX validation gate, not a confirmed source defect.
+- PR #25 remains draft and unmerged. Do not distribute this artifact as an approved test build until the outstanding device and visual QA gates are explicitly cleared.
