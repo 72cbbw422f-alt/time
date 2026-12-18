@@ -558,7 +558,16 @@ struct CalendarOverviewView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }
-            .padding(.vertical, 5)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(TimelineColor.event(item).opacity(0.075))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .strokeBorder(TimelineColor.event(item).opacity(0.12), lineWidth: 0.8)
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -1068,6 +1068,8 @@ private struct NewAgendaItemSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { TimelineAuroraBackground() }
             .navigationTitle(existingItem == nil ? "Ny händelse" : (existingItem?.isRecurringOccurrence != true ? "Redigera händelse" : "Redigera tillfälle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

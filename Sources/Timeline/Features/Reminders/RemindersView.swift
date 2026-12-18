@@ -320,6 +320,8 @@ private struct ReminderEditorSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { TimelineAuroraBackground() }
             .navigationTitle(reminder == nil ? "Ny påminnelse" : "Redigera påminnelse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
