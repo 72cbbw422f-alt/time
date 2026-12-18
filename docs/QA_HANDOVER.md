@@ -260,3 +260,22 @@ Reviewed `TimelineDesignSystem.swift`, `TimelineBrand.swift` and the main agenda
 - No color or layout source changes were made in this review. Aurora remains the approved direction; visual acceptance still requires comparison with the locked reference on devices.
 
 This is a source-level audit, not a WCAG contrast certification or physical-device sign-off.
+
+
+## iPad and calendar layout source audit – 2026-12-18
+
+Reviewed the complete adaptive agenda branch and the day/week/month/year calendar layouts.
+
+### Confirmed in source
+- Agenda switches to its iPad branch at a measured width of 700 points and uses a `NavigationSplitView` with a sidebar for app sections and calendar visibility toggles.
+- The iPad agenda detail uses an adaptive grid with a 190-point minimum card width, a centered maximum content width of 1440 points, a horizontal date strip and ISO week labels on each day card.
+- Calendar week mode uses an adaptive grid (250-point minimum on regular size class); month mode shows ISO week numbers beside each week row; year mode uses a three-column month overview on regular size class. Day/week/month content has explicit maximum widths.
+- Calendar navigation changes the shared selected date and supports day, ISO week, month and year period movement. Selecting a day in week/month mode changes to the day view; selecting an event from calendar routes to the Today tab and selects its date.
+
+### iPad product QA questions
+- The root app remains a five-tab `TabView`, while the Today tab's iPad branch adds a second section-navigation sidebar. Its interaction with the visible tab bar and with switching to other tabs needs deliberate device review; source inspection alone cannot establish whether the duplicated navigation feels intentional or confusing.
+- The calendar screen itself remains a separate `NavigationStack` within the root tab architecture; it does not share the agenda split-view sidebar. Verify the approved iPad reference across the calendar, tasks, reminders and settings tabs, not only the agenda.
+- The adaptive calendar week grid may show several day cards side-by-side on a wide iPad. Verify the number of columns and card density against the locked Aurora iPad reference at common split-view widths and orientations.
+- The month grid uses compact fixed typography and fixed day-cell heights (136 points for regular size class). Verify long event titles, accessibility text sizes and high event counts do not make the grid feel cramped or truncate essential information.
+
+No layout code was changed: the review identified product-validation questions, not a confirmed defect. The app's orientation support warning remains open. Physical iPad validation is still required before marking the remake complete.
