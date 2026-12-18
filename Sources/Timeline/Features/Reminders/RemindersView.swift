@@ -193,17 +193,21 @@ struct RemindersView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                HStack(spacing: 8) {
-                    Text(item.listTitle)
+                HStack(spacing: 7) {
+                    Label(item.listTitle, systemImage: "list.bullet")
+                        .lineLimit(1)
                     if let dueDate = item.dueDate {
                         Text("·")
                         Text(item.hasTime ? dueDate.formatted(date: .abbreviated, time: .shortened) : dueDate.formatted(date: .abbreviated, time: .omitted))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(TimelineColor.sky)
                     } else {
-                        Text("· Utan förfallodatum")
+                        Text("Utan förfallodatum")
+                            .foregroundStyle(.tertiary)
                     }
                     if item.priority == 1 {
-                        Text("· Hög prioritet")
-                            .foregroundStyle(.orange)
+                        Label("Hög prioritet", systemImage: "flag.fill")
+                            .foregroundStyle(TimelineColor.amber)
                     }
                 }
                 .font(.caption)

@@ -185,13 +185,23 @@ struct TasksView: View {
                 .padding(.vertical, 3)
             }
         } header: {
-            HStack {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(color)
+                    .frame(width: 7, height: 7)
                 Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.primary)
                 Spacer()
                 Text("\(sectionItems.count)")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(color)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(color.opacity(0.12), in: Capsule())
             }
+            .textCase(nil)
+            .padding(.vertical, 4)
         }
     }
 
