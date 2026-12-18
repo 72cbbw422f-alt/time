@@ -830,7 +830,7 @@ private struct MiniMonthView: View {
             HStack(spacing: 2) {
                 ForEach(Array(["M", "T", "O", "T", "F", "L", "S"].enumerated()), id: \.offset) { entry in
                     Text(entry.element)
-                        .font(.system(size: 8, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
@@ -840,13 +840,13 @@ private struct MiniMonthView: View {
                 HStack(spacing: 2) {
                     if let first = week.first {
                         Text(String(ISOWeek.number(for: first)))
-                            .font(.system(size: 7, weight: .medium))
+                            .font(.caption2.weight(.medium).monospacedDigit())
                             .foregroundStyle(.secondary)
-                            .frame(width: 11)
+                            .frame(width: 18)
                     }
                     ForEach(week, id: \.self) { date in
                         Text(date.formatted(.dateTime.day()))
-                            .font(.system(size: 9))
+                            .font(.caption2.monospacedDigit())
                             .foregroundStyle(calendar.isDate(date, equalTo: monthDate, toGranularity: .month) ? Color.primary : Color.secondary.opacity(0.35))
                             .frame(maxWidth: .infinity)
                     }
