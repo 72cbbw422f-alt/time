@@ -145,32 +145,13 @@ final class TimelineAppState {
         guard let restoredAppearance = TimelineAppearance(rawValue: backup.appearance) else { return }
         setAppearance(restoredAppearance)
         hiddenCalendarIdentifiers = Set(backup.hiddenCalendarIdentifiers)
-        UserDefaults.standard.set(backup.hiddenCalendarIdentifiers, forKey: "timeline.hiddenCalendarIdentifiers")
         setDefaultCalendar(backup.defaultCalendarIdentifier)
         setDefaultReminderList(backup.defaultReminderListIdentifier)
-
-        await notificationService.restorePreferences(
-            remindersEnabled: backup.reminderNotificationsEnabled,
-            eventsEnabled: backup.eventNotificationsEnabled,
-            leadTimeMinutes: backup.eventLeadTimeMinutes
-        )
+        notificationService.setEnabled(backup.reminderNotificationsEnabled)
+        notificationService.setEventNotificationsEnabled(backup.eventNotificationsEnabled)
+        notificationService.setEventLeadTimeMinutes(backup.eventLeadTimeMinutes)
         refreshCalendarEvents()
         await refreshReminderNotifications()
-    }
-
-    func refreshEventNotifications() async {
-        eventNotificationRefreshRevision &+= 1
-        let revision = eventNotificationRefreshRevision
-        calendarAccess.refreshAuthorizationStatus()
-        guard calendarAccess.accessState.canReadEvents else {
-            await notificationService.cancelScheduledEvents()
-            return
-        }
-        let start = Date.now
-        let end = Calendar.current.date(byAdding: .day, value: 60, to: start) ?? start
-        let events = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
-        guard revision == eventNotificationRefreshRevision else { return }
-        await notificationService.refreshScheduledEvents(events)
     }
 
     func refreshReminderNotifications() async {
@@ -178,21 +159,24 @@ final class TimelineAppState {
         let revision = reminderRefreshRevision
         reminderAccess.refreshAuthorizationStatus()
         guard reminderAccess.accessState.canReadReminders else {
-            await notificationService.cancelScheduledReminders()
+            await notificationService.cancelReminderNotifications()
             return
         }
         let reminders = await reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
-        await notificationService.refreshScheduledReminders(reminders)
+        await notificationService.syncReminderNotifications(for: reminders)
     }
 
-    func connectCalendar() async {
-        isLoadingCalendar = true
-        let granted = await calendarAccess.requestFullAccess()
-        if granted {
-            refreshCalendarEvents()
+    private func refreshEventNotifications() async {
+        eventNotificationRefreshRevision &+= 1
+        let revision = eventNotificationRefreshRevision
+        guard notificationService.eventNotificationsEnabled, isCalendarConnected else {
+            await notificationService.cancelEventNotifications()
+            return
         }
-        isLoadingCalendar = false
+        let events = calendarAccess.fetchEvents(from: .now, to: Calendar.current.date(byAdding: .day, value: 30, to: .now) ?? .now, calendarIdentifiers: visibleCalendarIdentifiers)
+        guard revision == eventNotificationRefreshRevision else { return }
+        await notificationService.syncEventNotifications(for: events, leadTimeMinutes: notificationService.eventLeadTimeMinutes)
     }
 }
 
@@ -261,6 +245,11 @@ struct TimelineRootView: View {
                 .tabItem { Label("Mer", systemImage: TimelineTab.more.symbol) }
                 .tag(TimelineTab.more)
         }
+        .background {
+            TimelineAuroraBackground()
+        }
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
         .tint(TimelineColor.accent)
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
