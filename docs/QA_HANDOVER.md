@@ -376,3 +376,11 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Additional calendar accessibility review confirms month cells intentionally show at most two event titles in compact size class and three in regular size class, with remaining events summarized as a count. Event titles truncate to one line. The year mini-month's 7/8/9 pt labels remain the more significant legibility risk and need device testing with larger text settings.
 - Reminder fetch still converts a nil EventKit callback result to an empty collection and does not expose a distinct provider-fetch failure state. This is a known source-level limitation; do not interpret an empty list as proof that remote reminder synchronization succeeded. Physical testing with offline and failing accounts remains required.
 - PR #25 remains draft and unmerged. Outstanding physical iPhone/iPad validation, accessibility and provider-sync checks remain release gates.
+
+
+## Year overview mini-calendar typography follow-up – 2026-12-18
+
+- Updated the year-view mini-calendar's fixed 7/8/9 pt labels to Dynamic Type-aware SwiftUI text styles (caption2) for week numbers, weekday initials and day numbers.
+- Increased the ISO week-number column from 11 to 18 points so two-digit week numbers have more room; day numbers retain monospaced digits for alignment.
+- This is a focused legibility improvement and does not change the Aurora palette, three-column regular-width year grid, month navigation or ISO week-number coverage.
+- Source change committed as 84c468df7ecddeec695d5f670aea6af6f980fc67. Automated simulator tests and unsigned archive must be rerun against this source head. Larger accessibility text sizes and visual density still require physical iPhone/iPad validation.
