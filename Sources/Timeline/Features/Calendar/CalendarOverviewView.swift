@@ -262,14 +262,39 @@ struct CalendarOverviewView: View {
         let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
+        let monthTitle = selectedDate.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized
+
         return ScrollView {
-            VStack(spacing: 10) {
+            VStack(spacing: 12) {
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(monthTitle)
+                                .font(.title2.weight(.bold))
+                                .foregroundStyle(.primary)
+                            Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text("\(monthEvents.count)")
+                                .font(.title2.weight(.bold).monospacedDigit())
+                                .foregroundStyle(TimelineColor.accent)
+                            Text(monthEvents.count == 1 ? "händelse" : "händelser")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
                 monthSummary
+
                 HStack(spacing: 4) {
                     Text("v.")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.secondary)
-                        .frame(width: 22)
+                        .frame(width: 24)
                     ForEach(Array(["Må", "Ti", "On", "To", "Fr", "Lö", "Sö"].enumerated()), id: \.offset) { entry in
                         Text(entry.element)
                             .font(.system(size: 10, weight: .semibold))
@@ -277,38 +302,43 @@ struct CalendarOverviewView: View {
                             .frame(maxWidth: .infinity)
                     }
                 }
+                .padding(.horizontal, 4)
+
                 TimelineSectionCard(tint: TimelineColor.sky, padding: 10) {
-                VStack(spacing: 6) {
-                ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
-                    let week = entry.element
-                    HStack(alignment: .top, spacing: 4) {
-                        if let firstDay = week.first {
-                            Text(String(ISOWeek.number(for: firstDay)))
-                                .font(.system(size: 10, weight: .bold, design: .rounded))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 24)
-                                .padding(.vertical, 7)
-                                .background(Color.primary.opacity(0.045), in: Capsule())
-                                .padding(.top, 5)
-                        }
-                        HStack(alignment: .top, spacing: 4) {
-                            ForEach(week, id: \.self) { date in
-                                monthDayCell(date)
-                                    .frame(maxWidth: .infinity)
+                    VStack(spacing: 6) {
+                        ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                            let week = entry.element
+                            HStack(alignment: .top, spacing: 4) {
+                                if let firstDay = week.first {
+                                    Text(String(ISOWeek.number(for: firstDay)))
+                                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 24)
+                                        .padding(.vertical, 7)
+                                        .background(Color.primary.opacity(0.045), in: Capsule())
+                                        .padding(.top, 5)
+                                }
+                                HStack(alignment: .top, spacing: 4) {
+                                    ForEach(week, id: \.self) { date in
+                                        monthDayCell(date)
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                }
-                }
+
                 selectedDayPanel
-                    .padding(.top, 8)
+                    .padding(.top, 4)
             }
             .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 12)
+            .padding(.vertical, 12)
             .padding(.bottom, 24)
             .frame(maxWidth: horizontalSizeClass == .regular ? 1120 : .infinity)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.hidden)
     }
 
     private var selectedDayPanel: some View {
