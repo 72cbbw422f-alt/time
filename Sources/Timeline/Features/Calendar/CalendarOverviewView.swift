@@ -632,7 +632,7 @@ struct CalendarOverviewView: View {
                                             .font(.headline.weight(.semibold))
                                             .foregroundStyle(.primary)
                                         Spacer()
-                                        Text("\(events.filter { calendar.component(.month, from: $0.start) == month }.count)")
+                                        Text("\(eventCount(inMonth: month, year: year))")
                                             .font(.caption.weight(.bold).monospacedDigit())
                                             .foregroundStyle(TimelineColor.accent)
                                     }
@@ -652,6 +652,23 @@ struct CalendarOverviewView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+    }
+
+    /// Counts every event that intersects the displayed month, including
+    /// multi-day events that began in the previous month.
+    private func eventCount(inMonth month: Int, year: Int) -> Int {
+        var components = DateComponents()
+        components.year = year
+        components.month = month
+        components.day = 1
+        guard let monthDate = calendar.date(from: components),
+              let interval = calendar.dateInterval(of: .month, for: monthDate) else {
+            return 0
+        }
+        return events.filter {
+            $0.start < interval.end &&
+            $0.resolvedEndDate(using: calendar) > interval.start
+        }.count
     }
 
     private var monthGridDates: [Date] {
