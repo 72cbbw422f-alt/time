@@ -790,6 +790,7 @@ private struct NewAgendaItemSheet: View {
     @State private var endTime: Date
     @State private var isAllDay = false
     @State private var recurrenceFrequency = "none"
+    @State private var recurrenceInterval = 1
     @State private var selectedCalendarIdentifier = ""
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showingCamera = false
@@ -799,6 +800,16 @@ private struct NewAgendaItemSheet: View {
     @State private var pendingImageDrafts: [NaturalLanguageEventDraft] = []
     @State private var pendingSaveItem: AgendaItem?
     @State private var showingDuplicateWarning = false
+
+    private var recurrenceUnit: String {
+        switch recurrenceFrequency {
+        case "daily": return recurrenceInterval == 1 ? "dag" : "dagar"
+        case "weekly": return recurrenceInterval == 1 ? "vecka" : "veckor"
+        case "monthly": return recurrenceInterval == 1 ? "månad" : "månader"
+        case "yearly": return recurrenceInterval == 1 ? "år" : "år"
+        default: return "intervall"
+        }
+    }
 
     private var writableCalendars: [EKCalendar] {
         appState.calendarAccess.availableCalendars()
@@ -837,6 +848,7 @@ private struct NewAgendaItemSheet: View {
         _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
         _isAllDay = State(initialValue: existingItem?.isAllDay ?? false)
         _recurrenceFrequency = State(initialValue: existingItem?.recurrenceFrequency ?? "none")
+        _recurrenceInterval = State(initialValue: existingItem?.recurrenceInterval ?? 1)
     }
 
     private func applyDraftToEditor(_ draft: NaturalLanguageEventDraft) {
@@ -912,7 +924,7 @@ private struct NewAgendaItemSheet: View {
             calendarColorHex: existingItem?.calendarColorHex,
             calendarIdentifier: selectedCalendarIdentifier.isEmpty ? existingItem?.calendarIdentifier : selectedCalendarIdentifier,
             recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
-            recurrenceInterval: existingItem?.recurrenceInterval ?? 1,
+            recurrenceInterval: recurrenceFrequency == "none" ? 1 : recurrenceInterval,
             eventIdentifier: existingItem?.eventIdentifier,
             occurrenceDate: existingItem?.occurrenceDate,
             isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
@@ -1079,6 +1091,10 @@ private struct NewAgendaItemSheet: View {
                             Text("Varje vecka").tag("weekly")
                             Text("Varje månad").tag("monthly")
                             Text("Varje år").tag("yearly")
+                        }
+                        if recurrenceFrequency != "none" {
+                            Stepper("Intervall: var \(recurrenceInterval) \(recurrenceUnit)", value: $recurrenceInterval, in: 1...30)
+                                .accessibilityHint("Välj hur ofta händelsen ska upprepas, från 1 till 30 intervall.")
                         }
                     } else {
                         Text("Händelsen ingår inte i en återkommande serie.")
