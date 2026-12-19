@@ -293,3 +293,15 @@ This change is included in the consolidated image-capture pull request so calend
 - iOS Simulator CI: [50311701880](https://github.com/72cbbw422f-alt/time/actions/runs/50311701880) passed with **155 tests, 0 failures**.
 - Unsigned iOS archive and package: [50311691128](https://github.com/72cbbw422f-alt/time/actions/runs/50311691128) succeeded and uploaded artifact `TIMELINE-FlareStore-unsigned`.
 - The package is unsigned and has not been installed or validated on physical devices. Real EventKit accounts, notification delivery, camera/Vision image quality and iPhone/iPad visual fidelity remain open validation items.
+
+
+## Verification update – 2026-12-19
+
+- Current PR #25 head: `60ce489d0874419ac8b4f7cb81d39960de0e0bd8`.
+- iOS Simulator workflow [50405831005](https://github.com/72cbbw422f-alt/time/actions/runs/50405831005): **success**. The build/test job and all reported steps completed successfully. The available summary does not expose a test count.
+- Unsigned archive workflow [50405822953](https://github.com/72cbbw422f-alt/time/actions/runs/50405822953): **success**. Archive, unsigned IPA packaging and artifact upload all completed successfully.
+- Artifact `TIMELINE-FlareStore-unsigned`, ID `17275071603`, size 667,074 bytes, SHA-256 `01fc74efffc8e7b799fe5e8adbd1abc6220428de384159fbaf672c86c5f8fd3a`; expires 2026-12-25 22:57:55 UTC.
+- The eight `CalendarMonthEventCounterTests` are present on this branch head. The successful workflow summary does not provide a test count, so this note does not claim a specific number of tests.
+- The artifact is unsigned and intended for the owner's FlareStore signing process. Archive success does not prove installation or runtime behavior on a physical device.
+- Physical iPhone/iPad layout and accessibility checks, real EventKit provider synchronization, reminder-provider error behavior, notification delivery, and camera/Photos/Vision OCR quality remain open validation gates.
+- PR #25 remains open, draft and unmerged.
