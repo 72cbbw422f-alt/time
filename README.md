@@ -43,17 +43,16 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest confirmed GitHub Actions run for the current feature branch: [run 49674643460](https://github.com/72cbbw422f-alt/time/actions/runs/49674643460), testing commit `2e56e546dd3a6a2a03f983ca4cbd241ca455c0ab`.
+Latest completed simulator verification on the current feature-branch code lineage: [run 50482186289](https://github.com/72cbbw422f-alt/time/actions/runs/50482186289), commit `14a3db6fe713791a4dd542c0607062fd455b4d48`.
 
 - Xcode iOS Simulator build and unit-test job completed successfully.
-- The run includes the event duplicate-matching regression tests.
-- Coverage includes calendar and reminder date behavior, Stockholm daylight-saving transitions, OCR parsing and reading order, empty OCR labels and horizontal-tab whitespace, plus calendar destination safety.
+- **164 tests passed, 0 failures.**
+- The following unsigned device archive completed successfully: [run 50482183373](https://github.com/72cbbw422f-alt/time/actions/runs/50482183373).
+- Uploaded artifact: `TIMELINE-FlareStore-unsigned`, artifact ID `17306379980`. It is an unsigned IPA intended for user-side signing with FlareStore; it is not signed or validated on a physical device by CI.
+
+The current PR head is `49f962771757e8d4234066e5d03aceed6725e2fe`. Its exact-head simulator workflow [run 50482441053](https://github.com/72cbbw422f-alt/time/actions/runs/50482441053) was pending at the latest check, while its unsigned archive workflow [run 50482437269](https://github.com/72cbbw422f-alt/time/actions/runs/50482437269) completed successfully. Do not treat the current head as fully CI-green until the exact-head simulator workflow completes.
 
 This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
-
-**No installable IPA has been generated yet.** The current workflow runs simulator tests only; it does not archive, sign or export a device-installable app.
-
-See [Implementation status and next tasks](docs/IMPLEMENTATION_STATUS.md) and [First test release QA handover](docs/QA_HANDOVER.md).
 
 ## Build locally
 
