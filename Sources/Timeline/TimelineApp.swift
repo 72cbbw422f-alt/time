@@ -185,7 +185,7 @@ final class TimelineAppState {
             await notificationService.cancelScheduledEvents()
             return
         }
-        let events = calendarAccess.fetchEvents(from: .now, to: Calendar.current.date(byAdding: .day, value: 30, to: .now) ?? .now, calendarIdentifiers: visibleCalendarIdentifiers)
+        let events = calendarAccess.fetchEvents(from: .now, to: Calendar.current.date(byAdding: .day, value: 60, to: .now) ?? .now, calendarIdentifiers: visibleCalendarIdentifiers)
         guard revision == eventNotificationRefreshRevision else { return }
         await notificationService.refreshScheduledEvents(events)
     }
