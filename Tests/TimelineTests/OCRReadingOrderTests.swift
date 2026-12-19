@@ -76,4 +76,21 @@ final class OCRReadingOrderTests: XCTestCase {
             ["Överst vänster", "Överst höger", "Nederst vänster", "Nederst höger"]
         )
     }
+    func testFallsBackToRowOrderForThreeClearColumnsUntilSupported() {
+        let input = [
+            region("Mitten nederst", x: 0.40, y: 0.18, width: 0.18),
+            region("Vänster nederst", x: 0.05, y: 0.18, width: 0.18),
+            region("Höger nederst", x: 0.75, y: 0.18, width: 0.18),
+            region("Mitten överst", x: 0.40, y: 0.78, width: 0.18),
+            region("Vänster överst", x: 0.05, y: 0.78, width: 0.18),
+            region("Höger överst", x: 0.75, y: 0.78, width: 0.18)
+        ]
+
+        XCTAssertEqual(
+            OCRReadingOrder.orderedTexts(from: input),
+            ["Vänster överst", "Mitten överst", "Höger överst",
+             "Vänster nederst", "Mitten nederst", "Höger nederst"]
+        )
+    }
+
 }
