@@ -1,8 +1,8 @@
 # Implementation status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-19
 
-Latest feature-branch verification: GitHub Actions run [49674643460](https://github.com/72cbbw422f-alt/time/actions/runs/49674643460) completed successfully for commit `2e56e546dd3a6a2a03f983ca4cbd241ca455c0ab`. The iOS Simulator build and unit-test job passed, including the new duplicate-matching tests. Physical-device validation and an installable IPA remain outstanding.
+Latest feature-branch verification: iOS tests [run #50466893341](https://github.com/72cbbw422f-alt/time/actions/runs/50466893341) and unsigned IPA archive [run #50466888566](https://github.com/72cbbw422f-alt/time/actions/runs/50466888566) completed successfully for commit `26a2afae1c04ace1c5d1ea541874da82a4ae88cb`. The archive produced unsigned artifact `TIMELINE-FlareStore-unsigned` (ID `17300893092`, 670,137 bytes; SHA-256 `4e3d861b9ac786c9937da15b5d08c4e83907b3f5c9ab40d833a6091571e38830`). This is not a signed, installed or physically validated build. The event editor now exposes recurrence intervals from 1–30 for daily, weekly, monthly and yearly rules. Physical-device validation and provider synchronization checks remain outstanding.
 
 ## Phase 0 – Repository foundation
 
@@ -43,6 +43,7 @@ Latest feature-branch verification: GitHub Actions run [49674643460](https://git
 - [x] Keep the event editor open when a stale-change conflict or save failure is reported.
 - [x] Delete Apple Calendar events through a destructive confirmation dialog with surfaced errors.
 - [x] Create daily, weekly, monthly and yearly recurring events through EventKit.
+- [x] Let users configure recurrence intervals from 1 to 30 days, weeks, months or years in the event editor; persist the selected interval in the EventKit recurrence rule.
 - [x] Show recurring-series metadata on fetched events and explain that current edit/delete actions affect only the selected occurrence.
 - [x] Use explicit “Redigera tillfälle” and “Ta bort detta tillfälle” wording for recurring occurrences.
 - [x] Include recurrence frequency, interval, original occurrence date and detached-occurrence state in stale-edit conflict detection.
