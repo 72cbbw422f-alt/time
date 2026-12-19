@@ -41,3 +41,26 @@ The artifact is unsigned and intended for the owner's FlareStore signing flow. C
 6. Verify portrait/landscape behavior and app performance on physical devices.
 
 **Status:** automated iPhone and iPad simulator tests and unsigned IPA packaging pass for the exact head above. Physical-device validation remains outstanding. Keep PR #25 open and in draft; do not describe the app as release-ready.
+
+
+## Additional EventKit source audit – 2026-12-19
+
+Reviewed the current implementations of `CalendarAccessService`, `ReminderAccessService`, `EventOccurrenceIdentity`, `CalendarSelectionResolution`, `CalendarOverviewView` and `LocalNotificationService`.
+
+### Confirmed safeguards in source
+
+- Creating an event resolves the explicitly selected calendar first and fails closed if that calendar is missing. It does not silently redirect to the system default.
+- Event creation, editing and deletion reject calendars that do not allow modifications.
+- Event edits and deletes re-fetch the selected EventKit item and compare its live fields with the editor/list snapshot before writing. A changed external event is rejected instead of being overwritten.
+- Recurring occurrences include EventKit's occurrence date in their stable identity. Stable IDs and matching both canonicalize subsecond precision to the nearest second; tests cover same-second and adjacent-second cases.
+- Editing/deleting a recurring item uses `.thisEvent`, consistent with the UI's occurrence-only behavior. Series-wide editing is not represented as implemented.
+- Reminder CRUD applies the same fail-closed list selection, writable-list check and stale-snapshot protection.
+- Notification scheduling keeps separate reminder/event namespaces and operation queues, caps each category at 30 scheduled requests, and uses request revisions to prevent stale asynchronous refreshes from superseding newer settings.
+
+### Year-boundary limitation to verify on real providers
+
+The year overview fetches the selected calendar-year interval, then counts fetched events intersecting each month using a half-open month interval and the shared calendar-aware end-date fallback. This source review confirms the counting logic for events already returned by EventKit; it does **not** prove provider behavior for an event whose start is outside the queried year but whose duration overlaps it. Verify a multi-day event crossing December/January against real iCloud, Google and Exchange calendars on device before treating that edge case as signed off.
+
+### Audit conclusion
+
+No source-only change was made during this pass. The reviewed safeguards are backed by the current implementation and existing unit tests, but EventKit provider synchronization and physical notification delivery remain integration-test items. Do not infer real-account correctness from simulator unit tests.
