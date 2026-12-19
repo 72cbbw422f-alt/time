@@ -421,3 +421,14 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - These cases verify that the all-day end fallback uses calendar-day arithmetic across the 23-hour spring and 25-hour autumn DST transitions and does not incorrectly count the event in the following month.
 - The focused month-counter suite now contains eight tests. This is source-level test coverage only; the latest test workflow has not yet been observed for the current branch head.
 - Workflow configuration review: `ios-tests.yml` runs on pull requests targeting `main`, pushes to `main`, or manual dispatch. `unsigned-ipa.yml` also runs on pushes to `feature/local-image-event-capture`. Both expose `workflow_dispatch`, but no dispatch action is available through the current GitHub connector. Do not claim CI success until a run for the exact current head is returned.
+
+
+## Latest branch-head verification – 2026-12-19 10:54 UTC
+
+- Exact PR head: `86e08a0523e405cf9ffd79f9ece0e48c8be665dd`.
+- iOS Simulator workflow [50478287430](https://github.com/72cbbw422f-alt/time/actions/runs/50478287430) completed successfully. The Xcode test log confirms **164 tests, 0 failures** and `** TEST SUCCEEDED **`.
+- Unsigned archive workflow [50478282814](https://github.com/72cbbw422f-alt/time/actions/runs/50478282814) completed successfully. Archive, IPA packaging and artifact upload all passed.
+- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17305404560`, size 669,588 bytes. It is an unsigned archive package for the owner's FlareStore signing flow; it has not been installed or physically validated.
+- The archive log still reports: “All interface orientations must be supported unless the app requires full screen.” `project.yml` generates Info.plist and does not declare explicit supported-interface-orientations keys. Do not silence the warning by guessing orientation support. Verify portrait and landscape on iPhone and supported iPad orientations first, then set the intended keys if needed and rerun both workflows.
+- OCR source review confirms image selection through PhotosPicker and camera capture through UIImagePickerController when a camera is available. Vision recognition runs locally and the resulting text remains in the editable quick-entry field; parsing and saving are separate user actions. Physical camera, PhotosPicker, orientation metadata, large/HEIC image and accessibility behavior remain unverified.
+- PR #25 remains open, draft and unmerged. Physical iPhone/iPad layout, real EventKit provider synchronization, recurring detached occurrences, notifications, and accessibility QA remain release gates.
