@@ -43,17 +43,18 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest completed simulator verification on the current feature-branch code lineage: [run 50482186289](https://github.com/72cbbw422f-alt/time/actions/runs/50482186289), commit `14a3db6fe713791a4dd542c0607062fd455b4d48`.
+Latest exact-head verification: commit `5a4e36c9a1169ec7a200abf5cf59ac12fc903f36`.
 
-- Xcode iOS Simulator build and unit-test job completed successfully.
-- **164 tests passed, 0 failures.**
-- The following unsigned device archive completed successfully: [run 50482183373](https://github.com/72cbbw422f-alt/time/actions/runs/50482183373).
-- Uploaded artifact: `TIMELINE-FlareStore-unsigned`, artifact ID `17306379980`. It is an unsigned IPA intended for user-side signing with FlareStore; it is not signed or validated on a physical device by CI.
+- iOS Simulator workflow [run 50483413085](https://github.com/72cbbw422f-alt/time/actions/runs/50483413085) completed successfully.
+- **164 tests passed, 0 failures**; Xcode reported `TEST SUCCEEDED`.
+- Unsigned iOS archive workflow [run 50483407511](https://github.com/72cbbw422f-alt/time/actions/runs/50483407511) completed successfully; Xcode reported `ARCHIVE SUCCEEDED`.
+- The archive job verified bundle identifier `se.timeline.app`, the primary app icon and the compiled asset catalog before packaging.
+- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17308465291`, 669,641 bytes; SHA-256 `a1a2e16d927a738a8ad32e80d44093054eb1e2f7aa67709b4d3df098ca9054b8`.
+- Event notification refresh now consistently fetches a 60-day horizon, matching the settings screen and preventing later events from disappearing during automatic refresh.
 
-The current PR head is `49f962771757e8d4234066e5d03aceed6725e2fe`. Its exact-head simulator workflow [run 50482441053](https://github.com/72cbbw422f-alt/time/actions/runs/50482441053) was pending at the latest check, while its unsigned archive workflow [run 50482437269](https://github.com/72cbbw422f-alt/time/actions/runs/50482437269) completed successfully. Do not treat the current head as fully CI-green until the exact-head simulator workflow completes.
+The artifact is unsigned and intended for user-side signing with FlareStore. CI does not establish successful installation, runtime behavior or physical-device validation.
 
-This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
-
+Physical iPhone/iPad validation remains outstanding, including EventKit provider synchronization, notification delivery, camera/Photos OCR quality, accessibility, layout fidelity and performance. Keep PR #25 in draft until these release gates have been completed.
 ## Build locally
 
 On a Mac with Xcode and XcodeGen installed:
