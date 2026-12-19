@@ -28,17 +28,22 @@ enum OCRReadingOrder {
 
         let horizontal = body.sorted { $0.minX < $1.minX }
         var bestSplit: (index: Int, gap: CGFloat)?
+        var significantSplitCount = 0
         for index in 1..<horizontal.count {
             let leftEdge = horizontal[..<index].map(\.maxX).max() ?? 0
             let rightEdge = horizontal[index...].map(\.minX).min() ?? 1
             let gap = rightEdge - leftEdge
             guard index >= 2, horizontal.count - index >= 2, gap > 0.14 else { continue }
+            significantSplitCount += 1
             if bestSplit == nil || gap > bestSplit!.gap {
                 bestSplit = (index, gap)
             }
         }
 
-        guard let split = bestSplit else {
+        // More than one clear split suggests three or more columns (or an
+        // irregular layout). Do not mislabel the right-hand columns as one;
+        // preserve conservative row order until multi-column grouping exists.
+        guard significantSplitCount == 1, let split = bestSplit else {
             return regions.sorted(by: topToBottom).map(\.text)
         }
 
