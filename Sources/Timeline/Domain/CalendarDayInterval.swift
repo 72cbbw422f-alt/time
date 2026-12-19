@@ -15,4 +15,9 @@ struct CalendarDayInterval: Equatable {
     func overlaps(start eventStart: Date, end eventEnd: Date) -> Bool {
         eventStart < end && eventEnd > start
     }
+
+    /// Uses the shared event-end fallback so all calendar views agree.
+    func overlaps(_ event: AgendaItem, calendar: Calendar) -> Bool {
+        overlaps(start: event.start, end: event.resolvedEndDate(using: calendar))
+    }
 }

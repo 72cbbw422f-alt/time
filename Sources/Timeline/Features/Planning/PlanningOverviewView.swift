@@ -7,6 +7,7 @@ struct PlanningOverviewView: View {
     @State private var events: [AgendaItem] = []
     @State private var reminders: [ReminderItem] = []
     @State private var isLoading = false
+    @State private var refreshRevision = 0
     @State private var loadError: String?
 
     private let calendar = Calendar.current
@@ -26,13 +27,18 @@ struct PlanningOverviewView: View {
     private var weekEvents: [AgendaItem] {
         let start = ISOWeek.startDate(containing: .now)
         let end = calendar.date(byAdding: .day, value: 7, to: start) ?? start
-        return events.filter { $0.start >= start && $0.start < end }
+        return events.filter { PlanningEventInterval.overlaps($0, intervalStart: start, intervalEnd: end, calendar: calendar) }
     }
 
     private var weekDays: [(date: Date, count: Int)] {
         (0..<7).compactMap { offset in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: .now)) else { return nil }
-            let count = weekEvents.filter { calendar.isDate($0.start, inSameDayAs: date) }.count
+            guard let date = calendar.date(byAdding: .day, value: offset, to: ISOWeek.startDate(containing: .now)),
+                  let nextDate = calendar.date(byAdding: .day, value: 1, to: date) else { return nil }
+            // Count every event active during the day, including multi-day events
+            // that began before the current day or ISO week.
+            let count = weekEvents.filter {
+                PlanningEventInterval.overlaps($0, intervalStart: date, intervalEnd: nextDate, calendar: calendar)
+            }.count
             return (date, count)
         }
     }
@@ -63,7 +69,8 @@ struct PlanningOverviewView: View {
                 }
                 .padding()
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background { TimelineAuroraBackground() }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Överblick")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -86,6 +93,7 @@ struct PlanningOverviewView: View {
     }
 
     private var forwardLookingSection: some View {
+        TimelineSectionCard(tint: TimelineColor.sky, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Framåtspanaren", subtitle: "Det som närmar sig")
             HStack(spacing: 10) {
@@ -112,14 +120,17 @@ struct PlanningOverviewView: View {
                         Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
                     }
                     .padding(14)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                 }
                 .buttonStyle(.plain)
             }
         }
+        }
+        .padding(.horizontal, 2)
     }
 
     private var weeklyPulseSection: some View {
+        TimelineSectionCard(tint: TimelineColor.mint, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Veckans puls", subtitle: "Vecka \(ISOWeek.number(for: .now)) · \(ISOWeek.weekYear(for: .now))")
             VStack(alignment: .leading, spacing: 14) {
@@ -153,11 +164,14 @@ struct PlanningOverviewView: View {
                 }
             }
             .padding(16)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
         }
+        }
+        .padding(.horizontal, 2)
     }
 
     private var smartSlotSection: some View {
+        TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Smart lucka", subtitle: "Ledig tid att använda")
             HStack(spacing: 12) {
@@ -181,9 +195,12 @@ struct PlanningOverviewView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
         }
+        }
+        .padding(.horizontal, 2)
     }
 
     private var lifeTimelineSection: some View {
+        TimelineSectionCard(tint: TimelineColor.amber, padding: 14) {
         VStack(alignment: .leading, spacing: 12) {
             sectionHeading("Livets tidslinje", subtitle: "Datum att se fram emot")
             VStack(alignment: .leading, spacing: 0) {
@@ -207,7 +224,7 @@ struct PlanningOverviewView: View {
                                 .foregroundStyle(TimelineColor.accent)
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(item.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                    Text("Vecka \(ISOWeek.number(for: item.start)) · om \(max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: item.start)).day ?? 0)) dagar")
+                                    Text("Vecka \(ISOWeek.number(for: item.start)) · \(ISOWeek.weekYear(for: item.start)) · om \(max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: calendar.startOfDay(for: item.start)).day ?? 0)) dagar")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer(minLength: 0)
@@ -225,6 +242,7 @@ struct PlanningOverviewView: View {
             }
             .padding(.horizontal, 14)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        }
         }
     }
 
@@ -244,14 +262,23 @@ struct PlanningOverviewView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func metric(_ title: String, value: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(TimelineColor.accent)
+            Image(systemName: symbol).foregroundStyle(metricTint(for: symbol))
             Text(value).font(.title3.weight(.bold).monospacedDigit())
             Text(title).font(.caption2).foregroundStyle(.secondary)
+        }
+    }
+
+    private func metricTint(for symbol: String) -> Color {
+        switch symbol {
+        case "calendar": TimelineColor.sky
+        case "sun.max": TimelineColor.amber
+        case "checkmark.circle": TimelineColor.mint
+        default: TimelineColor.accent
         }
     }
 
@@ -263,12 +290,16 @@ struct PlanningOverviewView: View {
 
     @MainActor
     private func refresh() async {
-        guard !isLoading else { return }
+        refreshRevision &+= 1
+        let revision = refreshRevision
         isLoading = true
         loadError = nil
+
         appState.calendarAccess.refreshAuthorizationStatus()
         if appState.calendarAccess.accessState.canReadEvents {
-            let start = calendar.startOfDay(for: .now)
+            // Load from Monday, not only from today: the weekly pulse must
+            // include events earlier in the current ISO week as well.
+            let start = ISOWeek.startDate(containing: .now)
             let end = calendar.date(byAdding: .day, value: 366, to: start) ?? start
             events = appState.calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: appState.visibleCalendarIdentifiers)
         } else {
@@ -278,13 +309,19 @@ struct PlanningOverviewView: View {
 
         appState.reminderAccess.refreshAuthorizationStatus()
         if appState.reminderAccess.accessState.canReadReminders {
-            reminders = await appState.reminderAccess.fetchIncompleteReminders()
+            let fetchedReminders = await appState.reminderAccess.fetchIncompleteReminders()
+            // A newer refresh may have started while EventKit was fetching.
+            // Never let an older response replace the latest reminder snapshot.
+            guard revision == refreshRevision else { return }
+            reminders = fetchedReminders
         } else {
             reminders = []
             if loadError == nil {
                 loadError = "Ge TIMELINE åtkomst till Påminnelser för att visa dina uppgifter i överblicken."
             }
         }
+
+        guard revision == refreshRevision else { return }
         isLoading = false
     }
 }
@@ -305,11 +342,12 @@ enum SmartAvailabilityCalculator {
         guard now < dayEnd else { return nil }
 
         let busyIntervals = events
-            .filter { !$0.isAllDay }
             .compactMap { event -> (start: Date, end: Date)? in
                 let start = max(now, event.start)
-                let end = min(dayEnd, event.end ?? event.start.addingTimeInterval(3600))
-                // Include events that began yesterday but continue into today.
+                // Use the shared calendar-aware fallback for missing event ends.
+                let eventEnd = event.resolvedEndDate(using: calendar)
+                let end = min(dayEnd, eventEnd)
+                // Include all-day events and events that began yesterday but continue into today.
                 guard end > start, event.start < dayEnd, end > now else { return nil }
                 return (start, end)
             }
@@ -328,5 +366,21 @@ enum SmartAvailabilityCalculator {
             return (cursor, dayEnd)
         }
         return nil
+    }
+}
+
+
+/// Half-open interval matching for planning statistics. EventKit can return
+/// events that start before the requested interval but continue into it.
+enum PlanningEventInterval {
+    static func overlaps(
+        _ event: AgendaItem,
+        intervalStart: Date,
+        intervalEnd: Date,
+        calendar: Calendar
+    ) -> Bool {
+        guard intervalStart < intervalEnd else { return false }
+        let eventEnd = event.resolvedEndDate(using: calendar)
+        return event.start < intervalEnd && eventEnd > intervalStart
     }
 }

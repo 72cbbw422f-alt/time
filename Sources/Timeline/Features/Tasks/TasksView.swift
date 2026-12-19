@@ -93,9 +93,11 @@ struct TasksView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                     .refreshable { await refresh() }
                 }
             }
+            .background { TimelineAuroraBackground() }
             .navigationTitle("Uppgifter")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -182,16 +184,37 @@ struct TasksView: View {
                         .foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 3)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(color.opacity(0.16), lineWidth: 0.8)
+                        }
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             }
         } header: {
-            HStack {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(color)
+                    .frame(width: 7, height: 7)
                 Text(title)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.primary)
                 Spacer()
                 Text("\(sectionItems.count)")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(color)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(color.opacity(0.12), in: Capsule())
             }
+            .textCase(nil)
+            .padding(.vertical, 7)
         }
     }
 

@@ -29,6 +29,17 @@ struct AgendaItem: Identifiable, Hashable {
     let occurrenceDate: Date?
     let isDetachedOccurrence: Bool
 
+    /// Resolves a missing end using calendar arithmetic for all-day events.
+    /// A calendar day may be 23 or 25 hours across daylight-saving transitions.
+    func resolvedEndDate(using calendar: Calendar) -> Date {
+        if let end { return end }
+        if isAllDay {
+            return calendar.date(byAdding: .day, value: 1, to: start)
+                ?? start.addingTimeInterval(24 * 60 * 60)
+        }
+        return start.addingTimeInterval(60 * 60)
+    }
+
     /// True for a normal recurring occurrence and for an occurrence EventKit
     /// has detached after it was moved or edited independently.
     var isRecurringOccurrence: Bool {

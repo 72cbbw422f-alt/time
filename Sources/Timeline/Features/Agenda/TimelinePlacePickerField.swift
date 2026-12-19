@@ -26,17 +26,25 @@ final class TimelinePlaceSearch: NSObject, ObservableObject, MKLocalSearchComple
         completer.queryFragment = trimmed
     }
 
-    func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
-        results = Array(completer.results.prefix(6))
-        isSearching = false
+    // MapKit's current sample uses nonisolated delegate callbacks and hops
+    // back to MainActor before publishing the completer's latest results.
+    nonisolated func completerDidUpdateResults(_ completer: MKLocalSearchCompleter) {
+        Task { @MainActor [weak self] in
+            self?.results = Array(completer.results.prefix(6))
+            self?.isSearching = false
+        }
     }
 
-    func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
-        results = []
-        isSearching = false
+    nonisolated func completer(_ completer: MKLocalSearchCompleter, didFailWithError error: Error) {
+        Task { @MainActor [weak self] in
+            self?.results = []
+            self?.isSearching = false
+        }
     }
 
     func resolve(_ completion: MKLocalSearchCompletion) async -> (String, MKMapItem)? {
+        // Preserve the selected MapKit completion so MapKit can resolve the
+        // exact suggestion rather than running a new text-only search.
         let request = MKLocalSearch.Request(completion: completion)
         do {
             let response = try await MKLocalSearch(request: request).start()
@@ -103,14 +111,21 @@ struct TimelinePlacePickerField: View {
                 VStack(spacing: 0) {
                     ForEach(Array(search.results.enumerated()), id: \.offset) { _, result in
                         Button {
+                            let queryAtSelection = text
                             Task {
-                                if let resolved = await search.resolve(result) {
+                                let resolved = await search.resolve(result)
+                                // A MapKit lookup can finish after the user has
+                                // already edited the field again. Never let an
+                                // older suggestion overwrite newer user input.
+                                guard text == queryAtSelection else { return }
+                                if let resolved {
                                     selectedPlaceText = resolved.0
                                     selectedMapItem = resolved.1
                                     latitude = resolved.1.placemark.coordinate.latitude
                                     longitude = resolved.1.placemark.coordinate.longitude
                                     text = resolved.0
                                 } else {
+                                    selectedMapItem = nil
                                     latitude = nil
                                     longitude = nil
                                     text = [result.title, result.subtitle]
