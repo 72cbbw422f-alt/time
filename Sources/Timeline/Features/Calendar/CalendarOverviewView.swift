@@ -23,6 +23,28 @@ struct CalendarOverviewView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
+                HStack(alignment: .center) {
+                    TimelineScreenTitle(
+                        title: "Kalender",
+                        subtitle: "Din tid, samlad på ett ställe",
+                        symbol: "calendar"
+                    )
+                    Spacer()
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) { appState.selectedDate = .now }
+                    } label: {
+                        Text("Idag")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(TimelineColor.accent)
+                            .padding(.horizontal, 17)
+                            .padding(.vertical, 11)
+                            .background(.ultraThinMaterial, in: Capsule())
+                            .overlay(Capsule().strokeBorder(TimelineColor.accent.opacity(0.20), lineWidth: 1))
+                    }
+                }
+                .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 18)
+                .padding(.top, 8)
+
                 TimelineSectionCard(tint: TimelineColor.violet, padding: 9) {
                     Picker("Vy", selection: $mode) {
                         ForEach(CalendarDisplayMode.allCases) { mode in
@@ -81,14 +103,7 @@ struct CalendarOverviewView: View {
             }
             .padding(.top, 10)
             .background { TimelineAuroraBackground() }
-            .navigationTitle("Kalender")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Idag") {
-                        appState.selectedDate = .now
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .task { scheduleEventRefresh() }
         .onChange(of: selectedDate) { _, _ in scheduleEventRefresh() }
