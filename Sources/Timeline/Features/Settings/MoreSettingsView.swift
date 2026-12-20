@@ -19,6 +19,27 @@ struct MoreSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    TimelineSectionCard(tint: TimelineColor.violet, padding: 18) {
+                        HStack(spacing: 14) {
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 23, weight: .semibold))
+                                .foregroundStyle(TimelineColor.auroraGradient)
+                                .frame(width: 52, height: 52)
+                                .background(TimelineColor.violet.opacity(0.14), in: Circle())
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Din TIMELINE").font(.headline.weight(.bold))
+                                Text("Anpassa kalender, påminnelser och upplevelse.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                }
+
                 Section("Planering") {
                     NavigationLink {
                         PlanningOverviewView()
@@ -254,6 +275,7 @@ struct MoreSettingsView: View {
             .background { TimelineAuroraBackground() }
             .tint(TimelineColor.accent)
             .navigationTitle("Mer")
+            .scrollIndicators(.hidden)
         }
         .fileExporter(
             isPresented: $isExportingBackup,
