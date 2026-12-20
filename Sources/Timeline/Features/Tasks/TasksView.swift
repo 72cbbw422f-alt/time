@@ -148,26 +148,57 @@ struct TasksView: View {
 
     private var taskSummary: some View {
         TimelineSectionCard(tint: TimelineColor.violet, padding: 18) {
-            HStack(spacing: 14) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 23, weight: .bold))
-                    .foregroundStyle(TimelineColor.auroraGradient)
-                    .frame(width: 52, height: 52)
-                    .background(TimelineColor.violet.opacity(0.14), in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Din plan i fokus").font(.headline.weight(.bold))
-                    Text("\(items.count) aktiva uppgifter").font(.subheadline).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 15) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("DIN DAG I BALANS")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .tracking(2.0)
+                            .foregroundStyle(TimelineColor.accent)
+                        Text("Uppgifter")
+                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                        Text("\(items.count) aktiva · \(dueToday.count) att göra idag")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "checkmark.circle.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(TimelineColor.mint, TimelineColor.mint.opacity(0.16))
+                        .font(.system(size: 39))
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text("\(dueToday.count)")
-                        .font(.system(size: 29, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(TimelineColor.accent)
-                    Text("idag").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    taskHeroMetric(value: "\(overdue.count)", label: "Försenade", tint: TimelineColor.rose, symbol: "exclamationmark")
+                    taskHeroMetric(value: "\(dueToday.count)", label: "Idag", tint: TimelineColor.accent, symbol: "sun.max.fill")
+                    taskHeroMetric(value: "\(upcoming.count)", label: "Kommande", tint: TimelineColor.sky, symbol: "calendar")
                 }
+                GeometryReader { geometry in
+                    let total = max(1, items.count)
+                    let completedRatio = CGFloat(max(0, items.count - overdue.count - dueToday.count - upcoming.count - withoutDate.count)) / CGFloat(total)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.primary.opacity(0.07))
+                        Capsule().fill(TimelineColor.auroraGradient).frame(width: geometry.size.width * min(1, max(0, completedRatio)))
+                    }
+                }
+                .frame(height: 5)
+                .accessibilityHidden(true)
             }
         }
+    }
+
+    private func taskHeroMetric(value: String, label: String, tint: Color, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(label, systemImage: symbol)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(tint)
+                .lineLimit(1)
+            Text(value)
+                .font(.system(size: 19, weight: .bold, design: .rounded).monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(tint.opacity(0.14), lineWidth: 1))
     }
 
     private func taskSection(_ title: String, items sectionItems: [ReminderItem], color: Color) -> some View {
