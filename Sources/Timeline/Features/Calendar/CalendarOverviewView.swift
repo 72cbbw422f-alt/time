@@ -506,7 +506,7 @@ struct CalendarOverviewView: View {
             if !calendar.isDate(event.start, inSameDayAs: lastIncludedDay) {
                 let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
                 let endLabel = lastIncludedDay.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
-                return "Heldag · \\(startLabel)–\\(endLabel)"
+                return "Heldag · \(startLabel)–\(endLabel)"
             }
             return "Heldag"
         }
@@ -514,11 +514,11 @@ struct CalendarOverviewView: View {
         let startTime = event.start.formatted(date: .omitted, time: .shortened)
         let endTime = end.formatted(date: .omitted, time: .shortened)
         if calendar.isDate(event.start, inSameDayAs: end) {
-            return "\\(startTime)–\\(endTime)"
+            return "\(startTime)–\(endTime)"
         }
         let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
         let endLabel = end.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
-        return "\\(startLabel)–\\(endLabel)"
+        return "\(startLabel)–\(endLabel)"
     }
 
     private var yearView: some View {
