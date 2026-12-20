@@ -217,9 +217,7 @@ struct AgendaView: View {
                     .font(.system(size: 11, weight: .bold, design: .serif))
                     .tracking(3.0)
                     .foregroundStyle(TimelineColor.accent)
-                Text(calendar.isDateInToday(appState.selectedDate)
-                     ? calendarWeekdayName(appState.selectedDate)
-                     : calendarWeekdayName(appState.selectedDate))
+                Text(calendarWeekdayName(appState.selectedDate))
                     .font(.system(size: 39, weight: .bold, design: .serif))
                     .tracking(-1.3)
                     .foregroundStyle(.primary)
@@ -542,19 +540,6 @@ struct AgendaView: View {
         }
     }
 
-    private var addButton: some View {
-        Button {
-            showingNewEvent = true
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 58, height: 58)
-                .background(TimelineColor.accent, in: Circle())
-                .shadow(color: TimelineColor.accent.opacity(0.28), radius: 12, y: 5)
-        }
-        .accessibilityLabel("Lägg till händelse")
-    }
 
     private func remindersFor(_ date: Date) -> [ReminderItem] {
         guard appState.reminderAccess.accessState.canReadReminders else { return [] }
