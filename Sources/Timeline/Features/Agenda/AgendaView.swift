@@ -275,7 +275,7 @@ struct AgendaView: View {
 
     private var dayGreeting: String {
         let hour = Calendar.current.component(.hour, from: .now)
-        switch hour {
+        return switch hour {
         case 5..<11: "God morgon"
         case 11..<17: "God dag"
         case 17..<22: "God kväll"
