@@ -236,40 +236,82 @@ struct TimelineRootView: View {
             get: { appState.selectedTab },
             set: { appState.selectedTab = $0 }
         )) {
-            AgendaView()
-                .tabItem { Label("Idag", systemImage: TimelineTab.today.symbol) }
-                .tag(TimelineTab.today)
-
-            CalendarOverviewView()
-                .tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }
-                .tag(TimelineTab.calendar)
-
-            TasksView()
-                .tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }
-                .tag(TimelineTab.tasks)
-
-            RemindersView()
-                .tabItem { Label("Påminnelser", systemImage: TimelineTab.reminders.symbol) }
-                .tag(TimelineTab.reminders)
-
-            MoreSettingsView()
-                .tabItem { Label("Mer", systemImage: TimelineTab.more.symbol) }
-                .tag(TimelineTab.more)
+            AgendaView().tabItem { Label("Idag", systemImage: TimelineTab.today.symbol) }.tag(TimelineTab.today)
+            CalendarOverviewView().tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }.tag(TimelineTab.calendar)
+            TasksView().tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }.tag(TimelineTab.tasks)
+            RemindersView().tabItem { Label("Påminnelser", systemImage: TimelineTab.reminders.symbol) }.tag(TimelineTab.reminders)
+            MoreSettingsView().tabItem { Label("Mer", systemImage: TimelineTab.more.symbol) }.tag(TimelineTab.more)
         }
-        .background {
-            TimelineAuroraBackground()
+        .background { TimelineAuroraBackground() }
+        .toolbar(.hidden, for: .tabBar)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            auroraNavigation
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 5)
         }
-        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
-        .toolbarBackground(.visible, for: .tabBar)
         .tint(TimelineColor.accent)
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             appState.notificationService.refreshStatus()
             appState.refreshCalendarEvents()
-            Task {
-                await appState.refreshReminderNotifications()
+            Task { await appState.refreshReminderNotifications() }
+        }
+    }
+
+    private var auroraNavigation: some View {
+        HStack(spacing: 3) {
+            ForEach(TimelineTab.allCases) { tab in
+                let selected = appState.selectedTab == tab
+                Button {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        appState.selectedTab = tab
+                    }
+                } label: {
+                    VStack(spacing: 5) {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: selected ? 20 : 19, weight: selected ? .semibold : .medium))
+                            .symbolVariant(selected ? .fill : .none)
+                            .frame(height: 23)
+                        Text(tab.rawValue)
+                            .font(.system(size: 10, weight: selected ? .bold : .medium, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .foregroundStyle(selected ? TimelineColor.accent : Color.primary.opacity(0.76))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                .fill(TimelineColor.accent.opacity(0.12))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                        .strokeBorder(TimelineColor.accent.opacity(0.17), lineWidth: 0.8)
+                                }
+                        }
+                    }
+                    .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+        .padding(6)
+        .frame(maxWidth: 620)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(
+                LinearGradient(
+                    colors: [TimelineColor.violet.opacity(0.34), Color.primary.opacity(0.08), TimelineColor.sky.opacity(0.25)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 1
+            )
+        }
+        .shadow(color: TimelineColor.navy.opacity(0.13), radius: 20, x: 0, y: 8)
+        .frame(maxWidth: .infinity)
     }
 }
 
