@@ -392,7 +392,7 @@ struct CalendarOverviewView: View {
                     .foregroundStyle(.secondary)
             }
             VStack(spacing: 5) {
-                ForEach(dates, id: \\.self) { date in
+                ForEach(dates, id: \.self) { date in
                     monthFlowDayRow(date)
                 }
             }
