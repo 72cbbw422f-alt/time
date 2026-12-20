@@ -383,94 +383,17 @@ struct CalendarOverviewView: View {
     private func monthFlowWeek(_ dates: [Date]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
-                Text("v. \(ISOWeek.number(for: dates[0]))")
+                Text("v. \\(ISOWeek.number(for: dates[0]))")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundStyle(TimelineColor.accent)
-                Capsule()
-                    .fill(TimelineColor.accent.opacity(0.22))
-                    .frame(height: 1)
-                Text("\(dates[0].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) – \(dates[dates.count - 1].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))))")
+                Capsule().fill(TimelineColor.accent.opacity(0.22)).frame(height: 1)
+                Text(weekRangeText(dates))
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(.secondary)
             }
-
-            VStack(spacing: 0) {
-                ForEach(dates, id: \.self) { date in
-                    let dayEvents = eventsFor(date)
-                    let selected = calendar.isDate(date, inSameDayAs: selectedDate)
-                    let today = calendar.isDateInToday(date)
-                    Button {
-                        withAnimation(.snappy(duration: 0.22)) {
-                            appState.selectedDate = date
-                        }
-                    } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            VStack(spacing: 3) {
-                                Text(date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).uppercased())
-                                    .font(.system(size: 8, weight: .bold, design: .rounded))
-                                    .tracking(0.5)
-                                    .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
-                                Text(date.formatted(.dateTime.day()))
-                                    .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
-                                    .foregroundStyle(selected ? Color.white : (today ? TimelineColor.accent : .primary))
-                                if today {
-                                    Circle().fill(selected ? Color.white : TimelineColor.accent).frame(width: 5, height: 5)
-                                }
-                            }
-                            .frame(width: 42, alignment: .center)
-
-                            Rectangle()
-                                .fill(selected ? Color.white.opacity(0.65) : (dayEvents.isEmpty ? Color.primary.opacity(0.08) : TimelineColor.event(dayEvents[0]).opacity(0.65)))
-                                .frame(width: 2)
-                                .padding(.vertical, 2)
-
-                            VStack(alignment: .leading, spacing: 5) {
-                                if dayEvents.isEmpty {
-                                    Text("Luft i kalendern")
-                                        .font(.subheadline.weight(.medium))
-                                        .foregroundStyle(selected ? Color.white.opacity(0.85) : .tertiary)
-                                } else {
-                                    ForEach(Array(dayEvents.prefix(2))) { event in
-                                        HStack(spacing: 7) {
-                                            Circle()
-                                                .fill(selected ? Color.white : TimelineColor.event(event))
-                                                .frame(width: 6, height: 6)
-                                            Text(event.title)
-                                                .font(.subheadline.weight(.semibold))
-                                                .lineLimit(1)
-                                                .foregroundStyle(selected ? Color.white : .primary)
-                                            Spacer(minLength: 4)
-                                            Text(eventTimeLabel(event))
-                                                .font(.system(size: 10, weight: .medium, design: .rounded))
-                                                .foregroundStyle(selected ? Color.white.opacity(0.78) : .secondary)
-                                        }
-                                    }
-                                    if dayEvents.count > 2 {
-                                        Text("+\(dayEvents.count - 2) fler händelser")
-                                            .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(selected ? Color.white.opacity(0.78) : TimelineColor.accent)
-                                            .padding(.leading, 13)
-                                    }
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 11)
-                        .background {
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .fill(selected
-                                    ? AnyShapeStyle(LinearGradient(colors: [TimelineColor.accent, TimelineColor.accent.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    : AnyShapeStyle(dayEvents.isEmpty ? Color.primary.opacity(0.018) : TimelineColor.event(dayEvents[0]).opacity(0.055)))
-                        }
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                .strokeBorder(selected ? Color.clear : TimelineColor.sky.opacity(dayEvents.isEmpty ? 0 : 0.13), lineWidth: 1)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
+            VStack(spacing: 5) {
+                ForEach(dates, id: \\.self) { date in
+                    monthFlowDayRow(date)
                 }
             }
         }
@@ -482,225 +405,84 @@ struct CalendarOverviewView: View {
         }
     }
 
-    private var selectedDayPanel: some View {
-        let dayEvents = eventsFor(selectedDate)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(selectedDate.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
-                        .font(.headline.weight(.bold))
-                    Text(ISOWeek.label(for: selectedDate))
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Text(dayEvents.isEmpty ? "Ledig dag" : "\(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-            if dayEvents.isEmpty {
-                HStack(spacing: 10) {
-                    Image(systemName: "sun.max")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                    Text("Inga händelser den här dagen.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                }
-                .padding(14)
-                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(dayEvents) { event in
-                        Button {
-                            appState.selectedDate = event.start
-                            appState.selectedTab = .today
-                        } label: {
-                            HStack(spacing: 11) {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(TimelineColor.event(event))
-                                    .frame(width: 4, height: 42)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(event.title)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                        .lineLimit(2)
-                                    HStack(spacing: 8) {
-                                        Text(eventTimeLabel(event))
-                                        if let location = event.locationTitle, !location.isEmpty {
-                                            Label(location, systemImage: "mappin.and.ellipse")
-                                                .lineLimit(1)
-                                        }
-                                    }
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                }
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.vertical, 9)
-                        if event.id != dayEvents.last?.id {
-                            Divider().opacity(0.55)
-                        }
-                    }
-                }
-                .padding(.horizontal, 12)
-                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
-            }
-        }
-        .padding(horizontalSizeClass == .regular ? 20 : 14)
-        .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [TimelineColor.accent.opacity(0.075), Color.primary.opacity(0.025)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(TimelineColor.accent.opacity(0.14), lineWidth: 1)
-        }
-        .accessibilityElement(children: .contain)
+    private func weekRangeText(_ dates: [Date]) -> String {
+        let first = dates[0].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
+        let last = dates[dates.count - 1].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
+        return "\\(first) – \\(last)"
     }
 
-
-    private func eventTimeLabel(_ event: AgendaItem) -> String {
-        if event.isAllDay {
-            let end = event.resolvedEndDate(using: calendar)
-            let lastIncludedDay = end > event.start
-                ? calendar.date(byAdding: .second, value: -1, to: end) ?? end
-                : event.start
-            if !calendar.isDate(event.start, inSameDayAs: lastIncludedDay) {
-                let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
-                let endLabel = lastIncludedDay.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
-                return "Heldag · \(startLabel)–\(endLabel)"
-            }
-            return "Heldag"
-        }
-
-        let end = event.resolvedEndDate(using: calendar)
-        let startTime = event.start.formatted(date: .omitted, time: .shortened)
-        let endTime = end.formatted(date: .omitted, time: .shortened)
-        if calendar.isDate(event.start, inSameDayAs: end) {
-            return "\(startTime)–\(endTime)"
-        }
-        let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
-        let endLabel = end.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
-        return "\(startLabel)–\(endLabel)"
-    }
-
-    private var monthSummary: some View {
-        let activeDays = activeMonthDays
-        return TimelineSectionCard(tint: TimelineColor.mint, padding: 10) {
-            HStack(spacing: 8) {
-                monthMetric(value: String(monthEvents.count), label: "Händelser", symbol: "calendar", tint: TimelineColor.sky)
-                monthMetric(value: String(activeDays), label: "Aktiva dagar", symbol: "circle.grid.2x2", tint: TimelineColor.mint)
-                monthMetric(value: ISOWeek.label(for: selectedDate), label: "Vald vecka", symbol: "number", tint: TimelineColor.violet)
-            }
-        }
-        .padding(.horizontal, 12)
-    }
-
-    private var monthEvents: [AgendaItem] {
-        guard let interval = calendar.dateInterval(of: .month, for: selectedDate) else { return [] }
-        // Include events that begin in the previous month but continue into
-        // this one; month summaries describe events touching the month.
-        return events.filter {
-            $0.start < interval.end &&
-            $0.resolvedEndDate(using: calendar) > interval.start
-        }
-    }
-
-    private var activeMonthDays: Int {
-        CalendarActiveDayCounter.count(events, in: selectedDate, calendar: calendar)
-    }
-
-    private func monthMetric(value: String, label: String, symbol: String, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Label(label, systemImage: symbol)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Text(value)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundStyle(.primary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(tint.opacity(0.085), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(tint.opacity(0.12), lineWidth: 1)
-        }
-    }
-
-    private func monthDayCell(_ date: Date) -> some View {
-        let inMonth = calendar.isDate(date, equalTo: selectedDate, toGranularity: .month)
+    private func monthFlowDayRow(_ date: Date) -> some View {
+        let dayEvents = eventsFor(date)
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
         let today = calendar.isDateInToday(date)
-        let dayEvents = eventsFor(date)
-        let eventLimit = horizontalSizeClass == .regular ? 3 : 2
-        let cellHeight: CGFloat = horizontalSizeClass == .regular ? 136 : 92
+        let dayName = date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).uppercased()
+        let dayNumber = date.formatted(.dateTime.day())
         return Button {
-            appState.selectedDate = date
+            withAnimation(.snappy(duration: 0.22)) {
+                appState.selectedDate = date
+            }
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(date.formatted(.dateTime.day()))
-                    .font(.system(size: horizontalSizeClass == .regular ? 17 : 15, weight: selected || today ? .bold : .semibold))
-                    .foregroundStyle(selected ? Color.white : (inMonth ? Color.primary : Color.secondary.opacity(0.35)))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 25)
-                    .background {
-                        if selected {
-                            RoundedRectangle(cornerRadius: 7).fill(TimelineColor.accent)
-                        } else if today {
-                            RoundedRectangle(cornerRadius: 7).stroke(TimelineColor.accent, lineWidth: 1.2)
+            HStack(alignment: .center, spacing: 12) {
+                VStack(spacing: 3) {
+                    Text(dayName)
+                        .font(.system(size: 8, weight: .bold, design: .rounded))
+                        .tracking(0.5)
+                        .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                    Text(dayNumber)
+                        .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(selected ? Color.white : (today ? TimelineColor.accent : Color.primary))
+                    if today {
+                        Circle().fill(selected ? Color.white : TimelineColor.accent).frame(width: 5, height: 5)
+                    }
+                }
+                .frame(width: 42)
+
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(dayEvents.first.map { TimelineColor.event($0) } ?? TimelineColor.sky.opacity(0.2))
+                    .frame(width: 3, height: 38)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    if dayEvents.isEmpty {
+                        Text("Luft i kalendern")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                    } else {
+                        ForEach(Array(dayEvents.prefix(2))) { event in
+                            monthFlowEventLabel(event, selected: selected)
+                        }
+                        if dayEvents.count > 2 {
+                            Text("+\\(dayEvents.count - 2) fler händelser")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(selected ? Color.white.opacity(0.8) : TimelineColor.accent)
+                                .padding(.leading, 13)
                         }
                     }
-                ForEach(Array(dayEvents.prefix(eventLimit))) { event in
-                    HStack(spacing: 3) {
-                        Circle()
-                            .fill(TimelineColor.event(event))
-                            .frame(width: horizontalSizeClass == .regular ? 5 : 4, height: horizontalSizeClass == .regular ? 5 : 4)
-                        Text(event.title)
-                            .font(.system(size: horizontalSizeClass == .regular ? 11 : 10, weight: .medium))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .foregroundStyle(inMonth ? Color.primary : Color.secondary.opacity(0.4))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
                 }
-                if dayEvents.count > eventLimit {
-                    Text("+\(dayEvents.count - eventLimit) fler")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(4)
-            .frame(maxWidth: .infinity, minHeight: cellHeight, maxHeight: cellHeight, alignment: .topLeading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background {
-                RoundedRectangle(cornerRadius: 11)
-                    .fill(selected ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(inMonth ? 0.045 : 0.012))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 11)
-                    .stroke(selected ? TimelineColor.accent : (today ? TimelineColor.accent.opacity(0.65) : Color.primary.opacity(0.07)), lineWidth: selected || today ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(selected ? TimelineColor.accent.opacity(0.9) : Color.primary.opacity(dayEvents.isEmpty ? 0.018 : 0.035))
             }
         }
         .buttonStyle(.plain)
-        .disabled(!inMonth)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
+        .accessibilityLabel("\\(date.formatted(date: .complete, time: .omitted)), \\(ISOWeek.label(for: date)), \\(dayEvents.count) händelser")
+    }
+
+    private func monthFlowEventLabel(_ event: AgendaItem, selected: Bool) -> some View {
+        HStack(spacing: 7) {
+            Circle().fill(selected ? Color.white : TimelineColor.event(event)).frame(width: 6, height: 6)
+            Text(event.title)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .foregroundStyle(selected ? Color.white : Color.primary)
+            Spacer(minLength: 4)
+            Text(eventTimeLabel(event))
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .foregroundStyle(selected ? Color.white.opacity(0.78) : Color.secondary)
+        }
     }
 
     private var yearView: some View {
