@@ -172,13 +172,8 @@ struct TasksView: View {
                     taskHeroMetric(value: "\(dueToday.count)", label: "Idag", tint: TimelineColor.accent, symbol: "sun.max.fill")
                     taskHeroMetric(value: "\(upcoming.count)", label: "Kommande", tint: TimelineColor.sky, symbol: "calendar")
                 }
-                GeometryReader { geometry in
-                    let total = max(1, items.count)
-                    let completedRatio = CGFloat(max(0, items.count - overdue.count - dueToday.count - upcoming.count - withoutDate.count)) / CGFloat(total)
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.primary.opacity(0.07))
-                        Capsule().fill(TimelineColor.auroraGradient).frame(width: geometry.size.width * min(1, max(0, completedRatio)))
-                    }
+                Capsule().fill(TimelineColor.auroraGradient).frame(width: 92, height: 4)
+            }
                 }
                 .frame(height: 5)
                 .accessibilityHidden(true)
