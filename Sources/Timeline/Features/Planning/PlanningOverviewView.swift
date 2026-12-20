@@ -58,6 +58,14 @@ struct PlanningOverviewView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    TimelineScreenTitle(
+                        title: "Överblick",
+                        subtitle: "Se mönster, möjligheter och det som väntar",
+                        symbol: "chart.bar.xaxis"
+                    )
+                    .padding(.horizontal, 4)
+                    .padding(.top, 8)
+
                     if let loadError {
                         ContentUnavailableView("Överblicken kunde inte uppdateras", systemImage: "exclamationmark.triangle", description: Text(loadError))
                     }
@@ -67,11 +75,16 @@ struct PlanningOverviewView: View {
                     smartSlotSection
                     lifeTimelineSection
                 }
-                .padding()
+                .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
+                .frame(maxWidth: 980)
+                .frame(maxWidth: .infinity)
             }
+            .scrollIndicators(.hidden)
             .background { TimelineAuroraBackground() }
             .scrollContentBackground(.hidden)
-            .navigationTitle("Överblick")
+            .toolbar(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await refresh() } } label: {
