@@ -135,100 +135,120 @@ struct AgendaView: View {
     }
 
     private var iPhoneAgenda: some View {
-        ZStack(alignment: .bottomTrailing) {
-            TimelineAuroraBackground()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        header {
-                            withAnimation(.snappy(duration: 0.25)) {
-                                appState.selectedDate = .now
-                                proxy.scrollTo(calendar.startOfDay(for: .now), anchor: .top)
-                            }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            appState.selectedDate = .now
+                            proxy.scrollTo(calendar.startOfDay(for: .now), anchor: .top)
                         }
-                        TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
-                            dateStrip { date in
-                                withAnimation(.snappy(duration: 0.25)) {
-                                    appState.selectedDate = date
-                                    proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
-                                }
-                            }
-                        }
-                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
-                        calendarConnectionBanner
-                        VStack(alignment: .leading, spacing: 22) {
-                            ForEach(visibleDates, id: \.self) { date in
-                                TimelineSectionCard(
-                                    tint: calendar.isDateInToday(date) ? TimelineColor.accent : TimelineColor.sky,
-                                    padding: 12
-                                ) {
-                                    AgendaDaySection(
-                                        date: date,
-                                        items: itemsFor(date),
-                                        reminders: remindersFor(date),
-                                        isToday: calendar.isDateInToday(date),
-                                        onSelect: { editingItem = $0 },
-                                        onDelete: { pendingDelete = $0 },
-                                        onCompleteReminder: completeReminder
-                                    )
-                                }
-                                .id(calendar.startOfDay(for: date))
-                            }
-                        }
-                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
-                        .padding(.bottom, 100)
                     }
-                }
-                .scrollIndicators(.hidden)
-            }
+                    dateStrip { date in
+                        withAnimation(.snappy(duration: 0.25)) {
+                            appState.selectedDate = date
+                            proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
+                        }
+                    }
+                    .padding(.horizontal, TimelineMetrics.pageHorizontal)
 
-            addButton
-                .padding(.trailing, 22)
-                .padding(.bottom, 20)
+                    calendarConnectionBanner
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+
+                    VStack(alignment: .leading, spacing: 25) {
+                        ForEach(visibleDates, id: \.self) { date in
+                            AgendaDaySection(
+                                date: date,
+                                items: itemsFor(date),
+                                reminders: remindersFor(date),
+                                isToday: calendar.isDateInToday(date),
+                                onSelect: { editingItem = $0 },
+                                onDelete: { pendingDelete = $0 },
+                                onCompleteReminder: completeReminder
+                            )
+                            .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                            .id(calendar.startOfDay(for: date))
+                        }
+                    }
+                    // Extra scroll range is deliberate: the final row must clear
+                    // the system home indicator and the fixed tab bar.
+                    .padding(.bottom, 28)
+                }
+                .padding(.top, 8)
+            }
+            .scrollIndicators(.hidden)
+            .background(TimelineAuroraBackground())
         }
-        
     }
 
     private func header(onToday: @escaping () -> Void) -> some View {
-        HStack(spacing: 10) {
-            TimelineBrandMark(size: 38)
-
-            Text("TIMELINE")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .tracking(3.2)
-                .foregroundStyle(.primary)
-
-            Spacer()
-
-            if !calendar.isDateInToday(appState.selectedDate) {
-                Button(action: onToday) {
-                    Text("Idag")
-                        .font(.system(size: 13, weight: .semibold))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(TimelineColor.accent.opacity(0.12), in: Capsule())
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 10) {
+                Text("TIMELINE")
+                    .font(.system(size: 19, weight: .semibold, design: .serif))
+                    .tracking(4.0)
+                    .foregroundStyle(.primary)
+                Spacer()
+                Button { showingSearch = true } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 18, weight: .regular))
+                        .frame(width: 38, height: 38)
                 }
-                .accessibilityLabel("Gå till dagens datum")
+                .accessibilityLabel("Sök")
+                Button { appState.selectedTab = .reminders } label: {
+                    Image(systemName: "bell")
+                        .font(.system(size: 18, weight: .regular))
+                        .frame(width: 38, height: 38)
+                }
+                .accessibilityLabel("Påminnelser")
+                Button { showingNewEvent = true } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(TimelineColor.accent)
+                        .frame(width: 38, height: 38)
+                }
+                .accessibilityLabel("Skapa ny händelse")
             }
+            .foregroundStyle(.primary)
+            .padding(.horizontal, TimelineMetrics.pageHorizontal)
 
-            Button { showingSearch = true } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(ISOWeek.label(for: appState.selectedDate).uppercased())
+                    .font(.system(size: 11, weight: .bold, design: .serif))
+                    .tracking(3.0)
+                    .foregroundStyle(TimelineColor.accent)
+                Text(calendar.isDateInToday(appState.selectedDate)
+                     ? calendarWeekdayName(appState.selectedDate)
+                     : calendarWeekdayName(appState.selectedDate))
+                    .font(.system(size: 39, weight: .bold, design: .serif))
+                    .tracking(-1.3)
+                    .foregroundStyle(.primary)
+                Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
+                    .font(.system(size: 25, weight: .regular, design: .serif))
+                    .tracking(-0.5)
+                    .foregroundStyle(.primary.opacity(0.82))
             }
-            .accessibilityLabel("Sök")
-
-            Button { appState.selectedTab = .more } label: {
-                Image(systemName: "bell")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
+            .padding(.horizontal, TimelineMetrics.pageHorizontal)
+            .overlay(alignment: .trailing) {
+                if !calendar.isDateInToday(appState.selectedDate) {
+                    Button(action: onToday) {
+                        Text("Idag")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(TimelineColor.accent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(TimelineColor.accent.opacity(0.10), in: Capsule())
+                    }
+                    .padding(.trailing, TimelineMetrics.pageHorizontal)
+                    .accessibilityLabel("Gå till dagens datum")
+                }
             }
-            .accessibilityLabel("Notisinställningar")
         }
-        .padding(.horizontal, TimelineMetrics.pageHorizontal)
-        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+
+    private func calendarWeekdayName(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized
     }
 
     private func dateStrip(onSelect: @escaping (Date) -> Void) -> some View {
