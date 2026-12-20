@@ -313,7 +313,8 @@ struct CalendarOverviewView: View {
                         }
 
                         HStack(alignment: .bottom, spacing: 7) {
-                            ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
+                            ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                                let week = entry.element
                                 let count = week.reduce(0) { $0 + eventsFor($1).count }
                                 VStack(spacing: 6) {
                                     RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -355,8 +356,8 @@ struct CalendarOverviewView: View {
                 }
                 .padding(.horizontal, 3)
 
-                ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
-                    monthFlowWeek(week)
+                ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
+                    monthFlowWeek(entry.element)
                 }
             }
             .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
@@ -408,7 +409,7 @@ struct CalendarOverviewView: View {
                                 Text(date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).uppercased())
                                     .font(.system(size: 8, weight: .bold, design: .rounded))
                                     .tracking(0.5)
-                                    .foregroundStyle(selected ? Color.white.opacity(0.85) : .secondary)
+                                    .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
                                 Text(date.formatted(.dateTime.day()))
                                     .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(selected ? Color.white : (today ? TimelineColor.accent : .primary))
