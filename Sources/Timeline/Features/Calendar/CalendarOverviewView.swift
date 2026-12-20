@@ -485,6 +485,42 @@ struct CalendarOverviewView: View {
         }
     }
 
+    private var monthEvents: [AgendaItem] {
+        guard let interval = calendar.dateInterval(of: .month, for: selectedDate) else { return [] }
+        return events.filter {
+            $0.start < interval.end &&
+            $0.resolvedEndDate(using: calendar) > interval.start
+        }
+    }
+
+    private var activeMonthDays: Int {
+        CalendarActiveDayCounter.count(events, in: selectedDate, calendar: calendar)
+    }
+
+    private func eventTimeLabel(_ event: AgendaItem) -> String {
+        if event.isAllDay {
+            let end = event.resolvedEndDate(using: calendar)
+            let lastIncludedDay = end > event.start
+                ? calendar.date(byAdding: .second, value: -1, to: end) ?? end
+                : event.start
+            if !calendar.isDate(event.start, inSameDayAs: lastIncludedDay) {
+                let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
+                let endLabel = lastIncludedDay.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
+                return "Heldag · \\(startLabel)–\\(endLabel)"
+            }
+            return "Heldag"
+        }
+        let end = event.resolvedEndDate(using: calendar)
+        let startTime = event.start.formatted(date: .omitted, time: .shortened)
+        let endTime = end.formatted(date: .omitted, time: .shortened)
+        if calendar.isDate(event.start, inSameDayAs: end) {
+            return "\\(startTime)–\\(endTime)"
+        }
+        let startLabel = event.start.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
+        let endLabel = end.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "sv_SE")))
+        return "\\(startLabel)–\\(endLabel)"
+    }
+
     private var yearView: some View {
         let year = calendar.component(.year, from: selectedDate)
         let columns = Array(
