@@ -43,7 +43,7 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest exact-head verification: commit `9c0166c0bd902c2cd18f5299624455f3efe2d3f8` (`Remove duplicate iPad navigation from agenda sidebar`).
+Latest source-code verification: commit `9c0166c0bd902c2cd18f5299624455f3efe2d3f8` (`Remove duplicate iPad navigation from agenda sidebar`). The later README-only documentation commit does not change app source and has not triggered a new build.
 
 - iOS Simulator workflow [run 50634141574](https://github.com/72cbbw422f-alt/time/actions/runs/50634141574) completed successfully. The iPhone test step executed **164 tests, 0 failures**; the iPad simulator test step also completed successfully.
 - Unsigned iOS archive workflow [run 50634137825](https://github.com/72cbbw422f-alt/time/actions/runs/50634137825) completed successfully, including archive, IPA packaging and artifact upload.
