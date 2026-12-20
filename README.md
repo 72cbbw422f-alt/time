@@ -43,14 +43,13 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest exact-head verification: commit `5a4e36c9a1169ec7a200abf5cf59ac12fc903f36`.
+Latest exact-head verification: commit `9c0166c0bd902c2cd18f5299624455f3efe2d3f8` (`Remove duplicate iPad navigation from agenda sidebar`).
 
-- iOS Simulator workflow [run 50483413085](https://github.com/72cbbw422f-alt/time/actions/runs/50483413085) completed successfully.
-- **164 tests passed, 0 failures**; Xcode reported `TEST SUCCEEDED`.
-- Unsigned iOS archive workflow [run 50483407511](https://github.com/72cbbw422f-alt/time/actions/runs/50483407511) completed successfully; Xcode reported `ARCHIVE SUCCEEDED`.
+- iOS Simulator workflow [run 50634141574](https://github.com/72cbbw422f-alt/time/actions/runs/50634141574) completed successfully. The iPhone test step executed **164 tests, 0 failures**; the iPad simulator test step also completed successfully.
+- Unsigned iOS archive workflow [run 50634137825](https://github.com/72cbbw422f-alt/time/actions/runs/50634137825) completed successfully, including archive, IPA packaging and artifact upload.
 - The archive job verified bundle identifier `se.timeline.app`, the primary app icon and the compiled asset catalog before packaging.
-- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17308465291`, 669,641 bytes; SHA-256 `a1a2e16d927a738a8ad32e80d44093054eb1e2f7aa67709b4d3df098ca9054b8`.
-- Event notification refresh now consistently fetches a 60-day horizon, matching the settings screen and preventing later events from disappearing during automatic refresh.
+- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17369665493`, 687,562 bytes; SHA-256 `1188e1b7b34418a77b1b879222b33eab42ef7756b0a90200111ceccf04559aa8`. It expires 2026-12-27 13:58 UTC.
+- The latest iPad agenda correction removes the duplicate tab-navigation section from the agenda's calendar sidebar; the app-wide navigation remains in the root navigation bar.
 
 The artifact is unsigned and intended for user-side signing with FlareStore. CI does not establish successful installation, runtime behavior or physical-device validation.
 
