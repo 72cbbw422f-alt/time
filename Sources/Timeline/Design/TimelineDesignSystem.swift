@@ -61,7 +61,7 @@ enum TimelineMetrics {
 
 /// Warm editorial canvas shared by the app's primary destinations.
 struct TimelineAuroraBackground: View {
-    @Environment(\\.colorScheme) private var colorScheme
+    @Environment(\.colorScheme) private var colorScheme
 
     private var isDark: Bool { colorScheme == .dark }
 
