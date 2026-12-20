@@ -232,30 +232,37 @@ struct TimelineRootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TabView(selection: Binding(
-            get: { appState.selectedTab },
-            set: { appState.selectedTab = $0 }
-        )) {
-            AgendaView().tabItem { Label("Idag", systemImage: TimelineTab.today.symbol) }.tag(TimelineTab.today)
-            CalendarOverviewView().tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }.tag(TimelineTab.calendar)
-            TasksView().tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }.tag(TimelineTab.tasks)
-            RemindersView().tabItem { Label("Påminnelser", systemImage: TimelineTab.reminders.symbol) }.tag(TimelineTab.reminders)
-            MoreSettingsView().tabItem { Label("Mer", systemImage: TimelineTab.more.symbol) }.tag(TimelineTab.more)
-        }
-        .background { TimelineAuroraBackground() }
-        .toolbar(.hidden, for: .tabBar)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            auroraNavigation
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 5)
-        }
-        .tint(TimelineColor.accent)
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            appState.notificationService.refreshStatus()
-            appState.refreshCalendarEvents()
-            Task { await appState.refreshReminderNotifications() }
+        selectedContent
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { TimelineAuroraBackground() }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                auroraNavigation
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 5)
+            }
+            .tint(TimelineColor.accent)
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                appState.notificationService.refreshStatus()
+                appState.refreshCalendarEvents()
+                Task { await appState.refreshReminderNotifications() }
+            }
+    }
+
+    @ViewBuilder
+    private var selectedContent: some View {
+        switch appState.selectedTab {
+        case .today:
+            AgendaView()
+        case .calendar:
+            CalendarOverviewView()
+        case .tasks:
+            TasksView()
+        case .reminders:
+            RemindersView()
+        case .more:
+            MoreSettingsView()
         }
     }
 
