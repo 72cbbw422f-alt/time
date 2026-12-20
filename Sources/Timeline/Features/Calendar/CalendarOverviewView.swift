@@ -273,87 +273,212 @@ struct CalendarOverviewView: View {
     }
 
     private var monthView: some View {
-        let dates = monthGridDates
+        let dates = monthGridDates.filter {
+            calendar.isDate($0, equalTo: selectedDate, toGranularity: .month)
+        }
         let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
             Array(dates[offset..<min(offset + 7, dates.count)])
         }
         let monthTitle = selectedDate.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized
+        let activeDays = activeMonthDays
 
         return ScrollView {
-            VStack(spacing: 12) {
-                TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(monthTitle)
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(.primary)
-                            Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text("\(monthEvents.count)")
-                                .font(.title2.weight(.bold).monospacedDigit())
-                                .foregroundStyle(TimelineColor.accent)
-                            Text(monthEvents.count == 1 ? "händelse" : "händelser")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-
-                monthSummary
-
-                HStack(spacing: 4) {
-                    Text("v.")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 24)
-                    ForEach(Array(["Må", "Ti", "On", "To", "Fr", "Lö", "Sö"].enumerated()), id: \.offset) { entry in
-                        Text(entry.element)
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity)
-                    }
-                }
-                .padding(.horizontal, 4)
-
-                TimelineSectionCard(tint: TimelineColor.sky, padding: 10) {
-                    VStack(spacing: 6) {
-                        ForEach(Array(weeks.enumerated()), id: \.offset) { entry in
-                            let week = entry.element
-                            HStack(alignment: .top, spacing: 4) {
-                                if let firstDay = week.first {
-                                    Text(String(ISOWeek.number(for: firstDay)))
-                                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 24)
-                                        .padding(.vertical, 7)
-                                        .background(Color.primary.opacity(0.045), in: Capsule())
-                                        .padding(.top, 5)
-                                }
-                                HStack(alignment: .top, spacing: 4) {
-                                    ForEach(week, id: \.self) { date in
-                                        monthDayCell(date)
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                }
+            VStack(alignment: .leading, spacing: 18) {
+                // A visual month overview replaces the traditional boxed calendar grid.
+                TimelineSectionCard(tint: TimelineColor.violet, padding: 18) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("MÅNADENS FLÖDE")
+                                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                                    .tracking(2.2)
+                                    .foregroundStyle(TimelineColor.accent)
+                                Text(monthTitle)
+                                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                                    .contentTransition(.numericText())
+                                Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text("\(monthEvents.count)")
+                                    .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(TimelineColor.accent)
+                                Text("HÄNDELSER")
+                                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                                    .tracking(1.2)
+                                    .foregroundStyle(.secondary)
                             }
                         }
+
+                        HStack(alignment: .bottom, spacing: 7) {
+                            ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
+                                let count = week.reduce(0) { $0 + eventsFor($1).count }
+                                VStack(spacing: 6) {
+                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                        .fill(
+                                            LinearGradient(
+                                                colors: [TimelineColor.sky.opacity(0.55), TimelineColor.accent.opacity(0.95)],
+                                                startPoint: .bottom,
+                                                endPoint: .top
+                                            )
+                                        )
+                                        .frame(height: CGFloat(max(7, min(48, count * 5 + 7))))
+                                    Text("v.\(ISOWeek.number(for: week[0]))")
+                                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .accessibilityLabel("Vecka \(ISOWeek.number(for: week[0])), \(count) händelser")
+                            }
+                        }
+                        .frame(height: 72, alignment: .bottom)
+
+                        HStack(spacing: 0) {
+                            monthHeroMetric(value: "\(activeDays)", label: "aktiva dagar", symbol: "sparkles", tint: TimelineColor.mint)
+                            Spacer(minLength: 8)
+                            monthHeroMetric(value: "\(calendar.component(.day, from: calendar.dateInterval(of: .month, for: selectedDate)?.end ?? selectedDate) - 1)", label: "dagar", symbol: "sun.max", tint: TimelineColor.violet)
+                            Spacer(minLength: 8)
+                            monthHeroMetric(value: ISOWeek.label(for: selectedDate), label: "vald vecka", symbol: "number", tint: TimelineColor.sky)
+                        }
                     }
                 }
 
-                selectedDayPanel
-                    .padding(.top, 4)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Dagarna")
+                        .font(.title2.weight(.bold))
+                    Spacer()
+                    Text("Tryck på en dag för detaljer")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 3)
+
+                ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                    monthFlowWeek(week)
+                }
             }
-            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 12)
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
             .padding(.vertical, 12)
-            .padding(.bottom, 24)
-            .frame(maxWidth: horizontalSizeClass == .regular ? 1120 : .infinity)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 980)
             .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func monthHeroMetric(value: String, label: String, symbol: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(label, systemImage: symbol)
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(tint)
+            Text(value)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(.primary)
+        }
+    }
+
+    private func monthFlowWeek(_ dates: [Date]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                Text("v. \(ISOWeek.number(for: dates[0]))")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(TimelineColor.accent)
+                Capsule()
+                    .fill(TimelineColor.accent.opacity(0.22))
+                    .frame(height: 1)
+                Text("\(dates[0].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) – \(dates[dates.count - 1].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE"))))")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(dates, id: \.self) { date in
+                    let dayEvents = eventsFor(date)
+                    let selected = calendar.isDate(date, inSameDayAs: selectedDate)
+                    let today = calendar.isDateInToday(date)
+                    Button {
+                        withAnimation(.snappy(duration: 0.22)) {
+                            appState.selectedDate = date
+                        }
+                    } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            VStack(spacing: 3) {
+                                Text(date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).uppercased())
+                                    .font(.system(size: 8, weight: .bold, design: .rounded))
+                                    .tracking(0.5)
+                                    .foregroundStyle(selected ? Color.white.opacity(0.85) : .secondary)
+                                Text(date.formatted(.dateTime.day()))
+                                    .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(selected ? Color.white : (today ? TimelineColor.accent : .primary))
+                                if today {
+                                    Circle().fill(selected ? Color.white : TimelineColor.accent).frame(width: 5, height: 5)
+                                }
+                            }
+                            .frame(width: 42, alignment: .center)
+
+                            Rectangle()
+                                .fill(selected ? Color.white.opacity(0.65) : (dayEvents.isEmpty ? Color.primary.opacity(0.08) : TimelineColor.event(dayEvents[0]).opacity(0.65)))
+                                .frame(width: 2)
+                                .padding(.vertical, 2)
+
+                            VStack(alignment: .leading, spacing: 5) {
+                                if dayEvents.isEmpty {
+                                    Text("Luft i kalendern")
+                                        .font(.subheadline.weight(.medium))
+                                        .foregroundStyle(selected ? Color.white.opacity(0.85) : .tertiary)
+                                } else {
+                                    ForEach(Array(dayEvents.prefix(2))) { event in
+                                        HStack(spacing: 7) {
+                                            Circle()
+                                                .fill(selected ? Color.white : TimelineColor.event(event))
+                                                .frame(width: 6, height: 6)
+                                            Text(event.title)
+                                                .font(.subheadline.weight(.semibold))
+                                                .lineLimit(1)
+                                                .foregroundStyle(selected ? Color.white : .primary)
+                                            Spacer(minLength: 4)
+                                            Text(eventTimeLabel(event))
+                                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                                .foregroundStyle(selected ? Color.white.opacity(0.78) : .secondary)
+                                        }
+                                    }
+                                    if dayEvents.count > 2 {
+                                        Text("+\(dayEvents.count - 2) fler händelser")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(selected ? Color.white.opacity(0.78) : TimelineColor.accent)
+                                            .padding(.leading, 13)
+                                    }
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 11)
+                        .background {
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .fill(selected
+                                    ? AnyShapeStyle(LinearGradient(colors: [TimelineColor.accent, TimelineColor.accent.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    : AnyShapeStyle(dayEvents.isEmpty ? Color.primary.opacity(0.018) : TimelineColor.event(dayEvents[0]).opacity(0.055)))
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .strokeBorder(selected ? Color.clear : TimelineColor.sky.opacity(dayEvents.isEmpty ? 0 : 0.13), lineWidth: 1)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
+                }
+            }
+        }
+        .padding(12)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(TimelineColor.sky.opacity(0.13), lineWidth: 1)
+        }
     }
 
     private var selectedDayPanel: some View {
