@@ -174,10 +174,6 @@ struct TasksView: View {
                 }
                 Capsule().fill(TimelineColor.auroraGradient).frame(width: 92, height: 4)
             }
-                }
-                .frame(height: 5)
-                .accessibilityHidden(true)
-            }
         }
     }
 
