@@ -599,7 +599,17 @@ struct CalendarOverviewView: View {
             repeating: GridItem(.flexible(), spacing: 14),
             count: horizontalSizeClass == .regular ? 3 : 2
         )
-        let yearEvents = events.count
+        let yearEvents: Int = {
+            guard let interval = calendar.dateInterval(of: .year, for: selectedDate) else {
+                return events.count
+            }
+            // The fetch also includes adjacent-year spillover for complete ISO
+            // weeks; keep the headline total scoped to the selected calendar year.
+            return events.filter {
+                $0.start < interval.end &&
+                $0.resolvedEndDate(using: calendar) > interval.start
+            }.count
+        }()
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 TimelineSectionCard(tint: TimelineColor.violet, padding: 14) {
