@@ -61,32 +61,42 @@ enum TimelineMetrics {
 
 /// Warm editorial canvas shared by the app's primary destinations.
 struct TimelineAuroraBackground: View {
+    @Environment(\\.colorScheme) private var colorScheme
+
+    private var isDark: Bool { colorScheme == .dark }
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
                 LinearGradient(
-                    colors: [
-                        TimelineColor.navy,
-                        Color(red: 0.045, green: 0.065, blue: 0.12),
-                        Color(red: 0.10, green: 0.055, blue: 0.12)
-                    ],
+                    colors: isDark
+                        ? [
+                            TimelineColor.navy,
+                            Color(red: 0.045, green: 0.065, blue: 0.12),
+                            Color(red: 0.10, green: 0.055, blue: 0.12)
+                        ]
+                        : [
+                            Color(red: 0.965, green: 0.955, blue: 0.935),
+                            Color(red: 0.94, green: 0.95, blue: 0.965),
+                            Color(red: 0.97, green: 0.935, blue: 0.91)
+                        ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 Circle()
-                    .fill(TimelineColor.amber.opacity(0.20))
+                    .fill(TimelineColor.amber.opacity(isDark ? 0.20 : 0.12))
                     .frame(width: geometry.size.width * 0.78)
-                    .blur(radius: 82)
+                    .blur(radius: isDark ? 82 : 96)
                     .offset(x: geometry.size.width * 0.38, y: -geometry.size.height * 0.38)
                 Circle()
-                    .fill(TimelineColor.violet.opacity(0.16))
+                    .fill(TimelineColor.violet.opacity(isDark ? 0.16 : 0.09))
                     .frame(width: geometry.size.width * 0.9)
-                    .blur(radius: 95)
+                    .blur(radius: isDark ? 95 : 110)
                     .offset(x: -geometry.size.width * 0.42, y: geometry.size.height * 0.12)
                 Circle()
-                    .fill(TimelineColor.sky.opacity(0.10))
+                    .fill(TimelineColor.sky.opacity(isDark ? 0.10 : 0.08))
                     .frame(width: geometry.size.width * 0.7)
-                    .blur(radius: 90)
+                    .blur(radius: isDark ? 90 : 105)
                     .offset(x: geometry.size.width * 0.35, y: geometry.size.height * 0.48)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
