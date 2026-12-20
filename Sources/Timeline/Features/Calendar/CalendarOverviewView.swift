@@ -802,9 +802,19 @@ struct CalendarOverviewView: View {
                 end = interval?.end ?? start
             }
         case .year:
-            let interval = calendar.dateInterval(of: .year, for: selectedDate)
-            start = interval?.start ?? calendar.startOfDay(for: selectedDate)
-            end = interval?.end ?? start
+            // Mini-month grids show the complete ISO weeks at both year
+            // boundaries. Fetch those adjacent dates too, otherwise events
+            // in the visible December/January spillover cells appear missing.
+            if let interval = calendar.dateInterval(of: .year, for: selectedDate) {
+                let firstVisibleDay = ISOWeek.startDate(containing: interval.start)
+                let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) ?? interval.end
+                let lastVisibleWeek = ISOWeek.startDate(containing: lastDay)
+                start = firstVisibleDay
+                end = calendar.date(byAdding: .day, value: 7, to: lastVisibleWeek) ?? interval.end
+            } else {
+                start = calendar.startOfDay(for: selectedDate)
+                end = calendar.date(byAdding: .year, value: 1, to: start) ?? start
+            }
         }
         events = appState.calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: appState.visibleCalendarIdentifiers)
     }
