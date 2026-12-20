@@ -78,22 +78,21 @@ struct TasksView: View {
                             .buttonStyle(.borderedProminent)
                     }
                 } else {
-                    List {
-                        if !overdue.isEmpty {
-                            taskSection("Försenade", items: overdue, color: .red)
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 18) {
+                            taskSummary
+                            if !overdue.isEmpty { taskSection("Försenade", items: overdue, color: TimelineColor.rose) }
+                            if !dueToday.isEmpty { taskSection("Idag", items: dueToday, color: TimelineColor.accent) }
+                            if !upcoming.isEmpty { taskSection("Kommande", items: upcoming, color: TimelineColor.sky) }
+                            if !withoutDate.isEmpty { taskSection("Utan datum", items: withoutDate, color: TimelineColor.violet) }
                         }
-                        if !dueToday.isEmpty {
-                            taskSection("Idag", items: dueToday, color: TimelineColor.accent)
-                        }
-                        if !upcoming.isEmpty {
-                            taskSection("Kommande", items: upcoming, color: .secondary)
-                        }
-                        if !withoutDate.isEmpty {
-                            taskSection("Utan datum", items: withoutDate, color: .secondary)
-                        }
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                        .padding(.top, 14)
+                        .padding(.bottom, 28)
+                        .frame(maxWidth: 760)
+                        .frame(maxWidth: .infinity)
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
                     .refreshable { await refresh() }
                 }
             }
@@ -147,11 +146,44 @@ struct TasksView: View {
         }
     }
 
-    @ViewBuilder
+    private var taskSummary: some View {
+        TimelineSectionCard(tint: TimelineColor.violet, padding: 18) {
+            HStack(spacing: 14) {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 23, weight: .bold))
+                    .foregroundStyle(TimelineColor.auroraGradient)
+                    .frame(width: 52, height: 52)
+                    .background(TimelineColor.violet.opacity(0.14), in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Din plan i fokus").font(.headline.weight(.bold))
+                    Text("\(items.count) aktiva uppgifter").font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(dueToday.count)")
+                        .font(.system(size: 29, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(TimelineColor.accent)
+                    Text("idag").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
     private func taskSection(_ title: String, items sectionItems: [ReminderItem], color: Color) -> some View {
-        Section {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 4, height: 19)
+                Text(title).font(.title3.weight(.bold))
+                Spacer()
+                Text("\(sectionItems.count)")
+                    .font(.caption.weight(.bold).monospacedDigit())
+                    .foregroundStyle(color)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(color.opacity(0.12), in: Capsule())
+            }
             ForEach(sectionItems) { item in
-                HStack(spacing: 12) {
+                HStack(spacing: 13) {
                     Button {
                         guard service.completeReminder(item) else {
                             errorMessage = service.lastError ?? "Uppgiften kunde inte slutföras."
@@ -160,61 +192,43 @@ struct TasksView: View {
                         items.removeAll { $0.id == item.id }
                     } label: {
                         Image(systemName: "circle")
-                            .font(.title3)
+                            .font(.system(size: 23))
                             .foregroundStyle(color)
+                            .frame(width: 30, height: 40)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Markera \(item.title) som klar")
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(item.title)
-                            .font(.body.weight(.medium))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(item.title).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 6) {
+                            Image(systemName: "list.bullet")
                             Text(item.listTitle)
                             if let due = item.dueDate {
                                 Text("·")
                                 Text(due.formatted(date: .abbreviated, time: .omitted))
                             }
                             if item.priority == 1 {
-                                Text("· Hög prioritet")
-                                    .foregroundStyle(.orange)
+                                Label("Hög prioritet", systemImage: "flag.fill")
+                                    .foregroundStyle(TimelineColor.amber)
                             }
                         }
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     }
+                    Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
                 .background {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 19, style: .continuous)
                         .fill(.ultraThinMaterial)
                         .overlay {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(color.opacity(0.16), lineWidth: 0.8)
+                            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                .strokeBorder(color.opacity(0.22), lineWidth: 1)
                         }
                 }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
             }
-        } header: {
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(color)
-                    .frame(width: 7, height: 7)
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary)
-                Spacer()
-                Text("\(sectionItems.count)")
-                    .font(.caption.weight(.bold).monospacedDigit())
-                    .foregroundStyle(color)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(color.opacity(0.12), in: Capsule())
-            }
-            .textCase(nil)
-            .padding(.vertical, 7)
         }
     }
 
