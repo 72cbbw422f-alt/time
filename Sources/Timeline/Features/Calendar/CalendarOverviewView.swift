@@ -383,7 +383,7 @@ struct CalendarOverviewView: View {
     private func monthFlowWeek(_ dates: [Date]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
-                Text("v. \\(ISOWeek.number(for: dates[0]))")
+                Text("v. \(ISOWeek.number(for: dates[0]))")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundStyle(TimelineColor.accent)
                 Capsule().fill(TimelineColor.accent.opacity(0.22)).frame(height: 1)
@@ -408,7 +408,7 @@ struct CalendarOverviewView: View {
     private func weekRangeText(_ dates: [Date]) -> String {
         let first = dates[0].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
         let last = dates[dates.count - 1].formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))
-        return "\\(first) – \\(last)"
+        return "\(first) – \(last)"
     }
 
     private func monthFlowDayRow(_ date: Date) -> some View {
@@ -451,7 +451,7 @@ struct CalendarOverviewView: View {
                             monthFlowEventLabel(event, selected: selected)
                         }
                         if dayEvents.count > 2 {
-                            Text("+\\(dayEvents.count - 2) fler händelser")
+                            Text("+\(dayEvents.count - 2) fler händelser")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(selected ? Color.white.opacity(0.8) : TimelineColor.accent)
                                 .padding(.leading, 13)
@@ -468,7 +468,7 @@ struct CalendarOverviewView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\\(date.formatted(date: .complete, time: .omitted)), \\(ISOWeek.label(for: date)), \\(dayEvents.count) händelser")
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
     }
 
     private func monthFlowEventLabel(_ event: AgendaItem, selected: Bool) -> some View {
