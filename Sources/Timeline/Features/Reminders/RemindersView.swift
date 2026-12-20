@@ -135,21 +135,48 @@ struct RemindersView: View {
 
     private var reminderSummary: some View {
         TimelineSectionCard(tint: TimelineColor.sky, padding: 18) {
-            HStack(spacing: 14) {
-                Image(systemName: "bell.badge")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(TimelineColor.auroraGradient)
-                    .frame(width: 52, height: 52)
-                    .background(TimelineColor.sky.opacity(0.13), in: Circle())
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Håll koll på det viktiga").font(.headline.weight(.bold))
-                    Text("Dina aktiva listpåminnelser").font(.subheadline).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("SMÅ SAKER · STOR SKILLNAD")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .tracking(1.7)
+                            .foregroundStyle(TimelineColor.accent)
+                        Text("Påminnelser")
+                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                        Text("Det du vill komma ihåg, samlat här.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "bell.badge.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(TimelineColor.accent, TimelineColor.accent.opacity(0.16))
+                        .font(.system(size: 38))
                 }
-                Spacer(minLength: 4)
-                Text("\(items.count)")
-                    .font(.system(size: 29, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(TimelineColor.accent)
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(items.count)")
+                            .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
+                        Text("Aktiva påminnelser")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        showingNewReminder = true
+                    } label: {
+                        Label("Ny påminnelse", systemImage: "plus")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 10)
+                            .background(TimelineColor.accent.gradient, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Skapa ny påminnelse")
+                }
+                Capsule().fill(TimelineColor.auroraGradient).frame(width: 92, height: 4)
             }
         }
     }
