@@ -2,36 +2,36 @@ import SwiftUI
 import UIKit
 
 enum TimelineColor {
-    // Aurora: an ink-blue night canvas and a clean, cool daylight canvas.
-    static let accent = Color(red: 0.39, green: 0.34, blue: 0.98)
-    static let navy = Color(red: 0.025, green: 0.045, blue: 0.12)
-    static let surfaceDark = Color(red: 0.055, green: 0.085, blue: 0.19)
+    // Editorial: warm paper, ink, terracotta and restrained calendar accents.
+    static let accent = Color(red: 0.62, green: 0.24, blue: 0.13)
+    static let navy = Color(red: 0.12, green: 0.10, blue: 0.09)
+    static let surfaceDark = Color(red: 0.15, green: 0.13, blue: 0.12)
     static let canvas = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.025, green: 0.045, blue: 0.12, alpha: 1)
-            : UIColor(red: 0.955, green: 0.968, blue: 0.99, alpha: 1)
+            ? UIColor(red: 0.105, green: 0.095, blue: 0.085, alpha: 1)
+            : UIColor(red: 0.976, green: 0.953, blue: 0.922, alpha: 1)
     })
     static let card = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.075, green: 0.105, blue: 0.21, alpha: 1)
-            : UIColor(red: 0.985, green: 0.991, blue: 1.0, alpha: 1)
+            ? UIColor(red: 0.16, green: 0.145, blue: 0.13, alpha: 1)
+            : UIColor(red: 0.950, green: 0.925, blue: 0.885, alpha: 1)
     })
     static let textSecondary = Color.secondary
-    static let sky = Color(red: 0.12, green: 0.72, blue: 0.96)
-    static let mint = Color(red: 0.12, green: 0.78, blue: 0.68)
-    static let violet = Color(red: 0.57, green: 0.36, blue: 0.98)
-    static let amber = Color(red: 1.00, green: 0.65, blue: 0.30)
-    static let rose = Color(red: 0.96, green: 0.38, blue: 0.68)
+    static let sky = Color(red: 0.12, green: 0.55, blue: 0.53)
+    static let mint = Color(red: 0.35, green: 0.55, blue: 0.39)
+    static let violet = Color(red: 0.57, green: 0.39, blue: 0.47)
+    static let amber = Color(red: 0.72, green: 0.52, blue: 0.20)
+    static let rose = Color(red: 0.68, green: 0.37, blue: 0.31)
 
     static let auroraGradient = LinearGradient(
-        colors: [violet, Color(red: 0.30, green: 0.48, blue: 1.0), sky, mint],
+        colors: [accent, amber, mint],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
 
     static func event(_ category: AgendaCategory) -> Color {
         switch category {
-        case .work: Color(red: 0.12, green: 0.62, blue: 0.96)
+        case .work: sky
         case .focus: violet
         case .family: rose
         case .personal: amber
@@ -59,48 +59,17 @@ enum TimelineMetrics {
     static let dateTileRadius: CGFloat = 17
 }
 
-/// Full-screen Aurora atmosphere shared by every primary destination.
+/// Warm editorial canvas shared by the app's primary destinations.
 struct TimelineAuroraBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                TimelineColor.canvas
-                Ellipse()
-                    .fill(TimelineColor.violet.opacity(colorScheme == .dark ? 0.27 : 0.105))
-                    .frame(width: proxy.size.width * 0.92, height: proxy.size.height * 0.30)
-                    .blur(radius: colorScheme == .dark ? 90 : 82)
-                    .offset(x: proxy.size.width * 0.34, y: -proxy.size.height * 0.39)
-                Ellipse()
-                    .fill(TimelineColor.sky.opacity(colorScheme == .dark ? 0.19 : 0.085))
-                    .frame(width: proxy.size.width * 0.92, height: proxy.size.height * 0.34)
-                    .blur(radius: colorScheme == .dark ? 100 : 88)
-                    .offset(x: -proxy.size.width * 0.34, y: -proxy.size.height * 0.02)
-                Ellipse()
-                    .fill(TimelineColor.mint.opacity(colorScheme == .dark ? 0.13 : 0.065))
-                    .frame(width: proxy.size.width * 0.90, height: proxy.size.height * 0.26)
-                    .blur(radius: 92)
-                    .offset(x: proxy.size.width * 0.28, y: proxy.size.height * 0.34)
-                if colorScheme == .dark {
-                    LinearGradient(
-                        colors: [.clear, TimelineColor.navy.opacity(0.35)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
+        TimelineColor.canvas
             .ignoresSafeArea()
-        }
-        .accessibilityHidden(true)
+            .accessibilityHidden(true)
     }
 }
 
-/// Translucent surface with a subtle aurora edge and controlled depth.
+/// Quiet paper-like surface with a fine border instead of glass effects.
 struct TimelineSectionCard<Content: View>: View {
-    @Environment(\.colorScheme) private var colorScheme
     var tint: Color = TimelineColor.accent
     var padding: CGFloat = 14
     @ViewBuilder var content: Content
@@ -108,44 +77,11 @@ struct TimelineSectionCard<Content: View>: View {
     var body: some View {
         content
             .padding(padding)
-            .background {
-                RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                            .fill(
-                                LinearGradient(
-                                    colors: [
-                                        tint.opacity(colorScheme == .dark ? 0.22 : 0.105),
-                                        tint.opacity(colorScheme == .dark ? 0.075 : 0.035),
-                                        Color.clear
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                    }
-            }
+            .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                    .strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                tint.opacity(colorScheme == .dark ? 0.42 : 0.24),
-                                Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.055)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
+                    .strokeBorder(tint.opacity(0.13), lineWidth: 0.8)
             }
-            .shadow(
-                color: (colorScheme == .dark ? .black : tint).opacity(colorScheme == .dark ? 0.22 : 0.075),
-                radius: colorScheme == .dark ? 22 : 17,
-                x: 0,
-                y: colorScheme == .dark ? 10 : 7
-            )
     }
 }
 
