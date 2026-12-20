@@ -37,24 +37,29 @@ struct RemindersView: View {
                             .buttonStyle(.borderedProminent)
                     }
                 } else {
-                    List {
-                        ForEach(items) { item in
-                            reminderRow(item)
-                                .contentShape(Rectangle())
-                                .onTapGesture { editingReminder = item }
-                                .contextMenu {
-                                    Button("Redigera", systemImage: "pencil") {
-                                        editingReminder = item
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 11) {
+                            reminderSummary
+                            ForEach(items) { item in
+                                reminderRow(item)
+                                    .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+                                    .onTapGesture { editingReminder = item }
+                                    .contextMenu {
+                                        Button("Redigera", systemImage: "pencil") { editingReminder = item }
+                                        Button("Ta bort", systemImage: "trash", role: .destructive) {
+                                            pendingDelete = item
+                                            showingDeleteConfirmation = true
+                                        }
                                     }
-                                    Button("Ta bort", systemImage: "trash", role: .destructive) {
-                                        pendingDelete = item
-                                        showingDeleteConfirmation = true
-                                    }
-                                }
+                            }
                         }
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                        .padding(.top, 14)
+                        .padding(.bottom, 28)
+                        .frame(maxWidth: 760)
+                        .frame(maxWidth: .infinity)
                     }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
+                    .scrollIndicators(.hidden)
                     .refreshable { await refresh() }
                 }
             }
@@ -125,6 +130,27 @@ struct RemindersView: View {
             Button("Avbryt", role: .cancel) { pendingDelete = nil }
         } message: {
             Text(pendingDelete?.title ?? "")
+        }
+    }
+
+    private var reminderSummary: some View {
+        TimelineSectionCard(tint: TimelineColor.sky, padding: 18) {
+            HStack(spacing: 14) {
+                Image(systemName: "bell.badge")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(TimelineColor.auroraGradient)
+                    .frame(width: 52, height: 52)
+                    .background(TimelineColor.sky.opacity(0.13), in: Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Håll koll på det viktiga").font(.headline.weight(.bold))
+                    Text("Dina aktiva listpåminnelser").font(.subheadline).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Text("\(items.count)")
+                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(TimelineColor.accent)
+            }
         }
     }
 
@@ -226,8 +252,8 @@ struct RemindersView: View {
                         .strokeBorder(TimelineColor.sky.opacity(0.14), lineWidth: 0.8)
                 }
         }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 
     @MainActor
