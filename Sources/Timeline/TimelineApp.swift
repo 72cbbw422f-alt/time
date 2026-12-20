@@ -267,58 +267,44 @@ struct TimelineRootView: View {
     }
 
     private var auroraNavigation: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 0) {
             ForEach(TimelineTab.allCases) { tab in
                 let selected = appState.selectedTab == tab
                 Button {
-                    withAnimation(.snappy(duration: 0.22)) {
+                    withAnimation(.easeInOut(duration: 0.18)) {
                         appState.selectedTab = tab
                     }
                 } label: {
-                    VStack(spacing: 5) {
+                    VStack(spacing: 4) {
                         Image(systemName: tab.symbol)
-                            .font(.system(size: selected ? 20 : 19, weight: selected ? .semibold : .medium))
-                            .symbolVariant(selected ? .fill : .none)
-                            .frame(height: 23)
+                            .font(.system(size: 19, weight: selected ? .semibold : .regular))
+                            .frame(height: 22)
                         Text(tab.rawValue)
-                            .font(.system(size: 10, weight: selected ? .bold : .medium, design: .rounded))
+                            .font(.system(size: 10, weight: selected ? .bold : .medium))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.8)
                     }
-                    .foregroundStyle(selected ? TimelineColor.accent : Color.primary.opacity(0.76))
+                    .foregroundStyle(selected ? TimelineColor.accent : Color.primary.opacity(0.58))
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background {
-                        if selected {
-                            RoundedRectangle(cornerRadius: 19, style: .continuous)
-                                .fill(TimelineColor.accent.opacity(0.12))
-                                .overlay {
-                                    RoundedRectangle(cornerRadius: 19, style: .continuous)
-                                        .strokeBorder(TimelineColor.accent.opacity(0.17), lineWidth: 0.8)
-                                }
-                        }
-                    }
-                    .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+                    .padding(.top, 11)
+                    .padding(.bottom, 7)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .padding(6)
+        .padding(.horizontal, 10)
         .frame(maxWidth: 620)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay {
-            Capsule().strokeBorder(
-                LinearGradient(
-                    colors: [TimelineColor.violet.opacity(0.34), Color.primary.opacity(0.08), TimelineColor.sky.opacity(0.25)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                lineWidth: 1
-            )
-        }
-        .shadow(color: TimelineColor.navy.opacity(0.13), radius: 20, x: 0, y: 8)
         .frame(maxWidth: .infinity)
+        .background {
+            TimelineColor.canvas
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(height: 0.7)
+                }
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 }
 
