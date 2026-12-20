@@ -105,6 +105,24 @@ Last updated: 2026-12-12
 - [ ] Verify create, edit, complete and delete with real iCloud, Google/Exchange and restricted reminder lists.
 - [ ] Verify local notification permission, scheduling, cancellation and delivery on a physical iPhone.
 
+## Planned: create calendar events from images (P1)
+
+This feature is approved for the TIMELINE delivery scope.
+
+- [ ] Add “Skapa från bild” to quick event creation.
+- [ ] Accept Photos picker, camera capture and iOS share-sheet input.
+- [ ] Run Apple Vision text recognition locally on-device; no Apple Intelligence, remote AI, API key, paid service or network upload.
+- [ ] Parse Swedish-first date/time expressions and identify title, location, optional end time and notes with deterministic rules.
+- [ ] Present a review/edit screen; never save automatically from OCR.
+- [ ] Flag missing or ambiguous date/time/year fields and require explicit user confirmation.
+- [ ] Support multiple event drafts from one image.
+- [ ] Warn about likely duplicate events before saving.
+- [ ] Reuse existing writable-calendar selection, EventKit save validation and notification preferences.
+- [ ] Add unit tests for Swedish date/time edge cases, ambiguity, multiple events and duplicate checks; add UI tests for select/review/cancel/save.
+- [ ] Validate offline operation, image rotation, low-quality images, OCR errors and physical-device behavior.
+
+The chosen implementation is Apple Vision OCR plus TIMELINE-owned deterministic parsing. Vision recognizes text; it does not guarantee semantic understanding. Apple Intelligence and external AI are explicitly not dependencies.
+
 ## Known limitations
 
 The agenda reads Apple Calendar with full access and supports creating, editing and deleting events, including all-day events that use the next local midnight as their exclusive end boundary. It also reads incomplete Apple Reminders and shows due items in the continuous agenda as separate task cards; overdue reminders are grouped on the first visible day. Event cards now use the source Apple calendar color where EventKit provides a convertible color, with the category palette as fallback. Month-view event indicators use the first event's source calendar color for that day. Completing an agenda reminder updates the original Apple Reminders record. Creation and editing validate the time range; new events can be configured as open-ended daily, weekly, monthly or yearly series using EventKit recurrence rules. Existing recurring occurrences are identified from EventKit recurrence metadata. Current edit and delete operations intentionally use `.thisEvent`, so they affect only the selected occurrence; the editor explains this. There is not yet a series-wide edit/delete choice or recurrence interval/end-date editor. Recurring-occurrence deletion now names the selected occurrence explicitly. Each displayed occurrence has a distinct UI identity derived from EventKit's event identifier and original occurrence date; edit/delete re-fetch the exact occurrence using a bounded date query. Stale-edit checks include recurrence frequency, interval, original occurrence date and detached-occurrence state. Editing re-reads the live EventKit event and compares its original title, dates, location, all-day state and calendar identity before writing, rejecting stale edits rather than overwriting external changes. The editor remains open after a rejected save so the user's draft is not discarded; deletion requires explicit confirmation. Save, update and delete failures are surfaced in the UI. Without full access, deterministic in-memory preview data remains visible; quick-added preview items are not persistent.
