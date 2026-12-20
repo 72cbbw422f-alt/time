@@ -213,7 +213,7 @@ struct AgendaView: View {
             .padding(.horizontal, TimelineMetrics.pageHorizontal)
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(ISOWeek.label(for: appState.selectedDate).uppercased())
+                Text("VECKA \(ISOWeek.number(for: appState.selectedDate))")
                     .font(.system(size: 11, weight: .bold, design: .serif))
                     .tracking(3.0)
                     .foregroundStyle(TimelineColor.accent)
