@@ -212,22 +212,49 @@ struct AgendaView: View {
             .foregroundStyle(.primary)
             .padding(.horizontal, TimelineMetrics.pageHorizontal)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text("VECKA \(ISOWeek.number(for: appState.selectedDate))")
-                    .font(.system(size: 11, weight: .bold, design: .serif))
-                    .tracking(3.0)
-                    .foregroundStyle(TimelineColor.accent)
-                Text(calendarWeekdayName(appState.selectedDate))
-                    .font(.system(size: 39, weight: .bold, design: .serif))
-                    .tracking(-1.3)
-                    .foregroundStyle(.primary)
-                Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
-                    .font(.system(size: 25, weight: .regular, design: .serif))
-                    .tracking(-0.5)
-                    .foregroundStyle(.primary.opacity(0.82))
+            TimelineSectionCard(tint: TimelineColor.amber, padding: 18) {
+                ZStack(alignment: .topTrailing) {
+                    Circle()
+                        .fill(TimelineColor.amber.opacity(0.13))
+                        .frame(width: 132, height: 132)
+                        .blur(radius: 28)
+                        .offset(x: 28, y: -25)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 7) {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(TimelineColor.amber)
+                            Text(dayGreeting)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text("VECKA \\(ISOWeek.number(for: appState.selectedDate))")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .tracking(1.3)
+                                .foregroundStyle(TimelineColor.amber)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(TimelineColor.amber.opacity(0.12), in: Capsule())
+                        }
+                        Text(calendarWeekdayName(appState.selectedDate))
+                            .font(.system(size: 39, weight: .bold, design: .serif))
+                            .tracking(-1.3)
+                            .foregroundStyle(.primary)
+                        HStack(alignment: .center) {
+                            Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
+                                .font(.system(size: 23, weight: .regular, design: .serif))
+                                .foregroundStyle(.primary.opacity(0.82))
+                            Spacer()
+                            Image(systemName: "sunset.fill")
+                                .font(.system(size: 23, weight: .medium))
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(TimelineColor.amber, TimelineColor.rose)
+                                .shadow(color: TimelineColor.amber.opacity(0.30), radius: 9)
+                        }
+                    }
+                }
             }
             .padding(.horizontal, TimelineMetrics.pageHorizontal)
-            .overlay(alignment: .trailing) {
+            .overlay(alignment: .topTrailing) {
                 if !calendar.isDateInToday(appState.selectedDate) {
                     Button(action: onToday) {
                         Text("Idag")
@@ -237,12 +264,23 @@ struct AgendaView: View {
                             .padding(.vertical, 8)
                             .background(TimelineColor.accent.opacity(0.10), in: Capsule())
                     }
-                    .padding(.trailing, TimelineMetrics.pageHorizontal)
+                    .padding(.trailing, TimelineMetrics.pageHorizontal + 12)
+                    .padding(.top, 12)
                     .accessibilityLabel("Gå till dagens datum")
                 }
             }
         }
         .padding(.bottom, 2)
+    }
+
+    private var dayGreeting: String {
+        let hour = Calendar.current.component(.hour, from: .now)
+        switch hour {
+        case 5..<11: "God morgon"
+        case 11..<17: "God dag"
+        case 17..<22: "God kväll"
+        default: "Välkommen tillbaka"
+        }
     }
 
     private func calendarWeekdayName(_ date: Date) -> String {
