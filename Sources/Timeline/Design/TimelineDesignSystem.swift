@@ -1,28 +1,37 @@
 import SwiftUI
+import UIKit
 
 enum TimelineColor {
-    // Aurora identity: cool light, deep night surfaces and restrained spectral accents.
-    static let accent = Color(red: 0.30, green: 0.48, blue: 1.00)
-    static let navy = Color(red: 0.025, green: 0.035, blue: 0.095)
-    static let surfaceDark = Color(red: 0.055, green: 0.075, blue: 0.16)
-    static let canvas = Color(uiColor: .systemGroupedBackground)
-    static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    // Aurora: an ink-blue night canvas and a clean, cool daylight canvas.
+    static let accent = Color(red: 0.39, green: 0.34, blue: 0.98)
+    static let navy = Color(red: 0.025, green: 0.045, blue: 0.12)
+    static let surfaceDark = Color(red: 0.055, green: 0.085, blue: 0.19)
+    static let canvas = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.025, green: 0.045, blue: 0.12, alpha: 1)
+            : UIColor(red: 0.955, green: 0.968, blue: 0.99, alpha: 1)
+    })
+    static let card = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.075, green: 0.105, blue: 0.21, alpha: 1)
+            : UIColor(red: 0.985, green: 0.991, blue: 1.0, alpha: 1)
+    })
     static let textSecondary = Color.secondary
-    static let sky = Color(red: 0.20, green: 0.72, blue: 0.96)
-    static let mint = Color(red: 0.20, green: 0.82, blue: 0.72)
-    static let violet = Color(red: 0.60, green: 0.43, blue: 0.98)
-    static let amber = Color(red: 1.00, green: 0.68, blue: 0.35)
-    static let rose = Color(red: 0.98, green: 0.43, blue: 0.68)
+    static let sky = Color(red: 0.12, green: 0.72, blue: 0.96)
+    static let mint = Color(red: 0.12, green: 0.78, blue: 0.68)
+    static let violet = Color(red: 0.57, green: 0.36, blue: 0.98)
+    static let amber = Color(red: 1.00, green: 0.65, blue: 0.30)
+    static let rose = Color(red: 0.96, green: 0.38, blue: 0.68)
 
     static let auroraGradient = LinearGradient(
-        colors: [violet, sky, mint],
+        colors: [violet, Color(red: 0.30, green: 0.48, blue: 1.0), sky, mint],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
 
     static func event(_ category: AgendaCategory) -> Color {
         switch category {
-        case .work: Color(red: 0.25, green: 0.57, blue: 0.98)
+        case .work: Color(red: 0.12, green: 0.62, blue: 0.96)
         case .focus: violet
         case .family: rose
         case .personal: amber
@@ -45,12 +54,12 @@ enum TimelineColor {
 
 enum TimelineMetrics {
     static let pageHorizontal: CGFloat = 18
-    static let cardRadius: CGFloat = 20
-    static let cardSpacing: CGFloat = 12
-    static let dateTileRadius: CGFloat = 15
+    static let cardRadius: CGFloat = 24
+    static let cardSpacing: CGFloat = 14
+    static let dateTileRadius: CGFloat = 17
 }
 
-/// A low-contrast aurora wash that adapts to both system appearances.
+/// Full-screen Aurora atmosphere shared by every primary destination.
 struct TimelineAuroraBackground: View {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -59,20 +68,27 @@ struct TimelineAuroraBackground: View {
             ZStack {
                 TimelineColor.canvas
                 Ellipse()
-                    .fill(TimelineColor.violet.opacity(colorScheme == .dark ? 0.17 : 0.10))
-                    .frame(width: proxy.size.width * 0.95, height: proxy.size.height * 0.34)
-                    .blur(radius: 70)
-                    .offset(x: proxy.size.width * 0.28, y: -proxy.size.height * 0.36)
+                    .fill(TimelineColor.violet.opacity(colorScheme == .dark ? 0.27 : 0.105))
+                    .frame(width: proxy.size.width * 0.92, height: proxy.size.height * 0.30)
+                    .blur(radius: colorScheme == .dark ? 90 : 82)
+                    .offset(x: proxy.size.width * 0.34, y: -proxy.size.height * 0.39)
                 Ellipse()
-                    .fill(TimelineColor.sky.opacity(colorScheme == .dark ? 0.13 : 0.08))
-                    .frame(width: proxy.size.width * 0.90, height: proxy.size.height * 0.30)
-                    .blur(radius: 76)
-                    .offset(x: -proxy.size.width * 0.30, y: -proxy.size.height * 0.05)
+                    .fill(TimelineColor.sky.opacity(colorScheme == .dark ? 0.19 : 0.085))
+                    .frame(width: proxy.size.width * 0.92, height: proxy.size.height * 0.34)
+                    .blur(radius: colorScheme == .dark ? 100 : 88)
+                    .offset(x: -proxy.size.width * 0.34, y: -proxy.size.height * 0.02)
                 Ellipse()
-                    .fill(TimelineColor.mint.opacity(colorScheme == .dark ? 0.09 : 0.06))
-                    .frame(width: proxy.size.width * 0.85, height: proxy.size.height * 0.25)
-                    .blur(radius: 82)
-                    .offset(x: proxy.size.width * 0.24, y: proxy.size.height * 0.30)
+                    .fill(TimelineColor.mint.opacity(colorScheme == .dark ? 0.13 : 0.065))
+                    .frame(width: proxy.size.width * 0.90, height: proxy.size.height * 0.26)
+                    .blur(radius: 92)
+                    .offset(x: proxy.size.width * 0.28, y: proxy.size.height * 0.34)
+                if colorScheme == .dark {
+                    LinearGradient(
+                        colors: [.clear, TimelineColor.navy.opacity(0.35)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
@@ -82,7 +98,7 @@ struct TimelineAuroraBackground: View {
     }
 }
 
-/// A translucent, softly illuminated container shared by primary screens.
+/// Translucent surface with a subtle aurora edge and controlled depth.
 struct TimelineSectionCard<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     var tint: Color = TimelineColor.accent
@@ -100,8 +116,8 @@ struct TimelineSectionCard<Content: View>: View {
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        tint.opacity(colorScheme == .dark ? 0.16 : 0.105),
-                                        tint.opacity(colorScheme == .dark ? 0.035 : 0.025),
+                                        tint.opacity(colorScheme == .dark ? 0.22 : 0.105),
+                                        tint.opacity(colorScheme == .dark ? 0.075 : 0.035),
                                         Color.clear
                                     ],
                                     startPoint: .topLeading,
@@ -115,8 +131,8 @@ struct TimelineSectionCard<Content: View>: View {
                     .strokeBorder(
                         LinearGradient(
                             colors: [
-                                tint.opacity(colorScheme == .dark ? 0.32 : 0.22),
-                                Color.primary.opacity(colorScheme == .dark ? 0.075 : 0.045)
+                                tint.opacity(colorScheme == .dark ? 0.42 : 0.24),
+                                Color.primary.opacity(colorScheme == .dark ? 0.10 : 0.055)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
@@ -124,7 +140,12 @@ struct TimelineSectionCard<Content: View>: View {
                         lineWidth: 1
                     )
             }
-            .shadow(color: tint.opacity(colorScheme == .dark ? 0.075 : 0.045), radius: 16, x: 0, y: 7)
+            .shadow(
+                color: (colorScheme == .dark ? .black : tint).opacity(colorScheme == .dark ? 0.22 : 0.075),
+                radius: colorScheme == .dark ? 22 : 17,
+                x: 0,
+                y: colorScheme == .dark ? 10 : 7
+            )
     }
 }
 
@@ -134,24 +155,39 @@ struct TimelineScreenTitle: View {
     var symbol: String? = nil
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .center, spacing: 9) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 10) {
                 if let symbol {
                     Image(systemName: symbol)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: 18, weight: .semibold))
                         .foregroundStyle(TimelineColor.auroraGradient)
                 }
                 Text(title)
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    .tracking(-0.7)
+                    .tracking(-0.9)
                     .foregroundStyle(.primary)
             }
             if let subtitle {
                 Text(subtitle)
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Shared gradient capsule used for primary Aurora actions.
+struct TimelineAuroraActionStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(.headline, design: .rounded, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(TimelineColor.auroraGradient, in: Capsule())
+            .shadow(color: TimelineColor.violet.opacity(configuration.isPressed ? 0.12 : 0.28), radius: configuration.isPressed ? 5 : 13, x: 0, y: 6)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
