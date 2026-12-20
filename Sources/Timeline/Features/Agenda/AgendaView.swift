@@ -346,17 +346,6 @@ struct AgendaView: View {
     private var iPadAgenda: some View {
         NavigationSplitView {
             List {
-                Section("Navigering") {
-                    ForEach(TimelineTab.allCases) { tab in
-                        Button {
-                            appState.selectedTab = tab
-                        } label: {
-                            Label(tab.rawValue, systemImage: tab.symbol)
-                                .foregroundStyle(appState.selectedTab == tab ? TimelineColor.accent : .primary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
                 Section("Kalendrar") {
                     if appState.calendarAccess.accessState.canReadEvents {
                         ForEach(appState.calendarAccess.availableCalendars(), id: \.calendarIdentifier) { sourceCalendar in
