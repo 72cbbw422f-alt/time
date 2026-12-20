@@ -2,29 +2,29 @@ import SwiftUI
 import UIKit
 
 enum TimelineColor {
-    // Editorial: warm paper, ink, terracotta and restrained calendar accents.
-    static let accent = Color(red: 0.62, green: 0.24, blue: 0.13)
-    static let navy = Color(red: 0.12, green: 0.10, blue: 0.09)
-    static let surfaceDark = Color(red: 0.15, green: 0.13, blue: 0.12)
+    // Locked TIMELINE Aurora identity: midnight glass, warm amber and luminous accents.
+    static let accent = Color(red: 1.00, green: 0.66, blue: 0.20)
+    static let navy = Color(red: 0.025, green: 0.045, blue: 0.085)
+    static let surfaceDark = Color(red: 0.055, green: 0.075, blue: 0.125)
     static let canvas = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.105, green: 0.095, blue: 0.085, alpha: 1)
-            : UIColor(red: 0.976, green: 0.953, blue: 0.922, alpha: 1)
+            ? UIColor(red: 0.025, green: 0.045, blue: 0.085, alpha: 1)
+            : UIColor(red: 0.965, green: 0.955, blue: 0.935, alpha: 1)
     })
     static let card = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0.16, green: 0.145, blue: 0.13, alpha: 1)
-            : UIColor(red: 0.950, green: 0.925, blue: 0.885, alpha: 1)
+            ? UIColor(red: 0.075, green: 0.095, blue: 0.15, alpha: 0.78)
+            : UIColor(red: 0.99, green: 0.98, blue: 0.96, alpha: 0.88)
     })
     static let textSecondary = Color.secondary
-    static let sky = Color(red: 0.12, green: 0.55, blue: 0.53)
-    static let mint = Color(red: 0.35, green: 0.55, blue: 0.39)
-    static let violet = Color(red: 0.57, green: 0.39, blue: 0.47)
-    static let amber = Color(red: 0.72, green: 0.52, blue: 0.20)
-    static let rose = Color(red: 0.68, green: 0.37, blue: 0.31)
+    static let sky = Color(red: 0.20, green: 0.82, blue: 0.96)
+    static let mint = Color(red: 0.34, green: 0.92, blue: 0.69)
+    static let violet = Color(red: 0.76, green: 0.43, blue: 1.00)
+    static let amber = Color(red: 1.00, green: 0.68, blue: 0.22)
+    static let rose = Color(red: 1.00, green: 0.36, blue: 0.56)
 
     static let auroraGradient = LinearGradient(
-        colors: [accent, amber, mint],
+        colors: [violet, sky, mint, amber],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )
@@ -62,13 +62,42 @@ enum TimelineMetrics {
 /// Warm editorial canvas shared by the app's primary destinations.
 struct TimelineAuroraBackground: View {
     var body: some View {
-        TimelineColor.canvas
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
+        GeometryReader { geometry in
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        TimelineColor.navy,
+                        Color(red: 0.045, green: 0.065, blue: 0.12),
+                        Color(red: 0.10, green: 0.055, blue: 0.12)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                Circle()
+                    .fill(TimelineColor.amber.opacity(0.20))
+                    .frame(width: geometry.size.width * 0.78)
+                    .blur(radius: 82)
+                    .offset(x: geometry.size.width * 0.38, y: -geometry.size.height * 0.38)
+                Circle()
+                    .fill(TimelineColor.violet.opacity(0.16))
+                    .frame(width: geometry.size.width * 0.9)
+                    .blur(radius: 95)
+                    .offset(x: -geometry.size.width * 0.42, y: geometry.size.height * 0.12)
+                Circle()
+                    .fill(TimelineColor.sky.opacity(0.10))
+                    .frame(width: geometry.size.width * 0.7)
+                    .blur(radius: 90)
+                    .offset(x: geometry.size.width * 0.35, y: geometry.size.height * 0.48)
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipped()
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }
 
-/// Quiet paper-like surface with a fine border instead of glass effects.
+/// Translucent glass surface used throughout the Aurora interface.
 struct TimelineSectionCard<Content: View>: View {
     var tint: Color = TimelineColor.accent
     var padding: CGFloat = 14
@@ -77,11 +106,20 @@ struct TimelineSectionCard<Content: View>: View {
     var body: some View {
         content
             .padding(padding)
-            .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
+            .background(TimelineColor.card.opacity(0.72), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                    .strokeBorder(tint.opacity(0.13), lineWidth: 0.8)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [tint.opacity(0.42), Color.white.opacity(0.10), tint.opacity(0.12)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
             }
+            .shadow(color: tint.opacity(0.07), radius: 16, x: 0, y: 7)
     }
 }
 
