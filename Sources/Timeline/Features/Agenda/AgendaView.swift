@@ -254,8 +254,7 @@ struct AgendaView: View {
     private func dateStrip(onSelect: @escaping (Date) -> Void) -> some View {
         GeometryReader { geometry in
             let spacing: CGFloat = 7
-            let horizontalPadding = TimelineMetrics.pageHorizontal
-            let tileWidth = max(0, (geometry.size.width - horizontalPadding * 2 - spacing * 6) / 7)
+            let tileWidth = max(0, (geometry.size.width - spacing * 6) / 7)
             TabView(selection: $dateStripWeekOffset) {
                 ForEach(-52..<105, id: \.self) { weekOffset in
                     HStack(spacing: spacing) {
@@ -300,7 +299,6 @@ struct AgendaView: View {
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
-                    .padding(.horizontal, horizontalPadding)
                     .tag(weekOffset)
                 }
             }
