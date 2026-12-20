@@ -93,7 +93,7 @@ struct PlanningOverviewView: View {
                 horizonCard("60 dagar", events: next60, accent: .purple)
                 horizonCard("90 dagar", events: next90, accent: .orange)
             }
-            if let next = horizonEvents.first {
+            if let next = upcomingMilestones.first {
                 Button {
                     appState.selectedDate = next.start
                     appState.selectedTab = .today
