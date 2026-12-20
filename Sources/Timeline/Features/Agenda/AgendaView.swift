@@ -686,7 +686,19 @@ private struct ReminderAgendaCard: View {
         }
         .padding(.horizontal, 11)
         .padding(.vertical, compact ? 8 : 10)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .background {
+            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
+                        .fill(TimelineColor.accent.opacity(0.055))
+                }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
+                .strokeBorder(TimelineColor.accent.opacity(0.17), lineWidth: 1)
+        }
+        .shadow(color: TimelineColor.navy.opacity(0.06), radius: 10, x: 0, y: 4)
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(isOverdue ? Color.red : TimelineColor.accent)
@@ -760,8 +772,30 @@ private struct AgendaEventCard: View {
             .padding(.horizontal, 12)
             .padding(.vertical, compact ? 9 : 12)
         }
-        .background(TimelineColor.event(item).opacity(0.13), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
-        .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .background {
+            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    TimelineColor.event(item).opacity(0.19),
+                                    TimelineColor.event(item).opacity(0.055),
+                                    Color.clear
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
+                .strokeBorder(TimelineColor.event(item).opacity(0.28), lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
+        .shadow(color: TimelineColor.event(item).opacity(0.10), radius: 12, x: 0, y: 5)
         .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
