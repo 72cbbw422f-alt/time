@@ -58,11 +58,30 @@ struct PlanningOverviewView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    TimelineScreenTitle(
-                        title: "Överblick",
-                        subtitle: "Se mönster, möjligheter och det som väntar",
-                        symbol: "chart.bar.xaxis"
-                    )
+                    HStack(alignment: .center, spacing: 12) {
+                        TimelineScreenTitle(
+                            title: "Överblick",
+                            subtitle: "Se mönster, möjligheter och det som väntar",
+                            symbol: "chart.bar.xaxis"
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                        Button {
+                            Task { await refresh() }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(TimelineColor.accent)
+                                .frame(width: 40, height: 40)
+                                .background(.ultraThinMaterial, in: Circle())
+                                .overlay {
+                                    Circle().strokeBorder(TimelineColor.accent.opacity(0.18), lineWidth: 1)
+                                }
+                        }
+                        .disabled(isLoading)
+                        .accessibilityLabel("Uppdatera överblick")
+                        .accessibilityHint("Hämtar kalenderhändelser och påminnelser på nytt")
+                    }
                     .padding(.horizontal, 4)
                     .padding(.top, 8)
 
@@ -85,15 +104,6 @@ struct PlanningOverviewView: View {
             .background { TimelineAuroraBackground() }
             .scrollContentBackground(.hidden)
             .toolbar(.hidden, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { Task { await refresh() } } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .disabled(isLoading)
-                    .accessibilityLabel("Uppdatera överblick")
-                }
-            }
             .overlay {
                 if isLoading && events.isEmpty {
                     ProgressView("Hämtar din planering…")
