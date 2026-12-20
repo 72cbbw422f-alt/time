@@ -628,15 +628,19 @@ private struct AgendaDaySection: View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(isToday ? "Idag" : date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
-                    .font(.system(size: 19, weight: .bold))
+                    .font(.system(size: 23, weight: .bold, design: .serif))
+                    .foregroundStyle(.primary)
                 Text("· \(date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 15, weight: .regular, design: .serif))
                     .foregroundStyle(.secondary)
-                Spacer()
+                Spacer(minLength: 4)
                 Text(ISOWeek.label(for: date))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold, design: .serif))
                     .foregroundStyle(TimelineColor.accent)
             }
+            Rectangle()
+                .fill(Color.primary.opacity(0.10))
+                .frame(height: 0.7)
 
             if items.isEmpty && reminders.isEmpty {
                 Text("Inga händelser eller uppgifter")
@@ -645,16 +649,10 @@ private struct AgendaDaySection: View {
                     .padding(.vertical, 12)
             } else {
                 ForEach(items) { item in
-                    AgendaEventCard(
-                        item: item,
-                        onSelect: { onSelect(item) },
-                        onDelete: { onDelete(item) }
-                    )
+                    AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
                 }
                 ForEach(reminders) { reminder in
-                    ReminderAgendaCard(item: reminder) {
-                        onCompleteReminder(reminder)
-                    }
+                    ReminderAgendaCard(item: reminder) { onCompleteReminder(reminder) }
                 }
             }
         }
@@ -681,49 +679,29 @@ private struct ReminderAgendaCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Markera \(item.title) som klar")
-
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Image(systemName: "checklist")
-                        .font(.caption.weight(.semibold))
-                    Text(item.title)
-                        .font(.system(size: compact ? 12 : 14, weight: .semibold))
-                        .lineLimit(2)
-                }
+                Text(item.title)
+                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                    .lineLimit(2)
                 HStack(spacing: 5) {
                     Text(isOverdue ? "Försenad" : "Påminnelse")
                     Text("·")
                     Text(item.listTitle)
-                    if item.priority == 1 {
-                        Text("· Hög prioritet")
-                            .foregroundStyle(.orange)
-                    }
+                    if item.priority == 1 { Text("· Hög prioritet").foregroundStyle(TimelineColor.accent) }
                 }
                 .font(.caption2)
                 .foregroundStyle(isOverdue ? .red : .secondary)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, compact ? 8 : 10)
-        .background {
-            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                        .fill(TimelineColor.accent.opacity(0.055))
-                }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                .strokeBorder(TimelineColor.accent.opacity(0.17), lineWidth: 1)
-        }
-        .shadow(color: TimelineColor.navy.opacity(0.06), radius: 10, x: 0, y: 4)
+        .padding(.horizontal, 12)
+        .padding(.vertical, compact ? 8 : 11)
+        .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(isOverdue ? Color.red : TimelineColor.accent)
                 .frame(width: 4)
-                .padding(.vertical, 6)
+                .padding(.vertical, 8)
         }
     }
 }
@@ -737,88 +715,61 @@ private struct AgendaEventCard: View {
 
     var body: some View {
         Button(action: onSelect) {
-        HStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(TimelineColor.event(item))
-                .frame(width: 5)
-                .padding(.vertical, 7)
-
-            HStack(alignment: .center, spacing: 12) {
-                Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: compact ? 11 : 13, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary.opacity(0.85))
-                    .frame(minWidth: compact ? 42 : 48, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.title)
-                        .font(.system(size: compact ? 13 : 15, weight: .semibold))
-                        .lineLimit(2)
-                    if let place = item.locationTitle {
-                        Label(place, systemImage: "mappin")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    } else if let end = item.end {
-                        Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                    if let note = item.detail, !note.isEmpty {
-                        Text(note)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
+            HStack(spacing: 0) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(TimelineColor.event(item))
+                    .frame(width: 4)
+                HStack(alignment: .center, spacing: 12) {
+                    Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
+                        .font(.system(size: compact ? 11 : 13, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary.opacity(0.82))
+                        .frame(minWidth: compact ? 42 : 52, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.title)
+                            .font(.system(size: compact ? 13 : 16, weight: .semibold))
                             .lineLimit(2)
-                    }
-                    if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(TimelineColor.event(item))
-                                .frame(width: 6, height: 6)
-                            Text(calendarName)
-                                .font(.system(size: compact ? 9 : 10, weight: .medium))
+                            .foregroundStyle(.primary)
+                        if let place = item.locationTitle {
+                            Label(place, systemImage: "mappin")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
                                 .lineLimit(1)
+                        } else if let end = item.end {
+                            Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
                         }
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(TimelineColor.event(item).opacity(0.10), in: Capsule())
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityLabel("Kalender: \(calendarName)")
+                        if let note = item.detail, !note.isEmpty {
+                            Text(note)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                        if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
+                            HStack(spacing: 5) {
+                                Circle().fill(TimelineColor.event(item)).frame(width: 6, height: 6)
+                                Text(calendarName).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                            }
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 2)
+                            .accessibilityLabel("Kalender: \(calendarName)")
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .padding(.horizontal, 12)
+                .padding(.vertical, compact ? 9 : 12)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, compact ? 9 : 12)
-        }
-        .background {
-            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    TimelineColor.event(item).opacity(0.19),
-                                    TimelineColor.event(item).opacity(0.055),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
-                .strokeBorder(TimelineColor.event(item).opacity(0.28), lineWidth: 1)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
-        .shadow(color: TimelineColor.event(item).opacity(0.10), radius: 12, x: 0, y: 5)
-        .accessibilityElement(children: .combine)
+            .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(TimelineColor.event(item).opacity(0.12), lineWidth: 0.8)
+            }
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
         .contextMenu {
             Button("Redigera", systemImage: "pencil", action: onSelect)
             Button("Ta bort", systemImage: "trash", role: .destructive, action: onDelete)
