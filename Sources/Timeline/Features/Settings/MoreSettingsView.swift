@@ -274,7 +274,9 @@ struct MoreSettingsView: View {
             .scrollContentBackground(.hidden)
             .background { TimelineAuroraBackground() }
             .tint(TimelineColor.accent)
+            .scrollIndicators(.hidden)
             .navigationTitle("Mer")
+            .toolbarBackground(.hidden, for: .navigationBar)
             .scrollIndicators(.hidden)
         }
         .fileExporter(
