@@ -666,13 +666,39 @@ struct CalendarOverviewView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
             .background {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(TimelineColor.event(item).opacity(0.075))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(.regularMaterial)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(
+                                LinearGradient(
+                                    colors: [
+                                        TimelineColor.event(item).opacity(0.13),
+                                        .clear,
+                                        TimelineColor.violet.opacity(0.035)
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                    }
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .strokeBorder(TimelineColor.event(item).opacity(0.12), lineWidth: 0.8)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [
+                                TimelineColor.event(item).opacity(0.38),
+                                Color.white.opacity(0.10),
+                                TimelineColor.event(item).opacity(0.12)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
             }
+            .shadow(color: TimelineColor.event(item).opacity(0.055), radius: 10, x: 0, y: 4)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
