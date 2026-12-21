@@ -256,6 +256,13 @@ struct RemindersView: View {
                         Text(item.hasTime ? dueDate.formatted(date: .abbreviated, time: .shortened) : dueDate.formatted(date: .abbreviated, time: .omitted))
                             .fontWeight(.semibold)
                             .foregroundStyle(TimelineColor.sky)
+                        Text(ISOWeek.label(for: dueDate))
+                            .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(TimelineColor.violet)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(TimelineColor.violet.opacity(0.10), in: Capsule())
+                            .accessibilityLabel(ISOWeek.label(for: dueDate))
                     } else {
                         Text("Utan förfallodatum")
                             .foregroundStyle(.tertiary)
