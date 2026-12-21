@@ -131,7 +131,7 @@ struct PlanningOverviewView: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "arrow.up.right.circle.fill")
-                            .font(.title2)
+                            .font(.system(.title2, design: .serif, weight: .semibold))
                             .foregroundStyle(TimelineColor.accent)
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Nästa kalenderhändelse").font(.caption).foregroundStyle(.secondary)
@@ -199,7 +199,7 @@ struct PlanningOverviewView: View {
             sectionHeading("Smart lucka", subtitle: "Ledig tid att använda")
             HStack(spacing: 12) {
                 Image(systemName: "sparkles")
-                    .font(.title2)
+                    .font(.system(.title2, design: .serif, weight: .semibold))
                     .foregroundStyle(TimelineColor.accent)
                 VStack(alignment: .leading, spacing: 4) {
                     if let slot = nextOpenWindow {
@@ -271,7 +271,7 @@ struct PlanningOverviewView: View {
 
     private func sectionHeading(_ title: String, subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.title3.weight(.bold))
+            Text(title).font(.system(.title3, design: .serif, weight: .semibold))
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
         }
     }
