@@ -339,7 +339,7 @@ struct CalendarOverviewView: View {
                         HStack(spacing: 0) {
                             monthHeroMetric(value: "\(activeDays)", label: "aktiva dagar", symbol: "sparkles", tint: TimelineColor.mint)
                             Spacer(minLength: 8)
-                            monthHeroMetric(value: "\(calendar.component(.day, from: calendar.dateInterval(of: .month, for: selectedDate)?.end ?? selectedDate) - 1)", label: "dagar", symbol: "sun.max", tint: TimelineColor.violet)
+                            monthHeroMetric(value: "\(calendar.range(of: .day, in: .month, for: selectedDate)?.count ?? 0)", label: "dagar", symbol: "sun.max", tint: TimelineColor.violet)
                             Spacer(minLength: 8)
                             monthHeroMetric(value: ISOWeek.label(for: selectedDate), label: "vald vecka", symbol: "number", tint: TimelineColor.sky)
                         }
