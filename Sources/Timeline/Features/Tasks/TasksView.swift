@@ -156,7 +156,7 @@ struct TasksView: View {
                             .tracking(2.0)
                             .foregroundStyle(TimelineColor.accent)
                         Text("Uppgifter")
-                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                            .font(.system(size: 31, weight: .semibold, design: .serif))
                         Text("\(items.count) aktiva · \(dueToday.count) att göra idag")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
