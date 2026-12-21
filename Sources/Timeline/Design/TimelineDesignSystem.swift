@@ -83,21 +83,41 @@ struct TimelineAuroraBackground: View {
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                // Cinematic Aurora atmosphere: concentrated light sources, a deep
+                // midnight base and a restrained horizon glow behind the glass UI.
+                RadialGradient(
+                    colors: [TimelineColor.amber.opacity(isDark ? 0.24 : 0.15), .clear],
+                    center: .topTrailing,
+                    startRadius: 8,
+                    endRadius: geometry.size.width * 0.92
+                )
+                RadialGradient(
+                    colors: [TimelineColor.violet.opacity(isDark ? 0.20 : 0.10), .clear],
+                    center: .center,
+                    startRadius: 12,
+                    endRadius: geometry.size.width * 0.88
+                )
+                RadialGradient(
+                    colors: [TimelineColor.sky.opacity(isDark ? 0.13 : 0.08), .clear],
+                    center: .bottomLeading,
+                    startRadius: 4,
+                    endRadius: geometry.size.width * 0.82
+                )
                 Circle()
-                    .fill(TimelineColor.amber.opacity(isDark ? 0.20 : 0.12))
-                    .frame(width: geometry.size.width * 0.78)
-                    .blur(radius: isDark ? 82 : 96)
-                    .offset(x: geometry.size.width * 0.38, y: -geometry.size.height * 0.38)
+                    .fill(TimelineColor.amber.opacity(isDark ? 0.14 : 0.07))
+                    .frame(width: geometry.size.width * 0.66)
+                    .blur(radius: isDark ? 105 : 120)
+                    .offset(x: geometry.size.width * 0.40, y: -geometry.size.height * 0.28)
                 Circle()
-                    .fill(TimelineColor.violet.opacity(isDark ? 0.16 : 0.09))
-                    .frame(width: geometry.size.width * 0.9)
-                    .blur(radius: isDark ? 95 : 110)
-                    .offset(x: -geometry.size.width * 0.42, y: geometry.size.height * 0.12)
-                Circle()
-                    .fill(TimelineColor.sky.opacity(isDark ? 0.10 : 0.08))
-                    .frame(width: geometry.size.width * 0.7)
-                    .blur(radius: isDark ? 90 : 105)
-                    .offset(x: geometry.size.width * 0.35, y: geometry.size.height * 0.48)
+                    .fill(TimelineColor.violet.opacity(isDark ? 0.12 : 0.06))
+                    .frame(width: geometry.size.width * 0.84)
+                    .blur(radius: isDark ? 115 : 130)
+                    .offset(x: -geometry.size.width * 0.40, y: geometry.size.height * 0.22)
+                LinearGradient(
+                    colors: [.clear, TimelineColor.navy.opacity(isDark ? 0.30 : 0.015), .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .clipped()
@@ -116,8 +136,8 @@ struct TimelineSectionCard<Content: View>: View {
     var body: some View {
         content
             .padding(padding)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
-            .background(TimelineColor.card.opacity(0.72), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
+            .background(TimelineColor.card.opacity(0.84), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius, style: .continuous)
                     .strokeBorder(
@@ -147,7 +167,7 @@ struct TimelineScreenTitle: View {
                         .foregroundStyle(TimelineColor.auroraGradient)
                 }
                 Text(title)
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .font(.system(.largeTitle, design: .serif, weight: .bold))
                     .tracking(-0.9)
                     .foregroundStyle(.primary)
             }
@@ -165,7 +185,7 @@ struct TimelineScreenTitle: View {
 struct TimelineAuroraActionStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, design: .rounded, weight: .semibold))
+            .font(.system(.headline, design: .serif, weight: .semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)
