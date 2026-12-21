@@ -143,7 +143,7 @@ struct RemindersView: View {
                             .tracking(1.7)
                             .foregroundStyle(TimelineColor.accent)
                         Text("Påminnelser")
-                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                            .font(.system(size: 31, weight: .semibold, design: .serif))
                         Text("Det du vill komma ihåg, samlat här.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
