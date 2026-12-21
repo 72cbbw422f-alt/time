@@ -69,7 +69,7 @@ struct CalendarOverviewView: View {
                         Spacer(minLength: 4)
                         VStack(spacing: 3) {
                             Text(periodTitle)
-                                .font(.system(.headline, design: .rounded, weight: .bold))
+                                .font(.system(.headline, design: .serif, weight: .semibold))
                                 .contentTransition(.numericText())
                                 .multilineTextAlignment(.center)
                             Text(mode == .month ? ISOWeek.label(for: selectedDate) : "TIMELINE · \(mode.rawValue.lowercased())")
@@ -138,7 +138,7 @@ struct CalendarOverviewView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(selectedDate.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
-                                .font(.title2.weight(.bold))
+                                .font(.system(.title2, design: .serif, weight: .semibold))
                             Text(selectedDate.formatted(.dateTime.day().month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -189,7 +189,7 @@ struct CalendarOverviewView: View {
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(ISOWeek.label(for: selectedDate))
-                                .font(.title2.weight(.bold))
+                                .font(.system(.title2, design: .serif, weight: .semibold))
                                 .foregroundStyle(TimelineColor.accent)
                             Text(ISOWeek.weekRangeLabel(for: selectedDate))
                                 .font(.subheadline)
@@ -294,7 +294,7 @@ struct CalendarOverviewView: View {
                                     .tracking(2.2)
                                     .foregroundStyle(TimelineColor.accent)
                                 Text(monthTitle)
-                                    .font(.system(size: 29, weight: .bold, design: .rounded))
+                                    .font(.system(size: 31, weight: .semibold, design: .serif))
                                     .contentTransition(.numericText())
                                 Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
                                     .font(.caption.weight(.medium))
@@ -348,7 +348,7 @@ struct CalendarOverviewView: View {
 
                 HStack(alignment: .firstTextBaseline) {
                     Text("Dagarna")
-                        .font(.title2.weight(.bold))
+                        .font(.system(.title2, design: .serif, weight: .semibold))
                     Spacer()
                     Text("Tryck på en dag för detaljer")
                         .font(.caption)
@@ -544,7 +544,7 @@ struct CalendarOverviewView: View {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(String(year))
-                                .font(.largeTitle.weight(.bold))
+                                .font(.system(.largeTitle, design: .serif, weight: .bold))
                             Text("Årsöversikt · ISO-veckor")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
