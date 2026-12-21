@@ -251,10 +251,25 @@ struct TasksView: View {
                 .padding(.vertical, 12)
                 .background {
                     RoundedRectangle(cornerRadius: 19, style: .continuous)
-                        .fill(.ultraThinMaterial)
+                        .fill(.regularMaterial)
                         .overlay {
                             RoundedRectangle(cornerRadius: 19, style: .continuous)
-                                .strokeBorder(color.opacity(0.22), lineWidth: 1)
+                                .fill(LinearGradient(
+                                    colors: [color.opacity(0.10), .clear, TimelineColor.violet.opacity(0.035)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                        }
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 19, style: .continuous)
+                                .strokeBorder(
+                                    LinearGradient(
+                                        colors: [color.opacity(0.38), Color.white.opacity(0.10), color.opacity(0.12)],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ),
+                                    lineWidth: 0.9
+                                )
                         }
                 }
             }
