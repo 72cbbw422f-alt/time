@@ -1,5 +1,6 @@
 import SwiftUI
 import EventKit
+import UIKit
 
 struct MoreSettingsView: View {
     @Environment(TimelineAppState.self) private var appState
@@ -190,9 +191,17 @@ struct MoreSettingsView: View {
 
                     LabeledContent("Schemalagda notiser", value: "\(appState.notificationService.pendingCount)")
                     if appState.notificationService.authorizationStatus == .denied {
-                        Text("Notiser är avstängda för TIMELINE i iOS-inställningarna.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Notiser är avstängda för TIMELINE i iOS-inställningarna. Aktivera notiser där för att få både påminnelse- och kalendernotiser.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Button {
+                                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+                                UIApplication.shared.open(url)
+                            } label: {
+                                Label("Öppna iOS-inställningar", systemImage: "arrow.up.right.square")
+                            }
+                        }
                     }
                 } header: {
                     Text("Notiser")
