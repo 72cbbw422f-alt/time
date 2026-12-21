@@ -280,10 +280,25 @@ struct RemindersView: View {
         .padding(.vertical, 10)
         .background {
             RoundedRectangle(cornerRadius: 15, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(.regularMaterial)
                 .overlay {
                     RoundedRectangle(cornerRadius: 15, style: .continuous)
-                        .strokeBorder(TimelineColor.sky.opacity(0.14), lineWidth: 0.8)
+                        .fill(LinearGradient(
+                            colors: [TimelineColor.sky.opacity(0.09), .clear, TimelineColor.violet.opacity(0.035)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [TimelineColor.sky.opacity(0.34), Color.white.opacity(0.10), TimelineColor.violet.opacity(0.10)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.9
+                        )
                 }
         }
         .padding(.horizontal, 14)
