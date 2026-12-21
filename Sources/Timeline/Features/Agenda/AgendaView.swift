@@ -421,7 +421,7 @@ struct AgendaView: View {
                         TimelineBrandMark(size: 48)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(calendar.isDateInToday(appState.selectedDate) ? "Idag och framåt" : "Agenda")
-                                .font(.largeTitle.bold())
+                                .font(.system(.largeTitle, design: .serif, weight: .bold))
                             Text("\(appState.selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: appState.selectedDate))")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
