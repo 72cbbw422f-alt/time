@@ -675,8 +675,12 @@ private struct ReminderAgendaCard: View {
     let onComplete: () -> Void
 
     private var isOverdue: Bool {
-        guard let dueDate = item.dueDate else { return false }
-        return dueDate < Calendar.current.startOfDay(for: .now)
+        ReminderDueDateGroup.classify(
+            dueDate: item.dueDate,
+            hasTime: item.hasTime,
+            now: .now,
+            calendar: .current
+        ) == .overdue
     }
 
     var body: some View {
