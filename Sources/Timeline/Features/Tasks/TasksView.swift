@@ -229,6 +229,13 @@ struct TasksView: View {
                             if let due = item.dueDate {
                                 Text("·")
                                 Text(due.formatted(date: .abbreviated, time: .omitted))
+                                Text(ISOWeek.label(for: due))
+                                    .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(TimelineColor.violet)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(TimelineColor.violet.opacity(0.10), in: Capsule())
+                                    .accessibilityLabel(ISOWeek.label(for: due))
                             }
                             if item.priority == 1 {
                                 Label("Hög prioritet", systemImage: "flag.fill")
