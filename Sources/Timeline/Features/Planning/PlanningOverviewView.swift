@@ -136,7 +136,7 @@ struct PlanningOverviewView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("Nästa kalenderhändelse").font(.caption).foregroundStyle(.secondary)
                             Text(next.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                            Text(next.start.formatted(date: .abbreviated, time: next.isAllDay ? .omitted : .shortened))
+                            Text("\(next.start.formatted(date: .abbreviated, time: next.isAllDay ? .omitted : .shortened)) · \(ISOWeek.label(for: next.start))")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
