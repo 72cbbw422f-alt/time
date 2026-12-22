@@ -13,13 +13,23 @@ struct OCRSupplementaryDetails: Equatable {
         )
         // Appointment confirmations commonly identify the venue as "hos [clinic]".
         // Use this only when no explicit location label exists and one unambiguous phrase is found.
-        let inferredLocation = uniqueValueAfterHos(in: text)
+        let inferredLocation = hasExplicitLocationLabel(in: text)
+            ? nil
+            : uniqueValueAfterHos(in: text)
         let location = labelledLocation ?? inferredLocation
         let notes = uniqueValue(
             in: text,
             labels: ["anteckning", "anteckningar", "notes", "info"]
         )
         return OCRSupplementaryDetails(location: location, notes: notes)
+    }
+
+    private static func hasExplicitLocationLabel(in text: String) -> Bool {
+        let labels = ["plats", "adress", "location", "address"]
+        let escapedLabels = labels.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+        let pattern = #"(?im)^[ \t]*(?:"# + escapedLabels + #")[ \t]*:"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
+        return regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
 
     private static func uniqueValueAfterHos(in text: String) -> String? {
