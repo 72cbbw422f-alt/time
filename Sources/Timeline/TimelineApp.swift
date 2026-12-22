@@ -86,7 +86,7 @@ final class TimelineAppState {
         calendarItems = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
         calendarDataRevision &+= 1
         isLoadingCalendar = false
-        if refreshEventNotifications {
+        if refreshNotifications {
             Task { await refreshEventNotifications() }
         }
     }
