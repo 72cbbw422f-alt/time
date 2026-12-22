@@ -87,4 +87,21 @@ final class OCRSupplementaryDetailsTests: XCTestCase {
         XCTAssertEqual(details.location, "Folktandvården Hudiksvall")
     }
 
+
+    func testConflictingExplicitLocationsAreNotReplacedByInferredHosLocation() {
+        let details = OCRSupplementaryDetails.extract(
+            from: "Plats: Kulturhuset\\nAdress: Storgatan 4\\nMöte hos Folktandvården Hudiksvall."
+        )
+
+        XCTAssertNil(details.location)
+    }
+
+    func testEmptyExplicitLocationLabelDoesNotFallBackToInferredHosLocation() {
+        let details = OCRSupplementaryDetails.extract(
+            from: "Plats:\\nBesök hos Folktandvården Hudiksvall."
+        )
+
+        XCTAssertNil(details.location)
+    }
+
 }
