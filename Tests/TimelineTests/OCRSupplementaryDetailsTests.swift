@@ -90,7 +90,7 @@ final class OCRSupplementaryDetailsTests: XCTestCase {
 
     func testConflictingExplicitLocationsAreNotReplacedByInferredHosLocation() {
         let details = OCRSupplementaryDetails.extract(
-            from: "Plats: Kulturhuset\\nAdress: Storgatan 4\\nMöte hos Folktandvården Hudiksvall."
+            from: "Plats: Kulturhuset\nAdress: Storgatan 4\nMöte hos Folktandvården Hudiksvall."
         )
 
         XCTAssertNil(details.location)
@@ -98,7 +98,7 @@ final class OCRSupplementaryDetailsTests: XCTestCase {
 
     func testEmptyExplicitLocationLabelDoesNotFallBackToInferredHosLocation() {
         let details = OCRSupplementaryDetails.extract(
-            from: "Plats:\\nBesök hos Folktandvården Hudiksvall."
+            from: "Plats:\nBesök hos Folktandvården Hudiksvall."
         )
 
         XCTAssertNil(details.location)
