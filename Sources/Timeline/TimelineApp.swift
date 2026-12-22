@@ -68,12 +68,14 @@ final class TimelineAppState {
         isLoadingCalendar = false
     }
 
-    func refreshCalendarEvents() {
+    func refreshCalendarEvents(refreshEventNotifications: Bool = true) {
         calendarAccess.refreshAuthorizationStatus()
         guard isCalendarConnected else {
             calendarItems = []
             calendarDataRevision &+= 1
-            Task { await refreshEventNotifications() }
+            if refreshEventNotifications {
+                Task { await refreshEventNotifications() }
+            }
             return
         }
 
@@ -84,7 +86,9 @@ final class TimelineAppState {
         calendarItems = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
         calendarDataRevision &+= 1
         isLoadingCalendar = false
-        Task { await refreshEventNotifications() }
+        if refreshEventNotifications {
+            Task { await refreshEventNotifications() }
+        }
     }
 
     @discardableResult
@@ -160,7 +164,9 @@ final class TimelineAppState {
             eventsEnabled: backup.eventNotificationsEnabled,
             leadTimeMinutes: backup.eventLeadTimeMinutes
         )
-        refreshCalendarEvents()
+        // The explicit notification refresh below owns this restore cycle.
+        // Avoid scheduling a second 60-day EventKit fetch from the calendar refresh.
+        refreshCalendarEvents(refreshEventNotifications: false)
         await refreshReminderNotifications()
         await refreshEventNotifications()
     }
