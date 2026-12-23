@@ -453,3 +453,32 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - Additional source audit: calendar overview refresh is debounced by 150 ms and cancels superseded refresh tasks. Day/week/month fetch ranges use calendar interval arithmetic; month mode explicitly fetches the complete ISO-week grid, including adjacent-month dates. Year mode fetches the calendar-year interval. EventKit provider behavior for cross-year multi-day events still requires real-account device validation.
 - Reminder fetch still treats a nil EventKit callback as an empty result because the callback does not expose a distinct error value. A zero-result fetch must not be presented as proof that remote synchronization succeeded; offline/provider-failure validation remains open.
 - No application source changes were made in this follow-up. PR #25 remains draft and unmerged.
+
+
+
+## Exact-head verification and notification-path audit – 2026-12-23
+
+- Exact PR head reviewed: `1a69e6ed1edb0c4a715c99657987442154976e32`.
+- iOS Simulator workflow [51160972045](https://github.com/72cbbw422f-alt/time/actions/runs/51160972045), attempt 3, completed successfully.
+- iPhone simulator: **170 tests, 0 failures**; Xcode reported `TEST SUCCEEDED`.
+- iPad simulator: **170 tests, 0 failures**; Xcode reported `TEST SUCCEEDED`.
+- Unsigned FlareStore archive workflow [51160959680](https://github.com/72cbbw422f-alt/time/actions/runs/51160959680) completed successfully for the same exact head. Archive, IPA packaging and artifact upload all passed.
+- Artifact `TIMELINE-FlareStore-unsigned`: ID `17589754400`, 701,894 bytes, SHA-256 `f93b52c34a90d027285158ded3e97e3dca20afcd6a49030d7e7fbb6301e4e9be`; expires 2026-12-29 20:36 UTC. It is unsigned and has not been installed or validated on a physical device.
+
+### Calendar notification source audit
+
+- The Settings screen's `upcomingCalendarEvents()` fetches from the current time through 60 days ahead and applies `visibleCalendarIdentifiers`.
+- Enabling calendar notifications and changing their lead time both use this same 60-day query. The central `TimelineAppState.refreshEventNotifications()` path uses the same range and calendar visibility filter.
+- This confirms that the settings path does not accidentally limit scheduling to the 15-day agenda display window.
+- Calendar visibility changes trigger an agenda refresh and a notification refresh, so hidden calendars are excluded from both displayed events and newly scheduled event notifications.
+- Event notification dates are resolved separately from EventKit fetching: timed events use the configured 5/15/30/60-minute lead time; all-day events use 09:00 local time. Past notification dates are not scheduled.
+- The source audit found no justified code change in this path. Do not refactor EventKit fetching onto background executors without a deliberate concurrency design and device validation.
+
+### Remaining release gates
+
+- Physical iPhone and iPad install/launch and visual comparison against the locked Aurora reference.
+- Real iCloud, Google and Exchange calendar validation, especially multi-day events crossing December/January and recurring/detached occurrences.
+- Physical notification delivery, permission changes, camera/Photos OCR, VoiceOver/Dynamic Type, orientation and performance checks.
+- The Xcode supported-interface-orientations warning remains unresolved pending device rotation validation.
+
+**Status:** exact-head automated iPhone/iPad tests and unsigned archive packaging pass. Physical-device and provider validation remain outstanding. Keep PR #25 open, draft and unmerged.
