@@ -144,7 +144,9 @@ struct TimelineSearchView: View {
         if appState.reminderAccess.accessState.canReadReminders {
             let fetchedReminders = await appState.reminderAccess.fetchIncompleteReminders()
             guard revision == loadRevision else { return }
-            reminders = fetchedReminders
+            if let fetchedReminders {
+                reminders = fetchedReminders
+            }
         } else {
             reminders = []
         }
