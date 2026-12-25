@@ -482,3 +482,32 @@ Reviewed `ImageTextRecognizer`, `OCRReadingOrder`, `OCRSupplementaryDetails`, `N
 - The Xcode supported-interface-orientations warning remains unresolved pending device rotation validation.
 
 **Status:** exact-head automated iPhone/iPad tests and unsigned archive packaging pass. Physical-device and provider validation remain outstanding. Keep PR #25 open, draft and unmerged.
+
+
+## Follow-up audit – EventKit refresh and backup validation – 2026-12-25
+
+Reviewed the current branch source for `TimelineAppState`, `RemindersView`, `ReminderAccessService`, `PreferencesBackup`, and `PreferencesBackupTests`.
+
+### Confirmed from source and unit tests
+
+- The app observes `.EKEventStoreChanged`, increments a revision, refreshes calendar events and refreshes reminder notifications.
+- The Reminders screen refreshes on appearance, on EventKit store changes, via pull-to-refresh, and via its toolbar refresh action.
+- Reminder reads clear a previous CRUD error before fetching. The UI displays a load error when `lastError` is set.
+- Reminder and event notifications use separate serialized operation queues and revision guards to prevent stale queued work from overwriting newer scheduling requests.
+- Preference backup validates schema version, appearance, supported event lead times, identifier length/count, duplicate identifiers and empty identifiers.
+- Unit tests cover backup round-trip and malformed/unsupported preference payloads.
+
+### Still unverified / release gates
+
+- EventKit's asynchronous reminder callback supplies an optional result but no explicit error in this implementation. A nil result is currently represented as an empty list. The UI therefore cannot distinguish a genuinely empty result from an unavailable/failed provider response. This requires device/account testing and a deliberate error-state design; do not silently label a provider failure as “no reminders”.
+- EventKit change notifications and a successful fetch do not prove that iCloud, Google or Exchange has completed remote synchronization. Validate delayed/offline/reconnected provider behavior on physical devices and real accounts.
+- Backup tests validate decoding and data constraints, not end-to-end Files export/import or restore behavior on iPhone/iPad.
+- No source change was justified by this audit. Preserve the existing implementation until a reproducible provider or UI defect is observed.
+
+### CI note – current branch head
+
+- Latest branch head at review: `56ddb84d5b41cddd5bda0e85fe713227e63125ca`.
+- Unsigned archive workflow succeeded on that head, but this is not a signed, installable distribution.
+- iOS simulator workflow run [51341715669](https://github.com/72cbbw422f-alt/time/actions/runs/51341715669) was cancelled on both attempts before test steps started. This is an infrastructure cancellation, not a reported test assertion failure, but it does not verify the latest head.
+- The preceding app-code commit `1a69e6ed1edb0c4a715c99657987442154976e32` passed 170 iPhone and 170 iPad simulator test executions.
+- PR #25 remains open and draft. Do not merge or distribute an IPA until current-head CI and physical-device/account QA are complete.
