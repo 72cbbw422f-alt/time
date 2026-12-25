@@ -254,7 +254,7 @@ final class ReminderAccessService {
         }
     }
 
-    func fetchIncompleteReminders() async -> [ReminderItem] {
+    func fetchIncompleteReminders() async -> [ReminderItem]? {
         // Clear a previous CRUD error before a fresh read. Otherwise the
         // Reminders and Tasks screens can keep showing a stale error after
         // the next successful fetch.
@@ -270,7 +270,12 @@ final class ReminderAccessService {
 
         return await withCheckedContinuation { continuation in
             eventStore.fetchReminders(matching: predicate) { reminders in
-                let items = (reminders ?? []).compactMap { reminder -> ReminderItem? in
+                guard let reminders else {
+                    self.lastError = "Påminnelser kunde inte hämtas från Apple Påminnelser. Dina befintliga notiser lämnas oförändrade."
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let items = reminders.compactMap { reminder -> ReminderItem? in
                     let identifier = reminder.calendarItemIdentifier
                     let dueComponents = reminder.dueDateComponents
                     let dueDate = dueComponents.flatMap { components in
