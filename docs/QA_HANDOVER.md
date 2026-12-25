@@ -531,3 +531,20 @@ Reviewed the current branch source for `TimelineAppState`, `RemindersView`, `Rem
 - `project.yml` currently sets the bundle identifier to `se.timeline.app` and automatic signing style, but the repository workflow contains no Apple signing credentials, export options, App Store Connect API integration or TestFlight upload step.
 - Do not add signing secrets or alter the distribution workflow until the owner confirms the active Apple Developer team/account and the intended signing method. Keep credentials out of the repository and logs.
 - Apple/TestFlight migration is a separate release phase after physical-device and provider QA. PR #25 remains open, draft and unmerged.
+
+
+## Exact-head verification – 2026-12-25 (dba50a3)
+
+- PR #25 head at this verification: `dba50a343a798040acefbbc49e6d4559483b4c07` on `feature/local-image-event-capture`.
+- iOS Simulator workflow [51788987995](https://github.com/72cbbw422f-alt/time/actions/runs/51788987995) completed successfully: **170 iPhone tests and 170 iPad tests, 0 failures on each**; Xcode reported `TEST SUCCEEDED`.
+- Unsigned archive workflow [51788978704](https://github.com/72cbbw422f-alt/time/actions/runs/51788978704) completed successfully. Archive, IPA packaging and artifact upload passed.
+- Artifact `TIMELINE-FlareStore-unsigned`, ID `17849777312`, 701,881 bytes, SHA-256 `29b19cef153303c76d9ddceb6560d7e1be48491c0d7aa114add70e36faad0b9c`; expires 2027-01-01 13:07 UTC. **Unsigned only**; not installed or validated on a physical device.
+- These exact-head results supersede the earlier 4e24b35 verification section above. The later docs-only commit still requires its own exact-head workflow check before the branch can be called green at that newer SHA.
+
+### Reminder-fetch source audit
+
+- EventKit's `fetchReminders(matching:completion:)` supplies an optional reminder array but no separate error parameter. Apple's documentation does not define `nil` as a specific provider failure; its sample code also handles the array as optional. Keep the current mapping unchanged until behavior is reproduced on physical devices and real accounts.
+- The current UI can therefore display an empty state for a nil callback. This is a known ambiguity, not proof that the remote account is empty or synchronized.
+- Validate online/offline transitions, delayed provider sync and reconnect on iCloud, Google and Exchange accounts before designing a distinct provider-error state.
+
+**Release status:** automated iPhone/iPad simulator tests and unsigned archive packaging pass at the exact head above. Physical-device, account-provider, notification, OCR, accessibility, backup and signing gates remain open. PR #25 stays open, draft and unmerged.
