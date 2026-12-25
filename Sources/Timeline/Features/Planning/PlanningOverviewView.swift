@@ -337,7 +337,9 @@ struct PlanningOverviewView: View {
             // Never let an older response replace the latest reminder snapshot.
             guard revision == refreshRevision else { return }
             if let fetchedReminders {
+                if let fetchedReminders {
                 reminders = fetchedReminders
+            }
             }
         } else {
             reminders = []
