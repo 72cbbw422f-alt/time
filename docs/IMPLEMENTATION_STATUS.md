@@ -306,3 +306,18 @@ This change is included in the consolidated image-capture pull request so calend
 - The artifact is unsigned and intended for the owner's FlareStore signing process. Archive success does not prove installation or runtime behavior on a physical device.
 - Physical iPhone/iPad layout and accessibility checks, real EventKit provider synchronization, reminder-provider error behavior, notification delivery, and camera/Photos/Vision OCR quality remain open validation gates.
 - PR #25 remains open, draft and unmerged.
+
+
+## Exact branch-head verification – 2026-12-25 (dba50a3)
+
+- PR #25 head: `dba50a343a798040acefbbc49e6d4559483b4c07` on `feature/local-image-event-capture`.
+- iOS Simulator workflow [51788987995](https://github.com/72cbbw422f-alt/time/actions/runs/51788987995) completed successfully: **170 tests on iPhone and 170 on iPad, 0 failures on each**; Xcode reported `TEST SUCCEEDED`.
+- Unsigned archive workflow [51788978704](https://github.com/72cbbw422f-alt/time/actions/runs/51788978704) completed successfully, including archive, unsigned IPA packaging and artifact upload.
+- Artifact `TIMELINE-FlareStore-unsigned`, ID `17849777312`, 701,881 bytes, SHA-256 `29b19cef153303c76d9ddceb6560d7e1be48491c0d7aa114add70e36faad0b9c`; expires 2027-01-01 13:07 UTC. It is unsigned and has not been installed or validated on a physical device.
+- This supersedes the older 2026-12-19 verification note above. Keep PR #25 open, draft and unmerged.
+
+### Reminder fetch semantics audit
+
+- `ReminderAccessService.fetchIncompleteReminders()` receives EventKit's optional `[EKReminder]?` callback and currently maps `nil` to an empty array.
+- Apple's current API documentation describes the optional callback result but does not define `nil` as a distinct provider/network error. Apple's sample code also treats the array as optional. No safe error classification or source change is justified from documentation alone.
+- Physical-device testing with iCloud, Google and Exchange accounts, including offline/delayed sync and reconnect, remains required. Do not claim that a successful callback proves remote synchronization is complete.
