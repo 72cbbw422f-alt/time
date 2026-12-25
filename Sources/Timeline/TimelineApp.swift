@@ -181,6 +181,7 @@ final class TimelineAppState {
         }
         let reminders = await reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
+        guard let reminders else { return }
         await notificationService.refreshScheduledReminders(reminders)
     }
 
