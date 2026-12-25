@@ -20,6 +20,84 @@ struct MoreSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                introSection
+                planningSection
+                appearanceSection
+                calendarSection
+                reminderListsSection
+                reminderNotificationsSection
+                calendarNotificationsSection
+                backupSection
+                aboutSection
+            .scrollContentBackground(.hidden)
+            .background { TimelineAuroraBackground() }
+            .tint(TimelineColor.accent)
+            .scrollIndicators(.hidden)
+            .navigationTitle("Mer")
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .scrollIndicators(.hidden)
+        }
+        .fileExporter(
+            isPresented: $isExportingBackup,
+            document: backupDocument,
+            contentType: .json,
+            defaultFilename: "TIMELINE-installningar"
+        ) { result in
+            if case .failure(let error) = result {
+                backupMessage = "Säkerhetskopian kunde inte exporteras: \(error.localizedDescription)"
+            }
+            backupDocument = nil
+        }
+        .fileImporter(
+            isPresented: $isImportingBackup,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            handleBackupImport(result)
+        }
+        .confirmationDialog(
+            "Ersätta TIMELINE:s inställningar?",
+            isPresented: $isConfirmingRestore,
+            titleVisibility: .visible
+        ) {
+            Button("Återställ inställningar", role: .destructive) {
+                guard let backup = pendingBackup else { return }
+                Task {
+                    await appState.restorePreferences(from: backup)
+                    loadCalendars()
+                    loadReminderLists()
+                    pendingBackup = nil
+                    backupMessage = "TIMELINE:s inställningar har återställts."
+                }
+            }
+            Button("Avbryt", role: .cancel) { pendingBackup = nil }
+        } message: {
+            Text("Nuvarande tema, kalenderfilter, standardval och notisinställningar ersätts. Dina Apple-händelser och påminnelser påverkas inte.")
+        }
+        .alert("Säkerhetskopia", isPresented: Binding(
+            get: { backupMessage != nil },
+            set: { if !$0 { backupMessage = nil } }
+        )) {
+            Button("OK") { backupMessage = nil }
+        } message: {
+            Text(backupMessage ?? "")
+        }
+        .task {
+            refreshSettingsData()
+            await appState.refreshReminderNotifications()
+            await appState.refreshEventNotifications()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            // Permissions and default lists may have changed in iOS Settings
+            // while TIMELINE was inactive.
+            refreshSettingsData()
+            appState.notificationService.refreshStatus()
+        }
+    }
+
+
+    private var introSection: some View {
                 Section {
                     TimelineSectionCard(tint: TimelineColor.violet, padding: 18) {
                         HStack(spacing: 14) {
@@ -41,6 +119,9 @@ struct MoreSettingsView: View {
                     .listRowSeparator(.hidden)
                 }
 
+    }
+
+    private var planningSection: some View {
                 Section("Planering") {
                     NavigationLink {
                         PlanningOverviewView()
@@ -49,6 +130,9 @@ struct MoreSettingsView: View {
                     }
                 }
 
+    }
+
+    private var appearanceSection: some View {
                 Section("Utseende") {
                     Picker("Tema", selection: Binding(
                         get: { appState.appearance },
@@ -60,6 +144,9 @@ struct MoreSettingsView: View {
                     }
                 }
 
+    }
+
+    private var calendarSection: some View {
                 Section {
                     if appState.calendarAccess.accessState.canReadEvents {
                         if calendars.isEmpty {
@@ -107,6 +194,9 @@ struct MoreSettingsView: View {
                     Text("Dölj kalendrar som du inte vill se i agendan och kalenderns vyer. Händelserna finns kvar i Apple Kalender.")
                 }
 
+    }
+
+    private var reminderListsSection: some View {
                 Section {
                     if appState.reminderAccess.accessState.canReadReminders {
                         if reminderLists.isEmpty {
@@ -144,6 +234,9 @@ struct MoreSettingsView: View {
                     Text("Välj var nya påminnelser ska sparas. Befintliga påminnelser behåller alltid sin nuvarande lista.")
                 }
 
+    }
+
+    private var reminderNotificationsSection: some View {
                 Section {
                     Toggle(isOn: Binding(
                         get: { appState.notificationService.isEnabled },
@@ -214,6 +307,9 @@ struct MoreSettingsView: View {
                     Text("TIMELINE schemalägger notiser för kommande daterade Apple-påminnelser. Datum utan angiven tid får en notis klockan 09.00. Högst 30 kommande påminnelser schemaläggs åt gången.")
                 }
 
+    }
+
+    private var calendarNotificationsSection: some View {
                 Section {
                     Toggle(isOn: Binding(
                         get: { appState.notificationService.eventNotificationsEnabled },
@@ -261,6 +357,9 @@ struct MoreSettingsView: View {
                     Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 30 kommande händelser schemaläggs åt gången.")
                 }
 
+    }
+
+    private var backupSection: some View {
                 Section {
                     Button {
                         backupDocument = PreferencesBackupDocument(backup: appState.makePreferencesBackup())
@@ -279,77 +378,14 @@ struct MoreSettingsView: View {
                     Text("Exporten innehåller TIMELINE:s tema, kalenderfilter, standardval och notisinställningar. Händelser och påminnelser i Apple Kalender och Apple Påminnelser ingår inte. Import ersätter motsvarande TIMELINE-inställningar efter bekräftelse.")
                 }
 
+    }
+
+    private var aboutSection: some View {
                 Section("Om TIMELINE") {
                     LabeledContent("Version", value: "Förhandsversion")
                     LabeledContent("Kalenderdata", value: "Apple Kalender")
                     LabeledContent("Påminnelser", value: "Apple Påminnelser")
                 }
-            }
-            .scrollContentBackground(.hidden)
-            .background { TimelineAuroraBackground() }
-            .tint(TimelineColor.accent)
-            .scrollIndicators(.hidden)
-            .navigationTitle("Mer")
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollIndicators(.hidden)
-        }
-        .fileExporter(
-            isPresented: $isExportingBackup,
-            document: backupDocument,
-            contentType: .json,
-            defaultFilename: "TIMELINE-installningar"
-        ) { result in
-            if case .failure(let error) = result {
-                backupMessage = "Säkerhetskopian kunde inte exporteras: \(error.localizedDescription)"
-            }
-            backupDocument = nil
-        }
-        .fileImporter(
-            isPresented: $isImportingBackup,
-            allowedContentTypes: [.json],
-            allowsMultipleSelection: false
-        ) { result in
-            handleBackupImport(result)
-        }
-        .confirmationDialog(
-            "Ersätta TIMELINE:s inställningar?",
-            isPresented: $isConfirmingRestore,
-            titleVisibility: .visible
-        ) {
-            Button("Återställ inställningar", role: .destructive) {
-                guard let backup = pendingBackup else { return }
-                Task {
-                    await appState.restorePreferences(from: backup)
-                    loadCalendars()
-                    loadReminderLists()
-                    pendingBackup = nil
-                    backupMessage = "TIMELINE:s inställningar har återställts."
-                }
-            }
-            Button("Avbryt", role: .cancel) { pendingBackup = nil }
-        } message: {
-            Text("Nuvarande tema, kalenderfilter, standardval och notisinställningar ersätts. Dina Apple-händelser och påminnelser påverkas inte.")
-        }
-        .alert("Säkerhetskopia", isPresented: Binding(
-            get: { backupMessage != nil },
-            set: { if !$0 { backupMessage = nil } }
-        )) {
-            Button("OK") { backupMessage = nil }
-        } message: {
-            Text(backupMessage ?? "")
-        }
-        .task {
-            refreshSettingsData()
-            await appState.refreshReminderNotifications()
-            await appState.refreshEventNotifications()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            // Permissions and default lists may have changed in iOS Settings
-            // while TIMELINE was inactive.
-            refreshSettingsData()
-            appState.notificationService.refreshStatus()
-        }
     }
 
     private func handleBackupImport(_ result: Result<[URL], Error>) {
