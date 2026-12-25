@@ -336,7 +336,9 @@ struct PlanningOverviewView: View {
             // A newer refresh may have started while EventKit was fetching.
             // Never let an older response replace the latest reminder snapshot.
             guard revision == refreshRevision else { return }
-            reminders = fetchedReminders
+            if let fetchedReminders {
+                reminders = fetchedReminders
+            }
         } else {
             reminders = []
             if loadError == nil {
