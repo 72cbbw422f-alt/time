@@ -338,6 +338,11 @@ struct PlanningOverviewView: View {
             guard revision == refreshRevision else { return }
             if let fetchedReminders {
                 reminders = fetchedReminders
+            } else if loadError == nil {
+                // Keep the last known reminder snapshot visible, but make the
+                // failed refresh explicit instead of presenting stale data as fresh.
+                loadError = appState.reminderAccess.lastError
+                    ?? "Påminnelser kunde inte hämtas från Apple Påminnelser."
             }
         } else {
             reminders = []
