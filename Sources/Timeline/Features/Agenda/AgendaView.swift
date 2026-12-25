@@ -604,7 +604,9 @@ struct AgendaView: View {
         }
         let fetchedItems = await appState.reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
-        reminderItems = fetchedItems
+        if let fetchedItems {
+            reminderItems = fetchedItems
+        }
     }
 
     private func calendarDots(for date: Date) -> [Color] {
