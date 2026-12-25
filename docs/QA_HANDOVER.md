@@ -511,3 +511,23 @@ Reviewed the current branch source for `TimelineAppState`, `RemindersView`, `Rem
 - iOS simulator workflow run [51341715669](https://github.com/72cbbw422f-alt/time/actions/runs/51341715669) was cancelled on both attempts before test steps started. This is an infrastructure cancellation, not a reported test assertion failure, but it does not verify the latest head.
 - The preceding app-code commit `1a69e6ed1edb0c4a715c99657987442154976e32` passed 170 iPhone and 170 iPad simulator test executions.
 - PR #25 remains open and draft. Do not merge or distribute an IPA until current-head CI and physical-device/account QA are complete.
+
+
+
+## Exact-head verification – 2026-12-25 (latest)
+
+- PR #25 head: `4e24b3567716fc568d8c5973a198ae7653740e73` on `feature/local-image-event-capture`.
+- iOS Simulator workflow [51783928015](https://github.com/72cbbw422f-alt/time/actions/runs/51783928015) completed successfully for this exact head.
+- iPhone simulator: **170 tests, 0 failures**; Xcode reported `TEST SUCCEEDED`.
+- iPad simulator: **170 tests, 0 failures**; Xcode reported `TEST SUCCEEDED`.
+- Unsigned archive workflow [51783922992](https://github.com/72cbbw422f-alt/time/actions/runs/51783922992) also completed successfully for the same exact head. Archive, IPA packaging and artifact upload all passed.
+- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17847778886`, 701,881 bytes, SHA-256 `29b19cef153303c76d9ddceb6560d7e1be48491c0d7aa114add70e36faad0b9c`; expires 2027-01-01 12:20 UTC.
+- The artifact is **unsigned**. Successful archive and packaging do not establish device installation, signing, TestFlight upload, runtime behavior or physical-device QA.
+- This exact head supersedes the older CI note above that described run `51341715669` as cancelled before tests started. That earlier cancellation was later followed by a successful exact-head run.
+
+### Signing and Apple distribution readiness
+
+- The current `unsigned-ipa.yml` workflow deliberately archives with `CODE_SIGNING_ALLOWED=NO` and packages the app for FlareStore. It is not a TestFlight workflow.
+- `project.yml` currently sets the bundle identifier to `se.timeline.app` and automatic signing style, but the repository workflow contains no Apple signing credentials, export options, App Store Connect API integration or TestFlight upload step.
+- Do not add signing secrets or alter the distribution workflow until the owner confirms the active Apple Developer team/account and the intended signing method. Keep credentials out of the repository and logs.
+- Apple/TestFlight migration is a separate release phase after physical-device and provider QA. PR #25 remains open, draft and unmerged.
