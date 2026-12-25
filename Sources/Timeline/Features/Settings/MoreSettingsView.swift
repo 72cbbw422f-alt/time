@@ -150,11 +150,16 @@ struct MoreSettingsView: View {
                         set: { enabled in
                             isUpdatingNotifications = true
                             Task {
-                                var reminders: [ReminderItem] = []
-                                if enabled && appState.reminderAccess.accessState.canReadReminders {
-                                    reminders = await appState.reminderAccess.fetchIncompleteReminders()
+                                if enabled {
+                                    guard appState.reminderAccess.accessState.canReadReminders,
+                                          let reminders = await appState.reminderAccess.fetchIncompleteReminders() else {
+                                        isUpdatingNotifications = false
+                                        return
+                                    }
+                                    _ = await appState.notificationService.setEnabled(true, reminders: reminders)
+                                } else {
+                                    _ = await appState.notificationService.setEnabled(false, reminders: [])
                                 }
-                                _ = await appState.notificationService.setEnabled(enabled, reminders: reminders)
                                 isUpdatingNotifications = false
                             }
                         }
