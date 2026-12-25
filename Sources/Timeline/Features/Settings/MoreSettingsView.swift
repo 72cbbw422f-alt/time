@@ -29,6 +29,7 @@ struct MoreSettingsView: View {
                 calendarNotificationsSection
                 backupSection
                 aboutSection
+            }
             .scrollContentBackground(.hidden)
             .background { TimelineAuroraBackground() }
             .tint(TimelineColor.accent)
