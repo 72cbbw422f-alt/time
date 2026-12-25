@@ -319,6 +319,11 @@ struct RemindersView: View {
         loadError = nil
         let fetchedItems = await service.fetchIncompleteReminders()
         guard revision == refreshRevision else { return }
+        guard let fetchedItems else {
+            loadError = service.lastError
+            isLoading = false
+            return
+        }
         items = fetchedItems
         loadError = service.lastError
         isLoading = false
