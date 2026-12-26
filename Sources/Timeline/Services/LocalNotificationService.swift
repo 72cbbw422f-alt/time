@@ -84,13 +84,20 @@ final class LocalNotificationService {
         guard revision == reminderRequestRevision else { return false }
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
+        var scheduleSucceeded = true
         await enqueueReminderOperation {
-            guard revision == self.reminderRequestRevision else { return }
-            if enabled { await self.performReminderSchedule(reminders) }
-            else { await self.removeAllNotifications(withPrefix: "timeline.reminder.") }
+            guard revision == self.reminderRequestRevision else {
+                scheduleSucceeded = false
+                return
+            }
+            if enabled {
+                scheduleSucceeded = await self.performReminderSchedule(reminders)
+            } else {
+                await self.removeAllNotifications(withPrefix: "timeline.reminder.")
+            }
         }
         refreshStatus()
-        return revision == reminderRequestRevision
+        return revision == reminderRequestRevision && scheduleSucceeded
     }
 
     @discardableResult
@@ -240,7 +247,8 @@ final class LocalNotificationService {
         await next.value
     }
 
-    private func performReminderSchedule(_ reminders: [ReminderItem]) async {
+    @discardableResult
+    private func performReminderSchedule(_ reminders: [ReminderItem]) async -> Bool {
         let upcoming = NotificationSchedulePlanner.reminders(
             reminders,
             now: .now,
@@ -278,6 +286,7 @@ final class LocalNotificationService {
             await removeNotifications(withPrefix: "timeline.reminder.", keeping: desiredIdentifiers)
         }
         refreshStatus()
+        return !didFailToAddRequest
     }
 
     @discardableResult
