@@ -234,14 +234,17 @@ final class LocalNotificationService {
     }
 
     private func performReminderSchedule(_ reminders: [ReminderItem]) async {
-        await removeNotifications(withPrefix: "timeline.reminder.")
         let upcoming = NotificationSchedulePlanner.reminders(
             reminders,
             now: .now,
             calendar: .current,
             limit: Self.maximumScheduledReminders
         )
+        let desiredIdentifiers = Set(upcoming.map { "timeline.reminder.\($0.item.id)" })
+        var didFailToAddRequest = false
 
+        // Add or replace desired requests before pruning obsolete ones. If iOS
+        // rejects any request, keep the old schedule rather than clearing it.
         for (item, date) in upcoming {
             let content = UNMutableNotificationContent()
             content.title = "Påminnelse"
@@ -259,14 +262,18 @@ final class LocalNotificationService {
                     trigger: trigger
                 ))
             } catch {
+                didFailToAddRequest = true
                 lastError = error.localizedDescription
             }
+        }
+
+        if !didFailToAddRequest {
+            await removeNotifications(withPrefix: "timeline.reminder.", keeping: desiredIdentifiers)
         }
         refreshStatus()
     }
 
     private func performEventSchedule(_ events: [AgendaItem]) async {
-        await removeNotifications(withPrefix: "timeline.event.")
         let upcoming = NotificationSchedulePlanner.events(
             events,
             now: .now,
@@ -274,7 +281,11 @@ final class LocalNotificationService {
             calendar: .current,
             limit: Self.maximumScheduledEvents
         )
+        let desiredIdentifiers = Set(upcoming.map { "timeline.event.\($0.item.id)" })
+        var didFailToAddRequest = false
 
+        // Keep obsolete requests until every replacement has been accepted.
+        // This avoids losing the existing event schedule on a partial failure.
         for (item, date) in upcoming {
             let content = UNMutableNotificationContent()
             content.title = item.isAllDay ? "Heldagshändelse idag" : "Händelse snart"
@@ -292,15 +303,26 @@ final class LocalNotificationService {
                     trigger: trigger
                 ))
             } catch {
+                didFailToAddRequest = true
                 lastError = error.localizedDescription
             }
+        }
+
+        if !didFailToAddRequest {
+            await removeNotifications(withPrefix: "timeline.event.", keeping: desiredIdentifiers)
         }
         refreshStatus()
     }
 
     private func removeNotifications(withPrefix prefix: String) async {
+        await removeNotifications(withPrefix: prefix, keeping: [])
+    }
+
+    private func removeNotifications(withPrefix prefix: String, keeping identifiersToKeep: Set<String>) async {
         let requests = await center.pendingNotificationRequests()
-        let identifiers = requests.filter { $0.identifier.hasPrefix(prefix) }.map(\.identifier)
+        let identifiers = requests
+            .filter { $0.identifier.hasPrefix(prefix) && !identifiersToKeep.contains($0.identifier) }
+            .map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
