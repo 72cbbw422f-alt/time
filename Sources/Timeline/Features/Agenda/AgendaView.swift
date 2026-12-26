@@ -1,5 +1,7 @@
 import SwiftUI
 import EventKit
+import PhotosUI
+import UIKit
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
@@ -133,83 +135,162 @@ struct AgendaView: View {
     }
 
     private var iPhoneAgenda: some View {
-        ZStack(alignment: .bottomTrailing) {
-            TimelineColor.canvas.ignoresSafeArea()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        header
-                        dateStrip { date in
-                            withAnimation(.snappy(duration: 0.25)) {
-                                appState.selectedDate = date
-                                proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
-                            }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            appState.selectedDate = .now
+                            proxy.scrollTo(calendar.startOfDay(for: .now), anchor: .top)
                         }
-                        calendarConnectionBanner
-                        VStack(alignment: .leading, spacing: 22) {
-                            ForEach(visibleDates, id: \.self) { date in
-                                AgendaDaySection(
-                                    date: date,
-                                    items: itemsFor(date),
-                                    reminders: remindersFor(date),
-                                    isToday: calendar.isDateInToday(date),
-                                    onSelect: { editingItem = $0 },
-                                    onDelete: { pendingDelete = $0 },
-                                    onCompleteReminder: completeReminder
-                                )
-                                .id(calendar.startOfDay(for: date))
-                            }
-                        }
-                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
-                        .padding(.bottom, 100)
                     }
-                }
-                .scrollIndicators(.hidden)
-            }
+                    dateStrip { date in
+                        withAnimation(.snappy(duration: 0.25)) {
+                            appState.selectedDate = date
+                            proxy.scrollTo(calendar.startOfDay(for: date), anchor: .top)
+                        }
+                    }
+                    .padding(.horizontal, TimelineMetrics.pageHorizontal)
 
-            addButton
-                .padding(.trailing, 22)
-                .padding(.bottom, 20)
+                    calendarConnectionBanner
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+
+                    VStack(alignment: .leading, spacing: 25) {
+                        ForEach(visibleDates, id: \.self) { date in
+                            AgendaDaySection(
+                                date: date,
+                                items: itemsFor(date),
+                                reminders: remindersFor(date),
+                                isToday: calendar.isDateInToday(date),
+                                onSelect: { editingItem = $0 },
+                                onDelete: { pendingDelete = $0 },
+                                onCompleteReminder: completeReminder
+                            )
+                            .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                            .id(calendar.startOfDay(for: date))
+                        }
+                    }
+                    // Extra scroll range is deliberate: the final row must clear
+                    // the system home indicator and the fixed tab bar.
+                    .padding(.bottom, 28)
+                }
+                .padding(.top, 8)
+            }
+            .scrollIndicators(.hidden)
+            .background(TimelineAuroraBackground())
         }
-        
     }
 
-    private var header: some View {
-        HStack(spacing: 10) {
-            TimelineBrandMark(size: 38)
-
-            Text("TIMELINE")
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .tracking(3.2)
-                .foregroundStyle(.primary)
-
-            Spacer()
-
-            Button { showingSearch = true } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
+    private func header(onToday: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 10) {
+                Text("TIMELINE")
+                    .font(.system(size: 19, weight: .semibold, design: .serif))
+                    .tracking(4.0)
+                    .foregroundStyle(.primary)
+                Spacer()
+                Button { showingSearch = true } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 18, weight: .regular))
+                        .frame(width: 38, height: 38)
+                }
+                .accessibilityLabel("Sök")
+                Button { appState.selectedTab = .reminders } label: {
+                    Image(systemName: "bell")
+                        .font(.system(size: 18, weight: .regular))
+                        .frame(width: 38, height: 38)
+                }
+                .accessibilityLabel("Påminnelser")
+                Button { showingNewEvent = true } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(TimelineColor.accent)
+                        .frame(width: 38, height: 38)
+                }
+                .accessibilityLabel("Skapa ny händelse")
             }
-            .accessibilityLabel("Sök")
+            .foregroundStyle(.primary)
+            .padding(.horizontal, TimelineMetrics.pageHorizontal)
 
-            Button { appState.selectedTab = .more } label: {
-                Image(systemName: "bell")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 40, height: 40)
-                    .contentShape(Rectangle())
+            TimelineSectionCard(tint: TimelineColor.amber, padding: 18) {
+                ZStack(alignment: .topTrailing) {
+                    Circle()
+                        .fill(TimelineColor.amber.opacity(0.13))
+                        .frame(width: 132, height: 132)
+                        .blur(radius: 28)
+                        .offset(x: 28, y: -25)
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 7) {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(TimelineColor.amber)
+                            Text(dayGreeting)
+                                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Text("VECKA \\(ISOWeek.number(for: appState.selectedDate))")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .tracking(1.3)
+                                .foregroundStyle(TimelineColor.amber)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(TimelineColor.amber.opacity(0.12), in: Capsule())
+                        }
+                        Text(calendarWeekdayName(appState.selectedDate))
+                            .font(.system(size: 39, weight: .bold, design: .serif))
+                            .tracking(-1.3)
+                            .foregroundStyle(.primary)
+                        HStack(alignment: .center) {
+                            Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
+                                .font(.system(size: 23, weight: .regular, design: .serif))
+                                .foregroundStyle(.primary.opacity(0.82))
+                            Spacer()
+                            Image(systemName: "sunset.fill")
+                                .font(.system(size: 23, weight: .medium))
+                                .symbolRenderingMode(.palette)
+                                .foregroundStyle(TimelineColor.amber, TimelineColor.rose)
+                                .shadow(color: TimelineColor.amber.opacity(0.30), radius: 9)
+                        }
+                    }
+                }
             }
-            .accessibilityLabel("Notisinställningar")
+            .padding(.horizontal, TimelineMetrics.pageHorizontal)
+            .overlay(alignment: .topTrailing) {
+                if !calendar.isDateInToday(appState.selectedDate) {
+                    Button(action: onToday) {
+                        Text("Idag")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(TimelineColor.accent)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(TimelineColor.accent.opacity(0.10), in: Capsule())
+                    }
+                    .padding(.trailing, TimelineMetrics.pageHorizontal + 12)
+                    .padding(.top, 12)
+                    .accessibilityLabel("Gå till dagens datum")
+                }
+            }
         }
-        .padding(.horizontal, TimelineMetrics.pageHorizontal)
-        .padding(.top, 8)
+        .padding(.bottom, 2)
+    }
+
+    private var dayGreeting: String {
+        let hour = Calendar.current.component(.hour, from: .now)
+        return switch hour {
+        case 5..<11: "God morgon"
+        case 11..<17: "God dag"
+        case 17..<22: "God kväll"
+        default: "Välkommen tillbaka"
+        }
+    }
+
+    private func calendarWeekdayName(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized
     }
 
     private func dateStrip(onSelect: @escaping (Date) -> Void) -> some View {
         GeometryReader { geometry in
             let spacing: CGFloat = 7
-            let horizontalPadding = TimelineMetrics.pageHorizontal
-            let tileWidth = max(0, (geometry.size.width - horizontalPadding * 2 - spacing * 6) / 7)
+            let tileWidth = max(0, (geometry.size.width - spacing * 6) / 7)
             TabView(selection: $dateStripWeekOffset) {
                 ForEach(-52..<105, id: \.self) { weekOffset in
                     HStack(spacing: spacing) {
@@ -254,7 +335,6 @@ struct AgendaView: View {
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
-                    .padding(.horizontal, horizontalPadding)
                     .tag(weekOffset)
                 }
             }
@@ -304,17 +384,6 @@ struct AgendaView: View {
     private var iPadAgenda: some View {
         NavigationSplitView {
             List {
-                Section("Navigering") {
-                    ForEach(TimelineTab.allCases) { tab in
-                        Button {
-                            appState.selectedTab = tab
-                        } label: {
-                            Label(tab.rawValue, systemImage: tab.symbol)
-                                .foregroundStyle(appState.selectedTab == tab ? TimelineColor.accent : .primary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
                 Section("Kalendrar") {
                     if appState.calendarAccess.accessState.canReadEvents {
                         ForEach(appState.calendarAccess.availableCalendars(), id: \.calendarIdentifier) { sourceCalendar in
@@ -346,68 +415,94 @@ struct AgendaView: View {
             .navigationTitle("TIMELINE")
             .listStyle(.sidebar)
         } detail: {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(calendar.isDateInToday(appState.selectedDate) ? "Idag och framåt" : "Agenda")
-                            .font(.largeTitle.bold())
-                        Text("\(appState.selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: appState.selectedDate))")
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button {
-                        appState.selectedDate = .now
-                    } label: {
-                        Text("Idag")
-                    }
-                    .buttonStyle(.bordered)
-                    Button {
-                        showingNewEvent = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-
-                dateStrip { appState.selectedDate = $0 }
-                calendarConnectionBanner
-
-                HStack(alignment: .top, spacing: 12) {
-                    ForEach(visibleDates, id: \.self) { date in
-                        VStack(alignment: .leading, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
-                                    .font(.headline)
-                                Text("\(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) · \(ISOWeek.label(for: date))")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(10)
-                            .background(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
-
-                            ForEach(itemsFor(date)) { item in
-                                AgendaEventCard(
-                                    item: item,
-                                    compact: true,
-                                    onSelect: { editingItem = item },
-                                    onDelete: { pendingDelete = item }
-                                )
-                            }
-                            ForEach(remindersFor(date)) { reminder in
-                                ReminderAgendaCard(item: reminder, compact: true) {
-                                    completeReminder(reminder)
-                                }
-                            }
-                            Spacer(minLength: 0)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    HStack(spacing: 14) {
+                        TimelineBrandMark(size: 48)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(calendar.isDateInToday(appState.selectedDate) ? "Idag och framåt" : "Agenda")
+                                .font(.system(.largeTitle, design: .serif, weight: .bold))
+                            Text("\(appState.selectedDate.formatted(date: .complete, time: .omitted)) · \(ISOWeek.label(for: appState.selectedDate))")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                         }
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        Spacer(minLength: 16)
+                        Button {
+                            appState.selectedDate = .now
+                        } label: {
+                            Label("Idag", systemImage: "calendar")
+                        }
+                        .buttonStyle(.bordered)
+                        Button {
+                            showingNewEvent = true
+                        } label: {
+                            Image(systemName: "plus")
+                                .font(.headline)
+                                .frame(width: 22, height: 22)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityLabel("Skapa ny händelse")
+                    }
+
+                    TimelineSectionCard(tint: TimelineColor.violet, padding: 8) {
+                        dateStrip { appState.selectedDate = $0 }
+                    }
+                    calendarConnectionBanner
+
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 190), spacing: 14, alignment: .top)],
+                        alignment: .leading,
+                        spacing: 14
+                    ) {
+                        ForEach(visibleDates, id: \.self) { date in
+                            TimelineSectionCard(
+                                tint: calendar.isDateInToday(date) ? TimelineColor.accent : TimelineColor.sky,
+                                padding: 12
+                            ) {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(calendar.isDateInToday(date) ? "Idag" : date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "sv_SE"))).capitalized)
+                                            .font(.headline)
+                                        Text("\(date.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "sv_SE")))) · \(ISOWeek.label(for: date))")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(10)
+                                    .background(calendar.isDateInToday(date) ? TimelineColor.accent.opacity(0.14) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+
+                                    ForEach(itemsFor(date)) { item in
+                                        AgendaEventCard(
+                                            item: item,
+                                            compact: true,
+                                            onSelect: { editingItem = item },
+                                            onDelete: { pendingDelete = item }
+                                        )
+                                    }
+                                    ForEach(remindersFor(date)) { reminder in
+                                        ReminderAgendaCard(item: reminder, compact: true) {
+                                            completeReminder(reminder)
+                                        }
+                                    }
+                                    if itemsFor(date).isEmpty && remindersFor(date).isEmpty {
+                                        Text("Inget planerat")
+                                            .font(.caption)
+                                            .foregroundStyle(.tertiary)
+                                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+                            }
+                        }
                     }
                 }
-                Spacer()
+                .padding(24)
+                .frame(maxWidth: 1440, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .top)
+                .padding(.bottom, 28)
             }
-            .padding(24)
-            .background(TimelineColor.canvas.ignoresSafeArea())
+            .scrollIndicators(.hidden)
+            .background { TimelineAuroraBackground() }
         }
         .tint(TimelineColor.accent)
     }
@@ -472,19 +567,6 @@ struct AgendaView: View {
         }
     }
 
-    private var addButton: some View {
-        Button {
-            showingNewEvent = true
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 58, height: 58)
-                .background(TimelineColor.accent, in: Circle())
-                .shadow(color: TimelineColor.accent.opacity(0.28), radius: 12, y: 5)
-        }
-        .accessibilityLabel("Lägg till händelse")
-    }
 
     private func remindersFor(_ date: Date) -> [ReminderItem] {
         guard appState.reminderAccess.accessState.canReadReminders else { return [] }
@@ -522,7 +604,9 @@ struct AgendaView: View {
         }
         let fetchedItems = await appState.reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
-        reminderItems = fetchedItems
+        if let fetchedItems {
+            reminderItems = fetchedItems
+        }
     }
 
     private func calendarDots(for date: Date) -> [Color] {
@@ -537,7 +621,7 @@ struct AgendaView: View {
     private func itemsFor(_ date: Date) -> [AgendaItem] {
         let interval = CalendarDayInterval(containing: date, calendar: calendar)
         return displayedItems
-            .filter { interval.overlaps(start: $0.start, end: $0.end ?? $0.start) }
+            .filter { interval.overlaps($0, calendar: calendar) }
             .sorted { $0.start < $1.start }
     }
 }
@@ -556,15 +640,19 @@ private struct AgendaDaySection: View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 Text(isToday ? "Idag" : date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "sv_SE"))).capitalized)
-                    .font(.system(size: 19, weight: .bold))
+                    .font(.system(size: 23, weight: .bold, design: .serif))
+                    .foregroundStyle(.primary)
                 Text("· \(date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 15, weight: .regular, design: .serif))
                     .foregroundStyle(.secondary)
-                Spacer()
+                Spacer(minLength: 4)
                 Text(ISOWeek.label(for: date))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold, design: .serif))
                     .foregroundStyle(TimelineColor.accent)
             }
+            Rectangle()
+                .fill(Color.primary.opacity(0.10))
+                .frame(height: 0.7)
 
             if items.isEmpty && reminders.isEmpty {
                 Text("Inga händelser eller uppgifter")
@@ -573,16 +661,10 @@ private struct AgendaDaySection: View {
                     .padding(.vertical, 12)
             } else {
                 ForEach(items) { item in
-                    AgendaEventCard(
-                        item: item,
-                        onSelect: { onSelect(item) },
-                        onDelete: { onDelete(item) }
-                    )
+                    AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
                 }
                 ForEach(reminders) { reminder in
-                    ReminderAgendaCard(item: reminder) {
-                        onCompleteReminder(reminder)
-                    }
+                    ReminderAgendaCard(item: reminder) { onCompleteReminder(reminder) }
                 }
             }
         }
@@ -595,8 +677,12 @@ private struct ReminderAgendaCard: View {
     let onComplete: () -> Void
 
     private var isOverdue: Bool {
-        guard let dueDate = item.dueDate else { return false }
-        return dueDate < Calendar.current.startOfDay(for: .now)
+        ReminderDueDateGroup.classify(
+            dueDate: item.dueDate,
+            hasTime: item.hasTime,
+            now: .now,
+            calendar: .current
+        ) == .overdue
     }
 
     var body: some View {
@@ -609,37 +695,29 @@ private struct ReminderAgendaCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Markera \(item.title) som klar")
-
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Image(systemName: "checklist")
-                        .font(.caption.weight(.semibold))
-                    Text(item.title)
-                        .font(.system(size: compact ? 12 : 14, weight: .semibold))
-                        .lineLimit(2)
-                }
+                Text(item.title)
+                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                    .lineLimit(2)
                 HStack(spacing: 5) {
                     Text(isOverdue ? "Försenad" : "Påminnelse")
                     Text("·")
                     Text(item.listTitle)
-                    if item.priority == 1 {
-                        Text("· Hög prioritet")
-                            .foregroundStyle(.orange)
-                    }
+                    if item.priority == 1 { Text("· Hög prioritet").foregroundStyle(TimelineColor.accent) }
                 }
                 .font(.caption2)
                 .foregroundStyle(isOverdue ? .red : .secondary)
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, compact ? 8 : 10)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
+        .padding(.horizontal, 12)
+        .padding(.vertical, compact ? 8 : 11)
+        .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(alignment: .leading) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(isOverdue ? Color.red : TimelineColor.accent)
                 .frame(width: 4)
-                .padding(.vertical, 6)
+                .padding(.vertical, 8)
         }
     }
 }
@@ -653,60 +731,61 @@ private struct AgendaEventCard: View {
 
     var body: some View {
         Button(action: onSelect) {
-        HStack(spacing: 0) {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(TimelineColor.event(item))
-                .frame(width: 5)
-                .padding(.vertical, 7)
-
-            HStack(alignment: .center, spacing: 12) {
-                Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                    .font(.system(size: compact ? 11 : 13, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary.opacity(0.85))
-                    .frame(minWidth: compact ? 42 : 48, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(item.title)
-                        .font(.system(size: compact ? 13 : 15, weight: .semibold))
-                        .lineLimit(2)
-                    if let place = item.locationTitle ?? item.detail {
-                        Label(place, systemImage: "mappin")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    } else if let end = item.end {
-                        Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                    if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(TimelineColor.event(item))
-                                .frame(width: 6, height: 6)
-                            Text(calendarName)
-                                .font(.system(size: compact ? 9 : 10, weight: .medium))
+            HStack(spacing: 0) {
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(TimelineColor.event(item))
+                    .frame(width: 4)
+                HStack(alignment: .center, spacing: 12) {
+                    Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
+                        .font(.system(size: compact ? 11 : 13, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary.opacity(0.82))
+                        .frame(minWidth: compact ? 42 : 52, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.title)
+                            .font(.system(size: compact ? 13 : 16, weight: .semibold))
+                            .lineLimit(2)
+                            .foregroundStyle(.primary)
+                        if let place = item.locationTitle {
+                            Label(place, systemImage: "mappin")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
                                 .lineLimit(1)
+                        } else if let end = item.end {
+                            Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
                         }
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(TimelineColor.event(item).opacity(0.10), in: Capsule())
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityLabel("Kalender: \(calendarName)")
+                        if let note = item.detail, !note.isEmpty {
+                            Text(note)
+                                .font(.system(size: 12))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(2)
+                        }
+                        if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
+                            HStack(spacing: 5) {
+                                Circle().fill(TimelineColor.event(item)).frame(width: 6, height: 6)
+                                Text(calendarName).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                            }
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 2)
+                            .accessibilityLabel("Kalender: \(calendarName)")
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                .padding(.horizontal, 12)
+                .padding(.vertical, compact ? 9 : 12)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, compact ? 9 : 12)
-        }
-        .background(TimelineColor.event(item).opacity(0.13), in: RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
-        .clipShape(RoundedRectangle(cornerRadius: TimelineMetrics.cardRadius))
-        .accessibilityElement(children: .combine)
+            .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(TimelineColor.event(item).opacity(0.12), lineWidth: 0.8)
+            }
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
         .contextMenu {
             Button("Redigera", systemImage: "pencil", action: onSelect)
             Button("Ta bort", systemImage: "trash", role: .destructive, action: onDelete)
@@ -732,7 +811,26 @@ private struct NewAgendaItemSheet: View {
     @State private var endTime: Date
     @State private var isAllDay = false
     @State private var recurrenceFrequency = "none"
+    @State private var recurrenceInterval = 1
     @State private var selectedCalendarIdentifier = ""
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showingCamera = false
+    @State private var imageRecognitionRequestID: UUID?
+    @State private var isRecognizingImageText = false
+    @State private var imageCaptureError: String?
+    @State private var pendingImageDrafts: [NaturalLanguageEventDraft] = []
+    @State private var pendingSaveItem: AgendaItem?
+    @State private var showingDuplicateWarning = false
+
+    private var recurrenceUnit: String {
+        switch recurrenceFrequency {
+        case "daily": return recurrenceInterval == 1 ? "dag" : "dagar"
+        case "weekly": return recurrenceInterval == 1 ? "vecka" : "veckor"
+        case "monthly": return recurrenceInterval == 1 ? "månad" : "månader"
+        case "yearly": return recurrenceInterval == 1 ? "år" : "år"
+        default: return "intervall"
+        }
+    }
 
     private var writableCalendars: [EKCalendar] {
         appState.calendarAccess.availableCalendars()
@@ -763,7 +861,7 @@ private struct NewAgendaItemSheet: View {
         self.onSave = onSave
         _title = State(initialValue: existingItem?.title ?? "")
         _detail = State(initialValue: existingItem?.detail ?? "")
-        _locationTitle = State(initialValue: existingItem?.locationTitle ?? existingItem?.detail ?? "")
+        _locationTitle = State(initialValue: existingItem?.locationTitle ?? "")
         _locationLatitude = State(initialValue: existingItem?.locationLatitude)
         _locationLongitude = State(initialValue: existingItem?.locationLongitude)
         _date = State(initialValue: existingItem?.start ?? initialDate)
@@ -771,24 +869,165 @@ private struct NewAgendaItemSheet: View {
         _endTime = State(initialValue: existingItem?.end ?? Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: initialDate) ?? initialDate)
         _isAllDay = State(initialValue: existingItem?.isAllDay ?? false)
         _recurrenceFrequency = State(initialValue: existingItem?.recurrenceFrequency ?? "none")
+        _recurrenceInterval = State(initialValue: existingItem?.recurrenceInterval ?? 1)
     }
 
-    private func applyNaturalLanguageEntry() {
-        let parser = NaturalLanguageEventParser()
-        guard let draft = parser.parse(quickEntry) else { return }
+    private func applyDraftToEditor(_ draft: NaturalLanguageEventDraft) {
         title = draft.title
         date = draft.start
         startTime = draft.start
         endTime = draft.end
         isAllDay = false
+
+        // Each OCR draft is a separate event. Never carry manually edited or
+        // OCR-derived supporting details from the previously reviewed draft.
+        detail = ""
+        locationTitle = ""
+        locationLatitude = nil
+        locationLongitude = nil
+    }
+
+    private func applyNaturalLanguageEntry() {
+        let sourceText = quickEntry
+        let parser = NaturalLanguageEventParser()
+        let drafts = parser.parseMultiple(sourceText)
+        guard let first = drafts.first else {
+            imageCaptureError = "Kunde inte hitta en tydlig händelse med datum och tid. Kontrollera texten och komplettera manuellt."
+            return
+        }
+        pendingImageDrafts = drafts
+        applyDraftToEditor(first)
+
+        // Supporting OCR details are attached only when the image resolves to
+        // one event. With multiple events, a shared address/note could belong
+        // to any one of them, so leave those fields for manual review.
+        if drafts.count == 1 {
+            let supplementary = OCRSupplementaryDetails.extract(from: sourceText)
+            if locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let location = supplementary.location {
+                locationTitle = location
+                locationLatitude = nil
+                locationLongitude = nil
+            }
+            if detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let notes = supplementary.notes {
+                detail = notes
+            }
+        }
+        imageCaptureError = nil
         quickEntry = ""
     }
+
+    private func advanceImageDraftQueue() {
+        guard !pendingImageDrafts.isEmpty else { dismiss(); return }
+        pendingImageDrafts.removeFirst()
+        if let next = pendingImageDrafts.first {
+            applyDraftToEditor(next)
+        } else {
+            dismiss()
+        }
+    }
+
+    private func attemptSave() {
+        guard let timeRange = resolvedTimeRange else { return }
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let item = AgendaItem(
+            id: existingItem?.id ?? UUID().uuidString,
+            title: trimmedTitle,
+            start: timeRange.start,
+            end: timeRange.end,
+            detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
+            locationTitle: locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : locationTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+            locationLatitude: locationLatitude,
+            locationLongitude: locationLongitude,
+            category: existingItem?.category ?? .work,
+            isAllDay: isAllDay,
+            calendarColorHex: existingItem?.calendarColorHex,
+            calendarIdentifier: selectedCalendarIdentifier.isEmpty ? existingItem?.calendarIdentifier : selectedCalendarIdentifier,
+            recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
+            recurrenceInterval: recurrenceFrequency == "none" ? 1 : recurrenceInterval,
+            eventIdentifier: existingItem?.eventIdentifier,
+            occurrenceDate: existingItem?.occurrenceDate,
+            isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
+        )
+
+        if appState.isCalendarConnected,
+           appState.calendarAccess.hasPotentialDuplicate(for: item, excluding: existingItem) {
+            pendingSaveItem = item
+            showingDuplicateWarning = true
+            return
+        }
+        commitSave(item)
+    }
+
+    private func commitSave(_ item: AgendaItem) {
+        if onSave(item) {
+            if !pendingImageDrafts.isEmpty {
+                advanceImageDraftQueue()
+            } else {
+                dismiss()
+            }
+        }
+        pendingSaveItem = nil
+    }
+
+    private func recognizeCapturedImage(_ image: UIImage) {
+        let requestID = UUID()
+        imageRecognitionRequestID = requestID
+        isRecognizingImageText = true
+        imageCaptureError = nil
+
+        Task {
+            defer {
+                if imageRecognitionRequestID == requestID {
+                    isRecognizingImageText = false
+                    imageRecognitionRequestID = nil
+                }
+            }
+            do {
+                let recognizedText = try await ImageTextRecognizer.recognize(in: image)
+                guard imageRecognitionRequestID == requestID else { return }
+                quickEntry = recognizedText
+            } catch {
+                guard imageRecognitionRequestID == requestID else { return }
+                imageCaptureError = error.localizedDescription
+            }
+        }
+    }
+
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Snabbregistrering") {
-                    TextField("T.ex. Fika med Sara imorgon 16:00", text: $quickEntry)
+                    PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
+                        Label("Välj bild", systemImage: "photo")
+                    }
+                    .disabled(isRecognizingImageText)
+
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button {
+                            showingCamera = true
+                        } label: {
+                            Label("Ta foto", systemImage: "camera")
+                        }
+                        .disabled(isRecognizingImageText)
+                    }
+                    if isRecognizingImageText {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text("Läser text lokalt på enheten…")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    if let imageCaptureError {
+                        Text(imageCaptureError)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                    TextField("T.ex. Fika med Sara imorgon 16:00", text: $quickEntry, axis: .vertical)
+                        .lineLimit(2...6)
                         .textInputAutocapitalization(.sentences)
                         .submitLabel(.done)
                         .onSubmit(applyNaturalLanguageEntry)
@@ -799,14 +1038,39 @@ private struct NewAgendaItemSheet: View {
                     }
                     .disabled(quickEntry.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+                if !pendingImageDrafts.isEmpty {
+                    Section("Händelser från bilden · \(pendingImageDrafts.count) kvar") {
+                        ForEach(Array(pendingImageDrafts.enumerated()), id: \.offset) { index, draft in
+                            Button {
+                                if index > 0 {
+                                    pendingImageDrafts.remove(at: index)
+                                    pendingImageDrafts.insert(draft, at: 0)
+                                }
+                                applyDraftToEditor(draft)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(draft.title).font(.subheadline.weight(.semibold))
+                                    Text(draft.start.formatted(date: .complete, time: .shortened))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Text("Granska varje händelse och tryck Lägg till. Nästa händelse öppnas därefter automatiskt.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
                 Section("Händelse") {
                     TextField("Titel", text: $title)
                     TimelinePlacePickerField(text: $locationTitle, latitude: $locationLatitude, longitude: $locationLongitude)
+                    TextField("Anteckningar", text: $detail, axis: .vertical)
+                        .lineLimit(2...5)
                     DatePicker("Datum", selection: $date, displayedComponents: .date)
                     HStack {
                         Text("Vecka")
                         Spacer()
-                        Text(ISOWeek.label(for: date))
+                        Text("\(ISOWeek.label(for: date)) · \(ISOWeek.weekYear(for: date))")
                             .foregroundStyle(.secondary)
                     }
                     Toggle("Heldag", isOn: $isAllDay)
@@ -849,6 +1113,10 @@ private struct NewAgendaItemSheet: View {
                             Text("Varje månad").tag("monthly")
                             Text("Varje år").tag("yearly")
                         }
+                        if recurrenceFrequency != "none" {
+                            Stepper("Intervall: var \(recurrenceInterval) \(recurrenceUnit)", value: $recurrenceInterval, in: 1...30)
+                                .accessibilityHint("Välj hur ofta händelsen ska upprepas, från 1 till 30 intervall.")
+                        }
                     } else {
                         Text("Händelsen ingår inte i en återkommande serie.")
                             .font(.footnote)
@@ -856,6 +1124,8 @@ private struct NewAgendaItemSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { TimelineAuroraBackground() }
             .navigationTitle(existingItem == nil ? "Ny händelse" : (existingItem?.isRecurringOccurrence != true ? "Redigera händelse" : "Redigera tillfälle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -864,30 +1134,50 @@ private struct NewAgendaItemSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(existingItem == nil ? "Lägg till" : "Spara") {
-                        guard let timeRange = resolvedTimeRange else { return }
-                        let saved = onSave(AgendaItem(
-                            id: existingItem?.id ?? UUID().uuidString,
-                            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                            start: timeRange.start,
-                            end: timeRange.end,
-                            detail: detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : detail.trimmingCharacters(in: .whitespacesAndNewlines),
-                            locationTitle: locationTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : locationTitle.trimmingCharacters(in: .whitespacesAndNewlines),
-                            locationLatitude: locationLatitude,
-                            locationLongitude: locationLongitude,
-                            category: existingItem?.category ?? .work,
-                            isAllDay: isAllDay,
-                            calendarColorHex: existingItem?.calendarColorHex,
-                            calendarIdentifier: selectedCalendarIdentifier.isEmpty ? existingItem?.calendarIdentifier : selectedCalendarIdentifier,
-                            recurrenceFrequency: existingItem == nil && recurrenceFrequency != "none" ? recurrenceFrequency : nil,
-                            recurrenceInterval: existingItem?.recurrenceInterval ?? 1,
-                            eventIdentifier: existingItem?.eventIdentifier,
-                            occurrenceDate: existingItem?.occurrenceDate,
-                            isDetachedOccurrence: existingItem?.isDetachedOccurrence ?? false
-                        ))
-                        if saved { dismiss() }
+                        attemptSave()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !hasValidTimeRange)
                 }
+            }
+        }
+        .sheet(isPresented: $showingCamera) {
+            CameraCaptureView { image in
+                showingCamera = false
+                guard let image else { return }
+                recognizeCapturedImage(image)
+            }
+            .ignoresSafeArea()
+        }
+        .task(id: selectedPhoto) {
+            guard let selectedPhoto else { return }
+            let requestID = UUID()
+            imageRecognitionRequestID = requestID
+            isRecognizingImageText = true
+            imageCaptureError = nil
+            defer {
+                // A cancelled older task must not clear the state of a newer
+                // Photos selection while Vision is still finishing its request.
+                if imageRecognitionRequestID == requestID {
+                    isRecognizingImageText = false
+                    imageRecognitionRequestID = nil
+                    self.selectedPhoto = nil
+                }
+            }
+            do {
+                guard let data = try await selectedPhoto.loadTransferable(type: Data.self),
+                      let image = UIImage(data: data) else {
+                    throw ImageTextRecognitionError.noImage
+                }
+                try Task.checkCancellation()
+                let recognizedText = try await ImageTextRecognizer.recognize(in: image)
+                try Task.checkCancellation()
+                guard imageRecognitionRequestID == requestID else { return }
+                quickEntry = recognizedText
+            } catch is CancellationError {
+                // Selection changed or the editor was dismissed.
+            } catch {
+                guard imageRecognitionRequestID == requestID else { return }
+                imageCaptureError = error.localizedDescription
             }
         }
         .onAppear {
@@ -897,6 +1187,22 @@ private struct NewAgendaItemSheet: View {
                     ?? writableCalendars.first?.calendarIdentifier
                     ?? ""
             }
+        }
+        .confirmationDialog(
+            "Liknande händelse finns redan",
+            isPresented: $showingDuplicateWarning,
+            titleVisibility: .visible
+        ) {
+            Button("Spara ändå") {
+                if let pendingSaveItem {
+                    commitSave(pendingSaveItem)
+                }
+            }
+            Button("Avbryt", role: .cancel) {
+                pendingSaveItem = nil
+            }
+        } message: {
+            Text("Det finns redan en händelse med samma rubrik och ungefär samma tid i den valda kalendern.")
         }
         .presentationDetents([.medium, .large])
     }

@@ -61,4 +61,14 @@ final class SmartAvailabilityCalculatorTests: XCTestCase {
         let events = [event(date(8), date(18))]
         XCTAssertNil(SmartAvailabilityCalculator.nextWindow(events: events, now: date(8), calendar: calendar))
     }
+
+    func testAllDayWithoutEndBlocksSpringDSTCalendarDay() {
+        var stockholm = Calendar(identifier: .gregorian)
+        stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 0))!
+        let noon = stockholm.date(from: DateComponents(year: 2026, month: 3, day: 29, hour: 12))!
+        let allDay = AgendaItem(title: "Heldag", start: start, category: .work, isAllDay: true)
+
+        XCTAssertNil(SmartAvailabilityCalculator.nextWindow(events: [allDay], now: noon, calendar: stockholm))
+    }
 }

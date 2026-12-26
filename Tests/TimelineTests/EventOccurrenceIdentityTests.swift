@@ -22,14 +22,37 @@ final class EventOccurrenceIdentityTests: XCTestCase {
         XCTAssertEqual(identity.stableID, "event-123")
     }
 
-    func testMatchesSameOccurrenceWithinTolerance() {
-        let date = Date(timeIntervalSince1970: 1_800_000_000)
-        let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: date)
-
-        XCTAssertTrue(identity.matches(
+    func testStableIDIgnoresSubsecondEventKitPrecisionChanges() {
+        let first = EventOccurrenceIdentity(
             eventIdentifier: "event-123",
-            occurrenceDate: date.addingTimeInterval(0.5)
-        ))
+            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000.1)
+        )
+        let second = EventOccurrenceIdentity(
+            eventIdentifier: "event-123",
+            occurrenceDate: Date(timeIntervalSince1970: 1_800_000_000.4)
+        )
+
+        XCTAssertEqual(first.stableID, second.stableID)
+    }
+
+    func testMatchingUsesSameCanonicalSecondAsStableID() {
+        let firstDate = Date(timeIntervalSince1970: 1_800_000_000.6)
+        let secondDate = Date(timeIntervalSince1970: 1_800_000_000.9)
+        let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: firstDate)
+        let candidate = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: secondDate)
+
+        XCTAssertEqual(identity.stableID, candidate.stableID)
+        XCTAssertTrue(identity.matches(eventIdentifier: "event-123", occurrenceDate: secondDate))
+    }
+
+    func testMatchingRejectsDatesInDifferentCanonicalSeconds() {
+        let firstDate = Date(timeIntervalSince1970: 1_800_000_000.4)
+        let secondDate = Date(timeIntervalSince1970: 1_800_000_000.6)
+        let identity = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: firstDate)
+        let candidate = EventOccurrenceIdentity(eventIdentifier: "event-123", occurrenceDate: secondDate)
+
+        XCTAssertNotEqual(identity.stableID, candidate.stableID)
+        XCTAssertFalse(identity.matches(eventIdentifier: "event-123", occurrenceDate: secondDate))
     }
 
     func testDoesNotMatchDifferentOccurrenceOrDifferentEvent() {

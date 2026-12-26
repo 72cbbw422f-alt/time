@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/local-image-event-capture
   workflow_dispatch:
 
 permissions:
@@ -29,9 +30,6 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate opaque app icon
-        run: swift scripts/generate-app-icon.swift Assets.xcassets/AppIcon.appiconset/AppIcon.png
-
       - name: Generate Xcode project
         run: xcodegen generate
 
@@ -52,6 +50,8 @@ jobs:
           APP_PATH="$RUNNER_TEMP/Timeline.xcarchive/Products/Applications/Timeline.app"
           test -d "$APP_PATH"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist" | grep -Fx "se.timeline.app"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconFiles" "$APP_PATH/Info.plist" | grep -q "AppIcon"
+          test -s "$APP_PATH/Assets.car"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/Timeline.app"
           cd "$RUNNER_TEMP/ipa"
