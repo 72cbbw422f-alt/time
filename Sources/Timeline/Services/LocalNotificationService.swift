@@ -235,21 +235,12 @@ final class LocalNotificationService {
 
     private func performReminderSchedule(_ reminders: [ReminderItem]) async {
         await removeNotifications(withPrefix: "timeline.reminder.")
-        let now = Date.now
-        let upcoming = reminders
-            .filter { !$0.isCompleted }
-            .compactMap { item -> (ReminderItem, Date)? in
-                guard let dueDate = item.dueDate else { return nil }
-                guard let notificationDate = ReminderNotificationDate.resolve(
-                    dueDate: dueDate,
-                    hasTime: item.hasTime,
-                    calendar: .current
-                ) else { return nil }
-                guard notificationDate > now else { return nil }
-                return (item, notificationDate)
-            }
-            .sorted { $0.1 < $1.1 }
-            .prefix(Self.maximumScheduledReminders)
+        let upcoming = NotificationSchedulePlanner.reminders(
+            reminders,
+            now: .now,
+            calendar: .current,
+            limit: Self.maximumScheduledReminders
+        )
 
         for (item, date) in upcoming {
             let content = UNMutableNotificationContent()
@@ -276,19 +267,13 @@ final class LocalNotificationService {
 
     private func performEventSchedule(_ events: [AgendaItem]) async {
         await removeNotifications(withPrefix: "timeline.event.")
-        let now = Date.now
-        let upcoming = events.compactMap { item -> (AgendaItem, Date)? in
-            guard let notificationDate = EventNotificationDate.resolve(
-                start: item.start,
-                isAllDay: item.isAllDay,
-                leadTimeMinutes: eventLeadTimeMinutes,
-                calendar: .current
-            ) else { return nil }
-            guard notificationDate > now else { return nil }
-            return (item, notificationDate)
-        }
-        .sorted { $0.1 < $1.1 }
-        .prefix(Self.maximumScheduledEvents)
+        let upcoming = NotificationSchedulePlanner.events(
+            events,
+            now: .now,
+            leadTimeMinutes: eventLeadTimeMinutes,
+            calendar: .current,
+            limit: Self.maximumScheduledEvents
+        )
 
         for (item, date) in upcoming {
             let content = UNMutableNotificationContent()
