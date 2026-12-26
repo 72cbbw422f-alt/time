@@ -11,6 +11,7 @@ struct MoreSettingsView: View {
     @State private var isConnectingReminders = false
     @State private var isUpdatingNotifications = false
     @State private var reminderNotificationError: String?
+    @State private var calendarNotificationError: String?
     @State private var backupDocument: PreferencesBackupDocument?
     @State private var isExportingBackup = false
     @State private var isImportingBackup = false
@@ -333,7 +334,14 @@ struct MoreSettingsView: View {
                         set: { enabled in
                             isUpdatingNotifications = true
                             Task {
-                                let events = upcomingCalendarEvents()
+                                calendarNotificationError = nil
+                                appState.calendarAccess.refreshAuthorizationStatus()
+                                if enabled && !appState.calendarAccess.accessState.canReadEvents {
+                                    calendarNotificationError = "Full kalenderåtkomst krävs för att aktivera kalendernotiser. Ge TIMELINE åtkomst i iOS-inställningarna och försök igen."
+                                    isUpdatingNotifications = false
+                                    return
+                                }
+                                let events = enabled ? upcomingCalendarEvents() : []
                                 _ = await appState.notificationService.setEventNotificationsEnabled(enabled, events: events)
                                 isUpdatingNotifications = false
                             }
@@ -371,7 +379,13 @@ struct MoreSettingsView: View {
                 } header: {
                     Text("Kalendernotiser")
                 } footer: {
-                    Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 30 kommande händelser schemaläggs åt gången.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Tidsatta händelser får en notis vald tid före start. Heldagshändelser får en notis klockan 09.00 samma dag. Högst 30 kommande händelser schemaläggs åt gången.")
+                        if let calendarNotificationError {
+                            Text(calendarNotificationError)
+                                .foregroundStyle(.red)
+                        }
+                    }
                 }
 
     }
