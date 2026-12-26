@@ -109,13 +109,20 @@ final class LocalNotificationService {
         guard revision == eventRequestRevision else { return false }
         eventNotificationsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
+        var scheduleSucceeded = true
         await enqueueEventOperation {
-            guard revision == self.eventRequestRevision else { return }
-            if enabled { await self.performEventSchedule(events) }
-            else { await self.removeAllNotifications(withPrefix: "timeline.event.") }
+            guard revision == self.eventRequestRevision else {
+                scheduleSucceeded = false
+                return
+            }
+            if enabled {
+                scheduleSucceeded = await self.performEventSchedule(events)
+            } else {
+                await self.removeAllNotifications(withPrefix: "timeline.event.")
+            }
         }
         refreshStatus()
-        return revision == eventRequestRevision
+        return revision == eventRequestRevision && scheduleSucceeded
     }
 
     func setEventLeadTime(_ minutes: Int, events: [AgendaItem]) async {
@@ -273,7 +280,8 @@ final class LocalNotificationService {
         refreshStatus()
     }
 
-    private func performEventSchedule(_ events: [AgendaItem]) async {
+    @discardableResult
+    private func performEventSchedule(_ events: [AgendaItem]) async -> Bool {
         let upcoming = NotificationSchedulePlanner.events(
             events,
             now: .now,
@@ -312,6 +320,7 @@ final class LocalNotificationService {
             await removeNotifications(withPrefix: "timeline.event.", keeping: desiredIdentifiers)
         }
         refreshStatus()
+        return !didFailToAddRequest
     }
 
     private func removeNotifications(withPrefix prefix: String) async {
