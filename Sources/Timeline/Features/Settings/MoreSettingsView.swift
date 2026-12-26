@@ -342,7 +342,11 @@ struct MoreSettingsView: View {
                                     return
                                 }
                                 let events = enabled ? upcomingCalendarEvents() : []
-                                _ = await appState.notificationService.setEventNotificationsEnabled(enabled, events: events)
+                                let didUpdate = await appState.notificationService.setEventNotificationsEnabled(enabled, events: events)
+                                if enabled && !didUpdate {
+                                    calendarNotificationError = appState.notificationService.lastError
+                                        ?? "Kalendernotiser kunde inte aktiveras. Kontrollera notisbehörigheten i iOS-inställningarna och försök igen."
+                                }
                                 isUpdatingNotifications = false
                             }
                         }
