@@ -260,7 +260,11 @@ struct MoreSettingsView: View {
                                         return
                                     }
                                     reminderNotificationError = nil
-                                    _ = await appState.notificationService.setEnabled(true, reminders: reminders)
+                                    let didUpdate = await appState.notificationService.setEnabled(true, reminders: reminders)
+                                    if !didUpdate {
+                                        reminderNotificationError = appState.notificationService.lastError
+                                            ?? "Påminnelsenotiser kunde inte aktiveras. Kontrollera notisbehörigheten i iOS-inställningarna och försök igen."
+                                    }
                                 } else {
                                     reminderNotificationError = nil
                                     _ = await appState.notificationService.setEnabled(false, reminders: [])
