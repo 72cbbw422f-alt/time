@@ -175,10 +175,9 @@ final class TimelineAppState {
         reminderRefreshRevision &+= 1
         let revision = reminderRefreshRevision
         reminderAccess.refreshAuthorizationStatus()
-        guard reminderAccess.accessState.canReadReminders else {
-            await notificationService.cancelScheduledReminders()
-            return
-        }
+        // A missing EventKit read grant is not an empty reminder list.
+        // Keep the last known schedule until a successful fetch can replace it.
+        guard reminderAccess.accessState.canReadReminders else { return }
         let reminders = await reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
         guard let reminders else { return }
@@ -188,10 +187,9 @@ final class TimelineAppState {
     func refreshEventNotifications() async {
         eventNotificationRefreshRevision &+= 1
         let revision = eventNotificationRefreshRevision
-        guard notificationService.eventNotificationsEnabled, isCalendarConnected else {
-            await notificationService.cancelScheduledEvents()
-            return
-        }
+        // A temporarily unavailable calendar store must not be interpreted as
+        // an empty event list; retain the last successfully scheduled reminders.
+        guard notificationService.eventNotificationsEnabled, isCalendarConnected else { return }
         let events = calendarAccess.fetchEvents(from: .now, to: Calendar.current.date(byAdding: .day, value: 60, to: .now) ?? .now, calendarIdentifiers: visibleCalendarIdentifiers)
         guard revision == eventNotificationRefreshRevision else { return }
         await notificationService.refreshScheduledEvents(events)
