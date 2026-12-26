@@ -260,7 +260,10 @@ final class ReminderAccessService {
         // the next successful fetch.
         lastError = nil
         refreshAuthorizationStatus()
-        guard accessState.canReadReminders else { return [] }
+        guard accessState.canReadReminders else {
+            lastError = "Full läsbehörighet till Apple Påminnelser krävs för att hämta listan."
+            return nil
+        }
 
         let predicate = eventStore.predicateForIncompleteReminders(
             withDueDateStarting: nil,
