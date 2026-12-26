@@ -10,6 +10,7 @@ struct MoreSettingsView: View {
     @State private var reminderLists: [EKCalendar] = []
     @State private var isConnectingReminders = false
     @State private var isUpdatingNotifications = false
+    @State private var reminderNotificationError: String?
     @State private var backupDocument: PreferencesBackupDocument?
     @State private var isExportingBackup = false
     @State private var isImportingBackup = false
@@ -245,13 +246,22 @@ struct MoreSettingsView: View {
                             isUpdatingNotifications = true
                             Task {
                                 if enabled {
-                                    guard appState.reminderAccess.accessState.canReadReminders,
-                                          let reminders = await appState.reminderAccess.fetchIncompleteReminders() else {
+                                    appState.reminderAccess.refreshAuthorizationStatus()
+                                    guard appState.reminderAccess.accessState.canReadReminders else {
+                                        reminderNotificationError = "Full läsbehörighet till Apple Påminnelser krävs för att aktivera notiser."
                                         isUpdatingNotifications = false
                                         return
                                     }
+                                    guard let reminders = await appState.reminderAccess.fetchIncompleteReminders() else {
+                                        reminderNotificationError = appState.reminderAccess.lastError
+                                            ?? "Påminnelser kunde inte hämtas. Befintliga notiser har lämnats oförändrade."
+                                        isUpdatingNotifications = false
+                                        return
+                                    }
+                                    reminderNotificationError = nil
                                     _ = await appState.notificationService.setEnabled(true, reminders: reminders)
                                 } else {
+                                    reminderNotificationError = nil
                                     _ = await appState.notificationService.setEnabled(false, reminders: [])
                                 }
                                 isUpdatingNotifications = false
@@ -280,6 +290,12 @@ struct MoreSettingsView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
+                    }
+
+                    if let reminderNotificationError {
+                        Text(reminderNotificationError)
+                            .font(.caption)
+                            .foregroundStyle(.red)
                     }
 
                     if let error = appState.notificationService.lastError {
