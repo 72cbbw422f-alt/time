@@ -181,6 +181,11 @@ struct MoreSettingsView: View {
                             Text(calendarAccessMessage)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                            if let error = appState.calendarAccess.lastError {
+                                Text(error)
+                                    .font(.caption)
+                                    .foregroundStyle(.red)
+                            }
                             if appState.calendarAccess.accessState == .notDetermined {
                                 Button {
                                     Task { await connectCalendar() }
@@ -189,7 +194,9 @@ struct MoreSettingsView: View {
                                 }
                                 .disabled(isConnecting)
                             } else if appState.calendarAccess.accessState == .denied ||
-                                        appState.calendarAccess.accessState == .writeOnly {
+                                        appState.calendarAccess.accessState == .writeOnly ||
+                                        appState.calendarAccess.accessState == .restricted ||
+                                        appState.calendarAccess.accessState == .unknown {
                                 Button {
                                     openAppSettings()
                                 } label: {
@@ -228,6 +235,11 @@ struct MoreSettingsView: View {
                             Text(reminderAccessMessage)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
+                            if let error = appState.reminderAccess.lastError {
+                                Text(error)
+                                    .font(.caption)
+                                    .foregroundStyle(.red)
+                            }
                             if appState.reminderAccess.accessState == .notDetermined {
                                 Button {
                                     Task { await connectReminders() }
@@ -236,7 +248,9 @@ struct MoreSettingsView: View {
                                 }
                                 .disabled(isConnectingReminders)
                             } else if appState.reminderAccess.accessState == .denied ||
-                                        appState.reminderAccess.accessState == .writeOnly {
+                                        appState.reminderAccess.accessState == .writeOnly ||
+                                        appState.reminderAccess.accessState == .restricted ||
+                                        appState.reminderAccess.accessState == .unknown {
                                 Button {
                                     openAppSettings()
                                 } label: {
