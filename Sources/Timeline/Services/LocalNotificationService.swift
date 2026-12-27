@@ -95,6 +95,7 @@ final class LocalNotificationService {
             }
         }
         guard revision == reminderRequestRevision else { return false }
+        let previousEnabled = isEnabled
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
         var scheduleSucceeded = true
@@ -109,8 +110,14 @@ final class LocalNotificationService {
                 await self.removeAllNotifications(withPrefix: "timeline.reminder.")
             }
         }
+        guard revision == reminderRequestRevision else { return false }
+        if enabled && !scheduleSucceeded {
+            // Do not leave the setting enabled when iOS rejected the new schedule.
+            isEnabled = previousEnabled
+            UserDefaults.standard.set(previousEnabled, forKey: "timeline.reminderNotificationsEnabled")
+        }
         refreshStatus()
-        return revision == reminderRequestRevision && scheduleSucceeded
+        return scheduleSucceeded
     }
 
     @discardableResult
@@ -127,6 +134,7 @@ final class LocalNotificationService {
             }
         }
         guard revision == eventRequestRevision else { return false }
+        let previousEnabled = eventNotificationsEnabled
         eventNotificationsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
         var scheduleSucceeded = true
@@ -141,8 +149,14 @@ final class LocalNotificationService {
                 await self.removeAllNotifications(withPrefix: "timeline.event.")
             }
         }
+        guard revision == eventRequestRevision else { return false }
+        if enabled && !scheduleSucceeded {
+            // Keep the preference consistent with the schedule iOS actually accepted.
+            eventNotificationsEnabled = previousEnabled
+            UserDefaults.standard.set(previousEnabled, forKey: "timeline.eventNotificationsEnabled")
+        }
         refreshStatus()
-        return revision == eventRequestRevision && scheduleSucceeded
+        return scheduleSucceeded
     }
 
     func setEventLeadTime(_ minutes: Int, events: [AgendaItem]) async {
