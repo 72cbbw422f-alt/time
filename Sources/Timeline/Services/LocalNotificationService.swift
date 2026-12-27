@@ -325,7 +325,16 @@ final class LocalNotificationService {
             return false
         }
 
-        await removeNotifications(withPrefix: prefix, keeping: desiredIdentifiers)
+        let currentRequests = await center.pendingNotificationRequests()
+        guard isCurrent() else {
+            await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+            refreshStatus()
+            return false
+        }
+        let obsoleteIdentifiers = currentRequests
+            .filter { $0.identifier.hasPrefix(prefix) && !desiredIdentifiers.contains($0.identifier) }
+            .map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: obsoleteIdentifiers)
         refreshStatus()
         return true
     }
@@ -382,13 +391,23 @@ final class LocalNotificationService {
             return false
         }
 
-        await removeNotifications(withPrefix: prefix, keeping: desiredIdentifiers)
+        let currentRequests = await center.pendingNotificationRequests()
+        guard isCurrent() else {
+            await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+            refreshStatus()
+            return false
+        }
+        let obsoleteIdentifiers = currentRequests
+            .filter { $0.identifier.hasPrefix(prefix) && !desiredIdentifiers.contains($0.identifier) }
+            .map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: obsoleteIdentifiers)
         refreshStatus()
         return true
     }
 
     private func pendingRequests(withPrefix prefix: String) async -> [UNNotificationRequest] {
-        await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(prefix) }
+        let requests = await center.pendingNotificationRequests()
+        return requests.filter { $0.identifier.hasPrefix(prefix) }
     }
 
     /// Restores only identifiers touched by this scheduling attempt. Older requests
