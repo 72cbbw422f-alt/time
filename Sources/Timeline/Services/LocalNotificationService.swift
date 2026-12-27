@@ -331,10 +331,12 @@ final class LocalNotificationService {
             refreshStatus()
             return false
         }
-        let obsoleteIdentifiers = currentRequests
-            .filter { $0.identifier.hasPrefix(prefix) && !desiredIdentifiers.contains($0.identifier) }
-            .map(\.identifier)
-        center.removePendingNotificationRequests(withIdentifiers: obsoleteIdentifiers)
+        let obsoleteIdentifiers = NotificationScheduleTransaction.obsoleteIdentifiers(
+            existingIdentifiers: Set(currentRequests.map(\.identifier)),
+            prefix: prefix,
+            keeping: desiredIdentifiers
+        )
+        center.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
         refreshStatus()
         return true
     }
@@ -397,10 +399,12 @@ final class LocalNotificationService {
             refreshStatus()
             return false
         }
-        let obsoleteIdentifiers = currentRequests
-            .filter { $0.identifier.hasPrefix(prefix) && !desiredIdentifiers.contains($0.identifier) }
-            .map(\.identifier)
-        center.removePendingNotificationRequests(withIdentifiers: obsoleteIdentifiers)
+        let obsoleteIdentifiers = NotificationScheduleTransaction.obsoleteIdentifiers(
+            existingIdentifiers: Set(currentRequests.map(\.identifier)),
+            prefix: prefix,
+            keeping: desiredIdentifiers
+        )
+        center.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
         refreshStatus()
         return true
     }
@@ -414,9 +418,13 @@ final class LocalNotificationService {
     /// that were not replaced remain pending throughout the transaction.
     private func restoreRequests(_ previous: [UNNotificationRequest], identifiers: Set<String>) async {
         let previousByIdentifier = Dictionary(uniqueKeysWithValues: previous.map { ($0.identifier, $0) })
-        center.removePendingNotificationRequests(withIdentifiers: Array(identifiers))
+        let rollback = NotificationScheduleTransaction.identifiersToRestore(
+            previousIdentifiers: Set(previousByIdentifier.keys),
+            touchedIdentifiers: identifiers
+        )
+        center.removePendingNotificationRequests(withIdentifiers: Array(rollback.remove))
 
-        for identifier in identifiers {
+        for identifier in rollback.restore {
             guard let request = previousByIdentifier[identifier] else { continue }
             do {
                 try await center.add(request)
