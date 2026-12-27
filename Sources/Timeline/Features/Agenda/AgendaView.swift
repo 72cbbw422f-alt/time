@@ -5,7 +5,7 @@ import UIKit
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
-    @State private var items = AgendaPreviewData.items()
+    @State private var items: [AgendaItem] = []
     @State private var showingNewEvent = false
     @State private var showingSearch = false
     @State private var editingItem: AgendaItem?
@@ -227,7 +227,7 @@ struct AgendaView: View {
                                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Text("VECKA \\(ISOWeek.number(for: appState.selectedDate))")
+                            Text("VECKA \(ISOWeek.number(for: appState.selectedDate))")
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .tracking(1.3)
                                 .foregroundStyle(TimelineColor.amber)
