@@ -185,9 +185,16 @@ struct MoreSettingsView: View {
                                 Button {
                                     Task { await connectCalendar() }
                                 } label: {
-                                    if isConnecting { ProgressView() } else { Text("Anslut Apple Kalender") }
+                                    if isConnecting { ProgressView() } else { Text("Ge åtkomst till Apple Kalender") }
                                 }
                                 .disabled(isConnecting)
+                            } else if appState.calendarAccess.accessState == .denied ||
+                                        appState.calendarAccess.accessState == .writeOnly {
+                                Button {
+                                    openAppSettings()
+                                } label: {
+                                    Label("Öppna iOS-inställningar", systemImage: "arrow.up.right.square")
+                                }
                             }
                         }
                     }
@@ -225,9 +232,16 @@ struct MoreSettingsView: View {
                                 Button {
                                     Task { await connectReminders() }
                                 } label: {
-                                    if isConnectingReminders { ProgressView() } else { Text("Anslut Apple Påminnelser") }
+                                    if isConnectingReminders { ProgressView() } else { Text("Ge åtkomst till Apple Påminnelser") }
                                 }
                                 .disabled(isConnectingReminders)
+                            } else if appState.reminderAccess.accessState == .denied ||
+                                        appState.reminderAccess.accessState == .writeOnly {
+                                Button {
+                                    openAppSettings()
+                                } label: {
+                                    Label("Öppna iOS-inställningar", systemImage: "arrow.up.right.square")
+                                }
                             }
                         }
                     }
@@ -241,6 +255,35 @@ struct MoreSettingsView: View {
 
     private var reminderNotificationsSection: some View {
                 Section {
+                    if !appState.notificationService.canSchedule {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(appState.notificationService.authorizationStatus == .denied
+                                 ? "Notisåtkomst är avstängd för TIMELINE. Aktivera den i iOS-inställningarna."
+                                 : "Ge TIMELINE tillåtelse att skicka notiser. Detta är separat från åtkomst till Kalender och Påminnelser.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Button {
+                                if appState.notificationService.authorizationStatus == .denied {
+                                    openAppSettings()
+                                } else {
+                                    Task {
+                                        let granted = await appState.notificationService.requestAuthorization()
+                                        if !granted {
+                                            reminderNotificationError = appState.notificationService.lastError
+                                        }
+                                    }
+                                }
+                            } label: {
+                                Label(
+                                    appState.notificationService.authorizationStatus == .denied
+                                        ? "Öppna iOS-inställningar"
+                                        : "Tillåt notiser",
+                                    systemImage: "bell.badge"
+                                )
+                            }
+                        }
+                    }
+
                     Toggle(isOn: Binding(
                         get: { appState.notificationService.isEnabled },
                         set: { enabled in
@@ -530,5 +573,10 @@ struct MoreSettingsView: View {
         loadCalendars()
         appState.refreshCalendarEvents()
         isConnecting = false
+    }
+
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 }
