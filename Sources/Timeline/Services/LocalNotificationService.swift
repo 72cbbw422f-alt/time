@@ -30,6 +30,18 @@ final class LocalNotificationService {
         authorizationStatus == .authorized || authorizationStatus == .provisional
     }
 
+    /// Requests notification permission independently from calendar/reminder data access.
+    /// This lets the user grant notification permission before enabling either schedule.
+    @discardableResult
+    func requestAuthorization() async -> Bool {
+        statusRequestRevision &+= 1
+        let revision = statusRequestRevision
+        let granted = await requestPermissionIfNeeded(isCurrent: { revision == self.statusRequestRevision })
+        guard revision == statusRequestRevision else { return false }
+        refreshStatus()
+        return granted
+    }
+
     func refreshStatus() {
         statusRequestRevision &+= 1
         let revision = statusRequestRevision
