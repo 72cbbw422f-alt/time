@@ -2,9 +2,13 @@ name: iOS tests
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - qa/physical-device-fixes
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feature/local-image-event-capture
   workflow_dispatch:
 
 permissions:
