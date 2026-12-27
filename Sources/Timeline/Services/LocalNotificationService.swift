@@ -34,6 +34,7 @@ final class LocalNotificationService {
     /// This lets the user grant notification permission before enabling either schedule.
     @discardableResult
     func requestAuthorization() async -> Bool {
+        lastError = nil
         statusRequestRevision &+= 1
         let revision = statusRequestRevision
         let granted = await requestPermissionIfNeeded(isCurrent: { revision == self.statusRequestRevision })
