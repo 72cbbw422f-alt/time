@@ -119,4 +119,62 @@ final class NotificationSchedulePlannerTests: XCTestCase {
 
         XCTAssertEqual(result.map(\.item.title), ["event-1", "event-2"])
     }
+
+    func testRollbackRemovesEveryTouchedIdentifierAndRestoresOnlyPreviousOnes() {
+        let previous: Set<String> = [
+            "timeline.reminder.existing",
+            "timeline.reminder.also-existing",
+            "timeline.reminder.obsolete"
+        ]
+        let touched: Set<String> = [
+            "timeline.reminder.existing",
+            "timeline.reminder.new"
+        ]
+
+        let result = NotificationScheduleTransaction.identifiersToRestore(
+            previousIdentifiers: previous,
+            touchedIdentifiers: touched
+        )
+
+        XCTAssertEqual(result.remove, touched)
+        XCTAssertEqual(result.restore, ["timeline.reminder.existing"])
+    }
+
+    func testRollbackOfNewIdentifiersRemovesThemWithoutRestoringAnything() {
+        let result = NotificationScheduleTransaction.identifiersToRestore(
+            previousIdentifiers: ["timeline.event.old"],
+            touchedIdentifiers: ["timeline.event.new"]
+        )
+
+        XCTAssertEqual(result.remove, ["timeline.event.new"])
+        XCTAssertTrue(result.restore.isEmpty)
+    }
+
+    func testObsoleteIdentifierSelectionKeepsDesiredAndOtherFeatures() {
+        let existing: Set<String> = [
+            "timeline.event.keep",
+            "timeline.event.remove",
+            "timeline.reminder.keep",
+            "other-feature.request"
+        ]
+
+        let result = NotificationScheduleTransaction.obsoleteIdentifiers(
+            existingIdentifiers: existing,
+            prefix: "timeline.event.",
+            keeping: ["timeline.event.keep"]
+        )
+
+        XCTAssertEqual(result, ["timeline.event.remove"])
+    }
+
+    func testEmptyDesiredScheduleMarksAllExistingRequestsForPrefixAsObsolete() {
+        let result = NotificationScheduleTransaction.obsoleteIdentifiers(
+            existingIdentifiers: ["timeline.reminder.one", "timeline.reminder.two", "timeline.event.one"],
+            prefix: "timeline.reminder.",
+            keeping: []
+        )
+
+        XCTAssertEqual(result, ["timeline.reminder.one", "timeline.reminder.two"])
+    }
+
 }
