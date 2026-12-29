@@ -18,15 +18,15 @@ private final class SystemNotificationRequestManager: NotificationRequestManagin
     }
 
     func pendingNotificationRequests() async -> [UNNotificationRequest] {
-        await requestManager.pendingNotificationRequests()
+        await center.pendingNotificationRequests()
     }
 
     func add(_ request: UNNotificationRequest) async throws {
-        try await requestManager.add(request)
+        try await center.add(request)
     }
 
     func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
-        requestManager.removePendingNotificationRequests(withIdentifiers: identifiers)
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 }
 
@@ -83,7 +83,7 @@ final class LocalNotificationService {
             guard revision == statusRequestRevision else { return }
             authorizationStatus = settings.authorizationStatus
 
-            let requests = await center.pendingNotificationRequests()
+            let requests = await requestManager.pendingNotificationRequests()
             guard revision == statusRequestRevision else { return }
             pendingCount = requests.filter {
                 $0.identifier.hasPrefix("timeline.reminder.") ||
@@ -357,7 +357,7 @@ final class LocalNotificationService {
             return false
         }
 
-        let currentRequests = await center.pendingNotificationRequests()
+        let currentRequests = await requestManager.pendingNotificationRequests()
         guard isCurrent() else {
             await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
             refreshStatus()
@@ -407,7 +407,7 @@ final class LocalNotificationService {
                 repeats: false
             )
             do {
-                try await center.add(UNNotificationRequest(
+                try await requestManager.add(UNNotificationRequest(
                     identifier: prefix + item.id,
                     content: content,
                     trigger: trigger
@@ -425,7 +425,7 @@ final class LocalNotificationService {
             return false
         }
 
-        let currentRequests = await center.pendingNotificationRequests()
+        let currentRequests = await requestManager.pendingNotificationRequests()
         guard isCurrent() else {
             await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
             refreshStatus()
@@ -436,13 +436,13 @@ final class LocalNotificationService {
             prefix: prefix,
             keeping: desiredIdentifiers
         )
-        center.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
+        requestManager.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
         refreshStatus()
         return true
     }
 
     private func pendingRequests(withPrefix prefix: String) async -> [UNNotificationRequest] {
-        let requests = await center.pendingNotificationRequests()
+        let requests = await requestManager.pendingNotificationRequests()
         return requests.filter { $0.identifier.hasPrefix(prefix) }
     }
 
@@ -459,7 +459,7 @@ final class LocalNotificationService {
         for identifier in rollback.restore {
             guard let request = previousByIdentifier[identifier] else { continue }
             do {
-                try await center.add(request)
+                try await requestManager.add(request)
             } catch {
                 lastError = "Kunde inte återställa en tidigare notis: \(error.localizedDescription)"
             }
@@ -471,11 +471,11 @@ final class LocalNotificationService {
     }
 
     private func removeNotifications(withPrefix prefix: String, keeping identifiersToKeep: Set<String>) async {
-        let requests = await center.pendingNotificationRequests()
+        let requests = await requestManager.pendingNotificationRequests()
         let identifiers = requests
             .filter { $0.identifier.hasPrefix(prefix) && !identifiersToKeep.contains($0.identifier) }
             .map(\.identifier)
-        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        requestManager.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
     private func removeAllNotifications(withPrefix prefix: String) async {
