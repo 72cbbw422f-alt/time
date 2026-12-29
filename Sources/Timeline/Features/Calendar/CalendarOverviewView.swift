@@ -473,6 +473,7 @@ struct CalendarOverviewView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
+        .accessibilityHint("Öppnar dagens händelser och låter dig välja datum.")
     }
 
     private func monthFlowEventLabel(_ event: AgendaItem, selected: Bool) -> some View {
