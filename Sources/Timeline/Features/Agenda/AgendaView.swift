@@ -12,6 +12,8 @@ struct AgendaView: View {
     @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
     @State private var reminderItems: [ReminderItem] = []
+    @State private var isLoadingReminders = false
+    @State private var reminderLoadMessage: String?
     @State private var reminderRefreshRevision = 0
     @State private var dateStripWeekOffset = 0
     @State private var dateStripWeekdayIndex = 0
@@ -161,6 +163,8 @@ struct AgendaView: View {
                                 date: date,
                                 items: itemsFor(date),
                                 reminders: remindersFor(date),
+                                reminderStatusMessage: reminderLoadMessage,
+                                isLoadingReminders: isLoadingReminders,
                                 isToday: calendar.isDateInToday(date),
                                 onSelect: { editingItem = $0 },
                                 onDelete: { pendingDelete = $0 },
@@ -631,12 +635,35 @@ struct AgendaView: View {
         appState.reminderAccess.refreshAuthorizationStatus()
         guard appState.reminderAccess.accessState.canReadReminders else {
             reminderItems = []
+            isLoadingReminders = false
+            reminderLoadMessage = switch appState.reminderAccess.accessState {
+            case .notDetermined:
+                "Anslut Apple Påminnelser för att visa dina uppgifter."
+            case .writeOnly:
+                "Åtkomsten tillåter bara att skapa påminnelser. Läsbehörighet krävs för att visa dem."
+            case .denied:
+                "Åtkomst till Påminnelser har nekats. Ändra behörigheten i iOS-inställningarna."
+            case .restricted:
+                "Åtkomst till Påminnelser begränsas av enheten eller dess inställningar."
+            case .unknown:
+                "Behörigheten till Påminnelser kunde inte fastställas."
+            case .fullAccess:
+                nil
+            }
             return
         }
+
+        isLoadingReminders = true
+        reminderLoadMessage = nil
         let fetchedItems = await appState.reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
+        isLoadingReminders = false
         if let fetchedItems {
             reminderItems = fetchedItems
+            reminderLoadMessage = nil
+        } else {
+            reminderLoadMessage = appState.reminderAccess.lastError
+                ?? "Påminnelser kunde inte hämtas. Försök igen."
         }
     }
 
@@ -662,6 +689,8 @@ private struct AgendaDaySection: View {
     let date: Date
     let items: [AgendaItem]
     let reminders: [ReminderItem]
+    let reminderStatusMessage: String?
+    let isLoadingReminders: Bool
     let isToday: Bool
     let onSelect: (AgendaItem) -> Void
     let onDelete: (AgendaItem) -> Void
@@ -686,10 +715,25 @@ private struct AgendaDaySection: View {
                 .frame(height: 0.7)
 
             if items.isEmpty && reminders.isEmpty {
-                Text("Inga händelser eller uppgifter")
+                if isLoadingReminders {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Hämtar påminnelser…")
+                    }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 12)
+                } else if let reminderStatusMessage {
+                    Text(reminderStatusMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 12)
+                } else {
+                    Text("Inga händelser eller uppgifter")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 12)
+                }
             } else {
                 ForEach(items) { item in
                     AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
