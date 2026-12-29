@@ -5,6 +5,7 @@ import UIKit
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
+    @Environment(\.scenePhase) private var scenePhase
     @State private var items: [AgendaItem] = []
     @State private var showingNewEvent = false
     @State private var showingSearch = false
@@ -66,6 +67,10 @@ struct AgendaView: View {
         .onChange(of: appState.eventStoreRevision) { _, _ in
             // Calendar data is refreshed centrally by TimelineAppState.
             // The agenda only refreshes its separately loaded reminder rows here.
+            Task { await refreshReminders() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
             Task { await refreshReminders() }
         }
         .sheet(isPresented: $showingSearch) {
