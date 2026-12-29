@@ -386,24 +386,49 @@ struct AgendaView: View {
             List {
                 Section("Kalendrar") {
                     if appState.calendarAccess.accessState.canReadEvents {
-                        ForEach(appState.calendarAccess.availableCalendars(), id: \.calendarIdentifier) { sourceCalendar in
-                            Toggle(isOn: Binding(
-                                get: {
-                                    appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
-                                },
-                                set: { isVisible in
-                                    appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: isVisible)
+                        let calendars = appState.calendarAccess.availableCalendars()
+                        if calendars.isEmpty {
+                            Label("Inga kalendrar tillgängliga", systemImage: "calendar.badge.exclamationmark")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text("Det finns inga kalendrar att visa på den här enheten.")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ForEach(calendars, id: \.calendarIdentifier) { sourceCalendar in
+                                Toggle(isOn: Binding(
+                                    get: {
+                                        appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
+                                    },
+                                    set: { isVisible in
+                                        appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: isVisible)
+                                    }
+                                )) {
+                                    HStack(spacing: 8) {
+                                        Circle()
+                                            .fill(Color(cgColor: sourceCalendar.cgColor))
+                                            .frame(width: 9, height: 9)
+                                        Text(sourceCalendar.title)
+                                            .lineLimit(1)
+                                    }
                                 }
-                            )) {
-                                HStack(spacing: 8) {
-                                    Circle()
-                                        .fill(Color(cgColor: sourceCalendar.cgColor))
-                                        .frame(width: 9, height: 9)
-                                    Text(sourceCalendar.title)
-                                        .lineLimit(1)
-                                }
+                                .tint(TimelineColor.accent)
                             }
-                            .tint(TimelineColor.accent)
+
+                            let visibleCount = calendars.filter { sourceCalendar in
+                                appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
+                            }.count
+                            if visibleCount == 0 {
+                                Text("Alla kalendrar är dolda. Visa minst en för att se händelser.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Button("Visa alla kalendrar") {
+                                    for sourceCalendar in calendars {
+                                        appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: true)
+                                    }
+                                }
+                                .font(.caption.weight(.semibold))
+                            }
                         }
                     } else {
                         VStack(alignment: .leading, spacing: 8) {
