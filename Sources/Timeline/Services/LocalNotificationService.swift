@@ -307,7 +307,7 @@ final class LocalNotificationService {
     }
 
     @discardableResult
-    private func performReminderSchedule(
+    func performReminderSchedule(
         _ reminders: [ReminderItem],
         isCurrent: @MainActor () -> Bool
     ) async -> Bool {
