@@ -335,7 +335,7 @@ struct CalendarOverviewView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity)
-                                .accessibilityLabel("Vecka \(ISOWeek.number(for: week[0])), \(count) händelser")
+                                .accessibilityLabel("Vecka \(ISOWeek.number(for: week[0])), \(count) \(count == 1 ? "händelse" : "händelser")")
                             }
                         }
                         .frame(height: 72, alignment: .bottom)
@@ -485,7 +485,7 @@ struct CalendarOverviewView: View {
                 .foregroundStyle(selected ? Color.white : Color.primary)
             Spacer(minLength: 4)
             Text(eventTimeLabel(event))
-                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .font(.system(size: 10, weight: .medium, design: .rounded, relativeTo: .caption))
                 .foregroundStyle(selected ? Color.white.opacity(0.78) : Color.secondary)
         }
     }
@@ -707,7 +707,8 @@ struct CalendarOverviewView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Öppnar dagens agenda")
+        .accessibilityLabel("\(item.title), \(eventTimeLabel(item))\(item.locationTitle.map { ", \($0)" } ?? "")")
+        .accessibilityHint("Öppnar händelsen i agendan.")
     }
 
     private func moveDate(by amount: Int) {
