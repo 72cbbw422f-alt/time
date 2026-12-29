@@ -73,6 +73,10 @@ struct TimelineSearchView: View {
                                         .padding(.vertical, 3)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel(
+                                        "Händelse: \(item.title), \(item.start.formatted(date: .complete, time: item.isAllDay ? .omitted : .shortened)), \(ISOWeek.label(for: item.start))"
+                                    )
+                                    .accessibilityHint("Öppnar händelsen i kalendern.")
                                 }
                             }
                         }
@@ -101,6 +105,7 @@ struct TimelineSearchView: View {
                                         }
                                     }
                                     .padding(.vertical, 3)
+                                    .accessibilityElement(children: .combine)
                                 }
                             }
                         }
