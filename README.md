@@ -43,11 +43,12 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest exact-head simulator CI verification (2026-12-29):
-- OCR feature PR #25, branch `feature/local-image-event-capture`, head `afcabf2e73b4ec426b1461d25991be009ee7ebc7`: [run #550](https://github.com/72cbbw422f-alt/time/actions/runs/52499896907) completed successfully. Both iPhone and iPad simulator test steps passed.
-- Physical-device QA PR #30, branch `qa/physical-device-fixes`, head `8bbfad2f0bfcd297037aae59017b021e5c456e3b`: [run #639](https://github.com/72cbbw422f-alt/time/actions/runs/52573953105) completed successfully. Both iPhone and iPad simulator test steps passed.
-- These are two separate branch heads. The QA parser correction in PR #30 is not yet included in PR #25's feature-branch head; the green runs do not represent one combined candidate.
-- Simulator CI does not establish physical-device behavior or visual fidelity. The exact test count for runs #550 and #639 is not stated here.
+Simulator CI verification (2026-12-29):
+- OCR feature PR #25, branch `feature/local-image-event-capture`, head `afcabf2e73b4ec426b1461d25991be009ee7ebc7`: [run #550](https://github.com/72cbbw422f-alt/time/actions/runs/52499896907) completed successfully with 177 tests and 0 failures on each of the iPhone and iPad simulator test steps.
+- Physical-device QA PR #30, branch `qa/physical-device-fixes`, tested code head `8bbfad2f0bfcd297037aae59017b021e5c456e3b`: [run #639](https://github.com/72cbbw422f-alt/time/actions/runs/52573953105) completed successfully with 201 tests and 0 failures on each of the iPhone and iPad simulator test steps.
+- PR #30 targets PR #25's feature branch. The current QA branch is 75 commits ahead of, and 0 commits behind, that feature branch; its tested code therefore includes the feature branch as its ancestor. The two green runs are still tied to their respective recorded heads, not the current QA documentation-only head.
+- Current QA head `754a8e0e77ebaea9c8cb3e07637ab324fa721989` changes documentation only. Its subsequent workflow run #642 was cancelled before the test job started, so the current exact head has not had a fresh completed CI run.
+- Simulator CI does not establish physical-device behavior or visual fidelity.
 
 Current release configuration and safeguards (2026-12-29):
 - App bundle identifier: `se.timeline.app`; iOS deployment target: **17.0**; supported device families: **iPhone and iPad**.
