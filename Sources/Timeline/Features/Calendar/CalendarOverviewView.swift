@@ -276,9 +276,13 @@ struct CalendarOverviewView: View {
         let dates = monthGridDates.filter {
             calendar.isDate($0, equalTo: selectedDate, toGranularity: .month)
         }
-        let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
-            Array(dates[offset..<min(offset + 7, dates.count)])
-        }
+        // Preserve the actual Monday–Sunday grid rows before hiding adjacent-month
+        // days. Chunking the filtered dates shifts week boundaries whenever a
+        // month starts midweek and can assign the wrong ISO week number.
+        let weeks = stride(from: 0, to: monthGridDates.count, by: 7).map { offset in
+            Array(monthGridDates[offset..<min(offset + 7, monthGridDates.count)])
+                .filter { calendar.isDate($0, equalTo: selectedDate, toGranularity: .month) }
+        }.filter { !$0.isEmpty }
         let monthTitle = selectedDate.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized
         let activeDays = activeMonthDays
 
