@@ -146,7 +146,7 @@ struct CalendarOverviewView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 4)
-                if state == .notDetermined {
+                if appState.calendarAccess.accessState == .notDetermined {
                     Button {
                         Task { await appState.connectCalendar() }
                     } label: {
@@ -352,7 +352,7 @@ struct CalendarOverviewView: View {
                                     .tracking(2.2)
                                     .foregroundStyle(TimelineColor.accent)
                                 Text(monthTitle)
-                                    .font(.system(size: 31, weight: .semibold, design: .serif, relativeTo: .largeTitle))
+                                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                                     .contentTransition(.numericText())
                                 Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
                                     .font(.caption.weight(.medium))
@@ -361,7 +361,7 @@ struct CalendarOverviewView: View {
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("\(monthEvents.count)")
-                                    .font(.system(size: 32, weight: .bold, design: .rounded, relativeTo: .largeTitle).monospacedDigit())
+                                    .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                                     .foregroundStyle(TimelineColor.accent)
                                 Text("HÄNDELSER")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
@@ -539,7 +539,7 @@ struct CalendarOverviewView: View {
                 .foregroundStyle(selected ? Color.white : Color.primary)
             Spacer(minLength: 4)
             Text(eventTimeLabel(event))
-                .font(.system(size: 10, weight: .medium, design: .rounded, relativeTo: .caption))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(selected ? Color.white.opacity(0.78) : Color.secondary)
         }
     }
