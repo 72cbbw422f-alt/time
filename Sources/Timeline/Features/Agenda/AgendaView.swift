@@ -737,18 +737,18 @@ private struct AgendaEventCard: View {
                     .frame(width: 4)
                 HStack(alignment: .center, spacing: 12) {
                     Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: compact ? 11 : 13, weight: .semibold))
+                        .font(.system(size: compact ? 11 : 13, weight: .semibold, relativeTo: .caption))
                         .monospacedDigit()
                         .foregroundStyle(.primary.opacity(0.82))
                         .frame(minWidth: compact ? 42 : 52, alignment: .leading)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
-                            .font(.system(size: compact ? 13 : 16, weight: .semibold))
+                            .font(.system(size: compact ? 13 : 16, weight: .semibold, relativeTo: .headline))
                             .lineLimit(2)
                             .foregroundStyle(.primary)
                         if let place = item.locationTitle {
                             Label(place, systemImage: "mappin")
-                                .font(.system(size: 12))
+                                .font(.system(size: 12, relativeTo: .caption))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         } else if let end = item.end {
@@ -765,7 +765,7 @@ private struct AgendaEventCard: View {
                         if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
                             HStack(spacing: 5) {
                                 Circle().fill(TimelineColor.event(item)).frame(width: 6, height: 6)
-                                Text(calendarName).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                                Text(calendarName).font(.system(size: 10, weight: .medium, relativeTo: .caption2)).lineLimit(1)
                             }
                             .foregroundStyle(.secondary)
                             .padding(.top, 2)
@@ -786,6 +786,7 @@ private struct AgendaEventCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityHint("Öppnar händelsen. Håll in för fler åtgärder.")
         .contextMenu {
             Button("Redigera", systemImage: "pencil", action: onSelect)
             Button("Ta bort", systemImage: "trash", role: .destructive, action: onDelete)
