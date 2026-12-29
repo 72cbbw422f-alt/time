@@ -714,33 +714,33 @@ private struct AgendaDaySection: View {
                 .fill(Color.primary.opacity(0.10))
                 .frame(height: 0.7)
 
-            if items.isEmpty && reminders.isEmpty {
-                if isLoadingReminders {
-                    HStack(spacing: 8) {
+            if isLoadingReminders || reminderStatusMessage != nil {
+                HStack(alignment: .top, spacing: 8) {
+                    if isLoadingReminders {
                         ProgressView()
-                        Text("Hämtar påminnelser…")
+                    } else {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(TimelineColor.accent)
                     }
+                    Text(isLoadingReminders ? "Hämtar påminnelser…" : (reminderStatusMessage ?? ""))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
+            }
+
+            ForEach(items) { item in
+                AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
+            }
+            ForEach(reminders) { reminder in
+                ReminderAgendaCard(item: reminder) { onCompleteReminder(reminder) }
+            }
+
+            if items.isEmpty && reminders.isEmpty && !isLoadingReminders && reminderStatusMessage == nil {
+                Text("Inga händelser eller uppgifter")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 12)
-                } else if let reminderStatusMessage {
-                    Text(reminderStatusMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 12)
-                } else {
-                    Text("Inga händelser eller uppgifter")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 12)
-                }
-            } else {
-                ForEach(items) { item in
-                    AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
-                }
-                ForEach(reminders) { reminder in
-                    ReminderAgendaCard(item: reminder) { onCompleteReminder(reminder) }
-                }
             }
         }
     }
