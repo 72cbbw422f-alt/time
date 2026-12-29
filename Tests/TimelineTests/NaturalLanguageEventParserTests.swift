@@ -233,7 +233,7 @@ final class NaturalLanguageEventParserTests: XCTestCase {
         """
         let drafts = parser.parseMultiple(ocr, relativeTo: referenceDate())
         XCTAssertEqual(drafts.count, 2)
-        XCTAssertEqual(drafts.map(\\.title), ["Besök", "Besök"])
+        XCTAssertEqual(drafts.map(\.title), ["Besök", "Besök"])
         XCTAssertEqual(drafts[0].start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 11, hour: 13, minute: 15)))
         XCTAssertEqual(drafts[1].start, calendar.date(from: DateComponents(year: 2027, month: 1, day: 12, hour: 9)))
     }
