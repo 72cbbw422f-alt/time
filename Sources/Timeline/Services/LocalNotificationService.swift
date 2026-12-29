@@ -374,7 +374,7 @@ final class LocalNotificationService {
     }
 
     @discardableResult
-    private func performEventSchedule(
+    func performEventSchedule(
         _ events: [AgendaItem],
         isCurrent: @MainActor () -> Bool
     ) async -> Bool {
