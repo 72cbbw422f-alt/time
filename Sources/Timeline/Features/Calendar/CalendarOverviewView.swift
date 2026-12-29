@@ -568,6 +568,7 @@ struct CalendarOverviewView: View {
 
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(1...12, id: \.self) { month in
+                        let monthEventCount = eventCount(inMonth: month, year: year)
                         Button {
                             var components = DateComponents()
                             components.year = year
@@ -590,7 +591,7 @@ struct CalendarOverviewView: View {
                                             .font(.headline.weight(.semibold))
                                             .foregroundStyle(.primary)
                                         Spacer()
-                                        Text("\(eventCount(inMonth: month, year: year))")
+                                        Text("\(monthEventCount)")
                                             .font(.caption.weight(.bold).monospacedDigit())
                                             .foregroundStyle(TimelineColor.accent)
                                     }
@@ -600,7 +601,7 @@ struct CalendarOverviewView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(
-                            "Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year), \(eventCount(inMonth: month, year: year)) \(eventCount(inMonth: month, year: year) == 1 ? "händelse" : "händelser")"
+                            "Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year), \(monthEventCount) \(monthEventCount == 1 ? "händelse" : "händelser")"
                         )
                         .accessibilityHint("Öppnar månadens kalenderöversikt.")
                     }
