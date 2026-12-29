@@ -26,6 +26,23 @@ enum CalendarAccessState: Equatable {
     var canReadEvents: Bool {
         self == .fullAccess
     }
+
+    var userFacingMessage: String {
+        switch self {
+        case .notDetermined:
+            "Anslut Apple Kalender för att visa dina händelser."
+        case .fullAccess:
+            ""
+        case .writeOnly:
+            "Åtkomsten tillåter bara att skapa händelser. Läsbehörighet krävs för att visa kalendern."
+        case .denied:
+            "Kalenderåtkomst har nekats. Ändra behörigheten i iOS-inställningarna."
+        case .restricted:
+            "Kalenderåtkomst begränsas av enheten eller dess inställningar."
+        case .unknown:
+            "Kalenderbehörigheten kunde inte fastställas. Kontrollera inställningarna och försök igen."
+        }
+    }
 }
 
 @MainActor
