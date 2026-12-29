@@ -245,12 +245,12 @@ struct AgendaView: View {
                                 .background(TimelineColor.amber.opacity(0.12), in: Capsule())
                         }
                         Text(calendarWeekdayName(appState.selectedDate))
-                            .font(.system(size: 39, weight: .bold, design: .serif, relativeTo: .largeTitle))
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
                             .tracking(-1.3)
                             .foregroundStyle(.primary)
                         HStack(alignment: .center) {
                             Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
-                                .font(.system(size: 23, weight: .regular, design: .serif, relativeTo: .title2))
+                                .font(.system(.title2, design: .serif, weight: .regular))
                                 .foregroundStyle(.primary.opacity(0.82))
                             Spacer()
                             Image(systemName: "sunset.fill")
@@ -833,35 +833,35 @@ private struct AgendaEventCard: View {
                     .frame(width: 4)
                 HStack(alignment: .center, spacing: 12) {
                     Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: compact ? 11 : 13, weight: .semibold, relativeTo: .caption))
+                        .font((compact ? Font.caption2 : Font.caption).weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.primary.opacity(0.82))
                         .frame(minWidth: compact ? 42 : 52, alignment: .leading)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
-                            .font(.system(size: compact ? 13 : 16, weight: .semibold, relativeTo: .headline))
+                            .font((compact ? Font.subheadline : Font.headline).weight(.semibold))
                             .lineLimit(2)
                             .foregroundStyle(.primary)
                         if let place = item.locationTitle {
                             Label(place, systemImage: "mappin")
-                                .font(.system(size: 12, relativeTo: .caption))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         } else if let end = item.end {
                             Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
-                                .font(.system(size: 12, relativeTo: .caption))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         if let note = item.detail, !note.isEmpty {
                             Text(note)
-                                .font(.system(size: 12, relativeTo: .caption))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                         }
                         if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
                             HStack(spacing: 5) {
                                 Circle().fill(TimelineColor.event(item)).frame(width: 6, height: 6)
-                                Text(calendarName).font(.system(size: 10, weight: .medium, relativeTo: .caption2)).lineLimit(1)
+                                Text(calendarName).font(.caption2.weight(.medium)).lineLimit(1)
                             }
                             .foregroundStyle(.secondary)
                             .padding(.top, 2)
