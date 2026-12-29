@@ -423,9 +423,10 @@ struct AgendaView: View {
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                 Button("Visa alla kalendrar") {
-                                    for sourceCalendar in calendars {
-                                        appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: true)
-                                    }
+                                    appState.setCalendarsVisible(
+                                        calendars.map(\.calendarIdentifier),
+                                        isVisible: true
+                                    )
                                 }
                                 .font(.caption.weight(.semibold))
                             }
