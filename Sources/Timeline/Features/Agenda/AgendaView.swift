@@ -1050,7 +1050,7 @@ private struct NewAgendaItemSheet: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(draft.title).font(.subheadline.weight(.semibold))
-                                    Text(draft.start.formatted(date: .complete, time: .shortened))
+                                    Text("\(draft.start.formatted(date: .complete, time: .shortened)) · \(ISOWeek.label(for: draft.start)) · \(ISOWeek.weekYear(for: draft.start))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
