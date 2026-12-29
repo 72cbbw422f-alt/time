@@ -253,7 +253,8 @@ struct RemindersView: View {
                     .padding(.top, 2)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Markera som klar")
+            .accessibilityLabel("Markera \(item.title) som klar")
+            .accessibilityHint("Markerar påminnelsen som slutförd och tar bort den från listan.")
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.title)
