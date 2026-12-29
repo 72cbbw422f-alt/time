@@ -55,6 +55,8 @@ struct CalendarOverviewView: View {
                     .padding(.horizontal, 4)
                 }
 
+                calendarAccessBanner
+
                 TimelineSectionCard(tint: TimelineColor.sky, padding: 13) {
                     HStack(spacing: 14) {
                         Button {
@@ -114,6 +116,60 @@ struct CalendarOverviewView: View {
         .onDisappear {
             refreshTask?.cancel()
             refreshTask = nil
+        }
+    }
+
+    @ViewBuilder
+    private var calendarAccessBanner: some View {
+        if !appState.calendarAccess.accessState.canReadEvents {
+            let state = appState.calendarAccess.accessState
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "calendar.badge.exclamationmark")
+                    .font(.title3)
+                    .foregroundStyle(TimelineColor.accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Apple Kalender är inte tillgänglig")
+                        .font(.subheadline.weight(.semibold))
+                    Text(calendarAccessMessage(for: state))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                if state == .notDetermined {
+                    Button {
+                        Task { await appState.connectCalendar() }
+                    } label: {
+                        if appState.isLoadingCalendar {
+                            ProgressView()
+                        } else {
+                            Text("Anslut")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                    .disabled(appState.isLoadingCalendar)
+                }
+            }
+            .padding(13)
+            .background(TimelineColor.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private func calendarAccessMessage(for state: CalendarAccessState) -> String {
+        switch state {
+        case .notDetermined:
+            "Anslut för att visa dina riktiga kalenderhändelser här."
+        case .writeOnly:
+            "Åtkomsten tillåter bara att skapa händelser. Läsbehörighet krävs för att visa kalendern."
+        case .denied:
+            "Kalenderåtkomst har nekats. Ändra behörigheten i iOS-inställningarna."
+        case .restricted:
+            "Kalenderåtkomst begränsas av enheten eller dess inställningar."
+        case .unknown:
+            "Kalenderbehörigheten kunde inte fastställas. Kontrollera inställningarna och försök igen."
+        case .fullAccess:
+            ""
         }
     }
 
