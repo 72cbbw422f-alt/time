@@ -144,7 +144,7 @@ struct RemindersView: View {
                             .tracking(1.7)
                             .foregroundStyle(TimelineColor.accent)
                         Text("Påminnelser")
-                            .font(.system(size: 31, weight: .semibold, design: .serif))
+                            .font(.system(size: 31, weight: .semibold, design: .serif, relativeTo: .largeTitle))
                         Text("Det du vill komma ihåg, samlat här.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -153,12 +153,12 @@ struct RemindersView: View {
                     Image(systemName: "bell.badge.fill")
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(TimelineColor.accent, TimelineColor.accent.opacity(0.16))
-                        .font(.system(size: 38))
+                        .font(.system(size: 38, relativeTo: .largeTitle))
                 }
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(items.count)")
-                            .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(size: 23, weight: .bold, design: .rounded, relativeTo: .title2).monospacedDigit())
                         Text("Aktiva påminnelser")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
