@@ -79,10 +79,13 @@ struct NaturalLanguageEventParser {
     }
 
     private static func greetingName(in input: String) -> String? {
-        let pattern = #"(?i)\bhej\s+([\p{L}][\p{L}'’-]*)\s*[!,.:]?"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
-              let nameRange = Range(match.range(at: 1), in: input) else { return nil }
+        let pattern = #"(?i)\\bhej\\s+([\\p{L}][\\p{L}'’-]*)\\s*[!,.:]?"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let matches = regex.matches(in: input, range: NSRange(input.startIndex..., in: input))
+        // A single greeting can safely label one appointment. With multiple
+        // confirmations, never assign the first person's name to every visit.
+        guard matches.count == 1,
+              let nameRange = Range(matches[0].range(at: 1), in: input) else { return nil }
         return String(input[nameRange])
     }
 
