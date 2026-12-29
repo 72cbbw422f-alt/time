@@ -30,4 +30,26 @@ final class EventKitPermissionStateTests: XCTestCase {
         XCTAssertTrue(calendarGranted.canReadEvents)
         XCTAssertFalse(remindersDenied.canReadReminders)
     }
+
+    func testEveryUnavailableCalendarPermissionHasSpecificGuidance() {
+        let states: [CalendarAccessState] = [
+            .notDetermined, .writeOnly, .denied, .restricted, .unknown
+        ]
+
+        for state in states {
+            XCTAssertFalse(
+                state.userFacingMessage.isEmpty,
+                "Expected guidance for calendar access state: \\(state)"
+            )
+        }
+
+        XCTAssertTrue(CalendarAccessState.fullAccess.userFacingMessage.isEmpty)
+        XCTAssertNotEqual(
+            CalendarAccessState.writeOnly.userFacingMessage,
+            CalendarAccessState.denied.userFacingMessage
+        )
+        XCTAssertTrue(
+            CalendarAccessState.denied.userFacingMessage.contains("iOS-inställningarna")
+        )
+    }
 }
