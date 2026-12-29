@@ -758,7 +758,7 @@ private struct AgendaEventCard: View {
                         }
                         if let note = item.detail, !note.isEmpty {
                             Text(note)
-                                .font(.system(size: 12))
+                                .font(.system(size: 12, relativeTo: .caption))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                         }
