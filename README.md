@@ -43,17 +43,21 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Latest source-code verification: commit `9c0166c0bd902c2cd18f5299624455f3efe2d3f8` (`Remove duplicate iPad navigation from agenda sidebar`). The later README-only documentation commit does not change app source and has not triggered a new build.
+Latest completed full simulator baseline: commit `9a57abf446a7911f584d3b9e049a27c17067e13d` (2026-12-27).
+- iPhone simulator: **184 tests, 0 failures**.
+- iPad simulator: **184 tests, 0 failures**.
+- These results are a verified baseline, not a physical-device test.
 
-- iOS Simulator workflow [run 50634141574](https://github.com/72cbbw422f-alt/time/actions/runs/50634141574) completed successfully. The iPhone test step executed **164 tests, 0 failures**; the iPad simulator test step also completed successfully.
-- Unsigned iOS archive workflow [run 50634137825](https://github.com/72cbbw422f-alt/time/actions/runs/50634137825) completed successfully, including archive, IPA packaging and artifact upload.
-- The archive job verified bundle identifier `se.timeline.app`, the primary app icon and the compiled asset catalog before packaging.
-- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17369665493`, 687,562 bytes; SHA-256 `1188e1b7b34418a77b1b879222b33eab42ef7756b0a90200111ceccf04559aa8`. It expires 2026-12-27 13:58 UTC.
-- The latest iPad agenda correction removes the duplicate tab-navigation section from the agenda's calendar sidebar; the app-wide navigation remains in the root navigation bar.
+Current repository audit (2026-12-29):
+- Main consolidation PR #25 head: `89529cae8922dccadd7a731934f78f8a187b8411`; current-head CI run #547 is pending.
+- Physical-device QA PR #30 head: `11aefdf58ee6fb40e89c37a194ce78801ec08178`; current-head CI runs #548/#549 are pending.
+- App version/build are explicitly configured as **1.0 (1)**. The configuration change has not yet been verified in a new device archive.
+- Unsigned IPA generation is now manual-dispatch only. Ordinary pushes to `main`, the OCR feature branch or the QA branch do not create archives.
+- No IPA was created during this audit and no TestFlight submission has been made.
+- Earlier automatic pushes created 17 legacy unsigned IPA artifacts in GitHub Actions. The inspected Dec 27 artifact did not contain `CFBundleShortVersionString` or `CFBundleVersion`; these artifacts predate the manual-only safeguard.
 
-The artifact is unsigned and intended for user-side signing with FlareStore. CI does not establish successful installation, runtime behavior or physical-device validation.
+Physical iPhone/iPad validation remains outstanding: EventKit provider synchronization and permission recovery, notification delivery and rollback, camera/Photos OCR quality, iPad rotation/layout fidelity, accessibility and performance. Do not mark the app TestFlight-ready until these gates pass.
 
-Physical iPhone/iPad validation remains outstanding, including EventKit provider synchronization, notification delivery, camera/Photos OCR quality, accessibility, layout fidelity and performance. Keep PR #25 in draft until these release gates have been completed.
 ## Build locally
 
 On a Mac with Xcode and XcodeGen installed:
