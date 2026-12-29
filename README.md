@@ -35,24 +35,25 @@ The repository has progressed beyond the initial UI shell. Current implemented a
 - System/Light/Dark appearance selection.
 - Versioned JSON backup and restore for TIMELINE-owned preferences.
 - Search across a bounded calendar date range and incomplete reminders.
+- Local Apple Vision OCR from a selected Photos image or a camera capture, with editable text and an explicit review/save step.
+- Advisory duplicate-event warning scoped to the selected writable calendar; the user can still explicitly save.
 - Central EventKit change observation and foreground refresh handling.
 
 Apple Calendar and Apple Reminders remain the source of truth for their respective records. TIMELINE must not silently overwrite external changes or create shadow copies that drift from EventKit.
 
 ## Verification status
 
-Latest confirmed GitHub Actions run on 2026-12-12: [run 49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833), testing commit `64f3f7e51e749ed04149a2e36c3f85cab0432c48`.
+Latest source-code verification: commit `9c0166c0bd902c2cd18f5299624455f3efe2d3f8` (`Remove duplicate iPad navigation from agenda sidebar`). The later README-only documentation commit does not change app source and has not triggered a new build.
 
-- Xcode 26.3 iOS Simulator build succeeded.
-- **50 unit tests passed with 0 failures.**
-- Five tests cover calendar-event notification dates, including all-day scheduling at 09:00 local time and Stockholm daylight-saving behavior.
+- iOS Simulator workflow [run 50634141574](https://github.com/72cbbw422f-alt/time/actions/runs/50634141574) completed successfully. The iPhone test step executed **164 tests, 0 failures**; the iPad simulator test step also completed successfully.
+- Unsigned iOS archive workflow [run 50634137825](https://github.com/72cbbw422f-alt/time/actions/runs/50634137825) completed successfully, including archive, IPA packaging and artifact upload.
+- The archive job verified bundle identifier `se.timeline.app`, the primary app icon and the compiled asset catalog before packaging.
+- Artifact: `TIMELINE-FlareStore-unsigned`, ID `17369665493`, 687,562 bytes; SHA-256 `1188e1b7b34418a77b1b879222b33eab42ef7756b0a90200111ceccf04559aa8`. It expires 2026-12-27 13:58 UTC.
+- The latest iPad agenda correction removes the duplicate tab-navigation section from the agenda's calendar sidebar; the app-wide navigation remains in the root navigation bar.
 
-This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
+The artifact is unsigned and intended for user-side signing with FlareStore. CI does not establish successful installation, runtime behavior or physical-device validation.
 
-**No installable IPA has been generated yet.** The current workflow runs simulator tests only; it does not archive, sign or export a device-installable app.
-
-See [Implementation status and next tasks](docs/IMPLEMENTATION_STATUS.md) and [First test release QA handover](docs/QA_HANDOVER.md).
-
+Physical iPhone/iPad validation remains outstanding, including EventKit provider synchronization, notification delivery, camera/Photos OCR quality, accessibility, layout fidelity and performance. Keep PR #25 in draft until these release gates have been completed.
 ## Build locally
 
 On a Mac with Xcode and XcodeGen installed:

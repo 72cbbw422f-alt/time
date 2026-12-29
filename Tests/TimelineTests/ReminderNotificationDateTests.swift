@@ -82,4 +82,26 @@ final class ReminderNotificationDateTests: XCTestCase {
         XCTAssertEqual(ReminderDueDateGroup.classify(dueDate: nil, hasTime: false, now: date(2026, 12, 12, 15), calendar: calendar), .undated)
     }
 
+    func testDateOnlyReminderSchedulesAtNineOnSpringDstTransition() throws {
+        let dueDate = date(2026, 3, 29, 0)
+        let result = try XCTUnwrap(ReminderNotificationDate.resolve(
+            dueDate: dueDate,
+            hasTime: false,
+            calendar: calendar
+        ))
+        XCTAssertEqual(result, date(2026, 3, 29, 9))
+        XCTAssertEqual(calendar.timeZone.secondsFromGMT(for: result), 2 * 60 * 60)
+    }
+
+    func testDateOnlyReminderSchedulesAtNineOnAutumnDstTransition() throws {
+        let dueDate = date(2026, 10, 25, 0)
+        let result = try XCTUnwrap(ReminderNotificationDate.resolve(
+            dueDate: dueDate,
+            hasTime: false,
+            calendar: calendar
+        ))
+        XCTAssertEqual(result, date(2026, 10, 25, 9))
+        XCTAssertEqual(calendar.timeZone.secondsFromGMT(for: result), 1 * 60 * 60)
+    }
+
 }

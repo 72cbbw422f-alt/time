@@ -89,11 +89,27 @@ final class CalendarAccessService {
             lastError = "Upprepningsintervallet måste vara minst 1."
             return false
         }
-        let requestedCalendarIdentifier = item.calendarIdentifier ?? preferredCalendarIdentifier
-        let targetCalendar = requestedCalendarIdentifier.flatMap { identifier in
-            eventStore.calendars(for: .event).first { $0.calendarIdentifier == identifier }
-        } ?? eventStore.defaultCalendarForNewEvents
-        guard let targetCalendar else {
+        let availableCalendars = eventStore.calendars(for: .event)
+        let availableIdentifiers = Set(availableCalendars.map(\.calendarIdentifier))
+        let resolution = CalendarSelectionResolution.resolve(
+            selectedIdentifier: item.calendarIdentifier ?? preferredCalendarIdentifier,
+            availableIdentifiers: availableIdentifiers,
+            defaultIdentifier: eventStore.defaultCalendarForNewEvents?.calendarIdentifier
+        )
+        let targetCalendar: EKCalendar
+        switch resolution {
+        case .selected(let identifier), .systemDefault(let identifier):
+            guard let calendar = availableCalendars.first(where: {
+                $0.calendarIdentifier == identifier
+            }) else {
+                lastError = "Den valda kalendern är inte längre tillgänglig. Välj kalender igen innan du sparar."
+                return false
+            }
+            targetCalendar = calendar
+        case .selectedCalendarUnavailable:
+            lastError = "Den valda kalendern är inte längre tillgänglig. Välj kalender igen innan du sparar."
+            return false
+        case .systemDefaultUnavailable:
             lastError = "Det finns ingen tillgänglig standardkalender att spara händelsen i."
             return false
         }
@@ -105,10 +121,11 @@ final class CalendarAccessService {
         let event = EKEvent(eventStore: eventStore)
         event.title = item.title
         event.startDate = item.start
-        event.endDate = item.end ?? item.start.addingTimeInterval(3600)
-        event.location = item.locationTitle ?? item.detail
+        event.endDate = item.resolvedEndDate(using: .current)
+        event.location = item.locationTitle
+        event.notes = item.detail
         if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
-            let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? item.detail ?? "Plats")
+            let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? "Plats")
             structuredLocation.geoLocation = CLLocation(latitude: latitude, longitude: longitude)
             event.structuredLocation = structuredLocation
         } else {
@@ -174,10 +191,11 @@ final class CalendarAccessService {
 
         event.title = item.title
         event.startDate = item.start
-        event.endDate = item.end ?? item.start.addingTimeInterval(3600)
-        event.location = item.locationTitle ?? item.detail
+        event.endDate = item.resolvedEndDate(using: .current)
+        event.location = item.locationTitle
+        event.notes = item.detail
         if let latitude = item.locationLatitude, let longitude = item.locationLongitude {
-            let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? item.detail ?? "Plats")
+            let structuredLocation = EKStructuredLocation(title: item.locationTitle ?? "Plats")
             structuredLocation.geoLocation = CLLocation(latitude: latitude, longitude: longitude)
             event.structuredLocation = structuredLocation
         } else {
@@ -239,8 +257,9 @@ final class CalendarAccessService {
     private func matchesSnapshot(_ event: EKEvent, item: AgendaItem) -> Bool {
         (event.title ?? "") == item.title &&
         event.startDate == item.start &&
-        event.endDate == (item.end ?? item.start.addingTimeInterval(3600)) &&
-        event.location == (item.locationTitle ?? item.detail) &&
+        event.endDate == (item.resolvedEndDate(using: .current)) &&
+        event.location == item.locationTitle &&
+        event.notes == item.detail &&
         Self.matchesLocationCoordinates(
             event.structuredLocation?.geoLocation?.coordinate,
             latitude: item.locationLatitude,
@@ -322,6 +341,61 @@ final class CalendarAccessService {
         return String(format: "%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
     }
 
+    /// Checks for a likely duplicate only inside the event's chosen writable calendar.
+    /// This is advisory: the editor always asks the user before proceeding.
+    func hasPotentialDuplicate(
+        for candidate: AgendaItem,
+        excluding existingItem: AgendaItem? = nil
+    ) -> Bool {
+        guard accessState.canReadEvents,
+              let calendarIdentifier = candidate.calendarIdentifier,
+              let selectedCalendar = eventStore.calendars(for: .event).first(where: {
+                  $0.calendarIdentifier == calendarIdentifier
+              }),
+              selectedCalendar.allowsContentModifications else {
+            return false
+        }
+
+        let searchStart: Date
+        let searchEnd: Date
+        if candidate.isAllDay {
+            searchStart = Calendar.current.startOfDay(for: candidate.start)
+            searchEnd = Calendar.current.date(byAdding: .day, value: 1, to: searchStart) ?? searchStart.addingTimeInterval(86_400)
+        } else {
+            searchStart = candidate.start.addingTimeInterval(-5 * 60)
+            searchEnd = candidate.start.addingTimeInterval(5 * 60)
+        }
+
+        let predicate = eventStore.predicateForEvents(
+            withStart: searchStart,
+            end: searchEnd,
+            calendars: [selectedCalendar]
+        )
+        return eventStore.events(matching: predicate).contains { event in
+            if let existingItem,
+               let identifier = existingItem.eventIdentifier,
+               event.eventIdentifier == identifier,
+               EventOccurrenceIdentity(
+                   eventIdentifier: identifier,
+                   occurrenceDate: existingItem.occurrenceDate
+               ).matches(
+                   eventIdentifier: event.eventIdentifier ?? "",
+                   occurrenceDate: event.occurrenceDate
+               ) {
+                return false
+            }
+
+            return EventDuplicateMatcher.matches(
+                candidateTitle: candidate.title,
+                candidateStart: candidate.start,
+                candidateIsAllDay: candidate.isAllDay,
+                existingTitle: event.title,
+                existingStart: event.startDate,
+                existingIsAllDay: event.isAllDay
+            )
+        }
+    }
+
     func fetchEvents(from startDate: Date, to endDate: Date, calendarIdentifiers: Set<String>? = nil) -> [AgendaItem] {
         guard accessState.canReadEvents else { return [] }
         let selectedCalendars: [EKCalendar]?
@@ -346,7 +420,7 @@ final class CalendarAccessService {
                     title: event.title?.isEmpty == false ? event.title : "Namnlös händelse",
                     start: event.startDate,
                     end: event.endDate,
-                    detail: nil,
+                    detail: event.notes,
                     locationTitle: event.location,
                     locationLatitude: event.structuredLocation?.geoLocation?.coordinate.latitude,
                     locationLongitude: event.structuredLocation?.geoLocation?.coordinate.longitude,

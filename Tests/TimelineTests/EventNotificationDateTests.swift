@@ -59,4 +59,27 @@ final class EventNotificationDateTests: XCTestCase {
         XCTAssertEqual(result, date(2026, 3, 29, 9))
         XCTAssertEqual(calendar.timeZone.secondsFromGMT(for: result), 2 * 60 * 60)
     }
+    func testAllDayNotificationRespectsStockholmAutumnDstOffset() throws {
+        let start = date(2026, 10, 25, 0)
+        let result = try XCTUnwrap(EventNotificationDate.resolve(
+            start: start,
+            isAllDay: true,
+            leadTimeMinutes: 15,
+            calendar: calendar
+        ))
+        XCTAssertEqual(result, date(2026, 10, 25, 9))
+        XCTAssertEqual(calendar.timeZone.secondsFromGMT(for: result), 1 * 60 * 60)
+    }
+
+    func testTimedEventAllowsZeroMinuteLeadTime() throws {
+        let start = date(2026, 12, 13, 14, 30)
+        let result = try XCTUnwrap(EventNotificationDate.resolve(
+            start: start,
+            isAllDay: false,
+            leadTimeMinutes: 0,
+            calendar: calendar
+        ))
+        XCTAssertEqual(result, start)
+    }
+
 }

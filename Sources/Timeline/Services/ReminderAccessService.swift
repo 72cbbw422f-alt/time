@@ -70,22 +70,27 @@ final class ReminderAccessService {
             lastError = "Ange en titel för påminnelsen."
             return false
         }
-        let preferredList: EKCalendar?
-        if let identifier = preferredListIdentifier {
-            preferredList = eventStore.calendars(for: .reminder).first {
-                $0.calendarIdentifier == identifier
-            }
-        } else {
-            preferredList = nil
+        let availableLists = eventStore.calendars(for: .reminder)
+        let resolution = ReminderListSelectionResolution.resolve(
+            selectedIdentifier: preferredListIdentifier,
+            availableIdentifiers: Set(availableLists.map(\.calendarIdentifier)),
+            defaultIdentifier: eventStore.defaultCalendarForNewReminders()?.calendarIdentifier
+        )
+        let targetIdentifier: String
+        switch resolution {
+        case .selected(let identifier), .systemDefault(let identifier):
+            targetIdentifier = identifier
+        case .selectedListUnavailable:
+            lastError = "Den valda påminnelselistan är inte längre tillgänglig. Välj lista igen innan du sparar."
+            return false
+        case .systemDefaultUnavailable:
+            lastError = "Det finns ingen tillgänglig standardlista för nya påminnelser."
+            return false
         }
-        let targetList: EKCalendar?
-        if let preferredList {
-            targetList = preferredList
-        } else {
-            targetList = eventStore.defaultCalendarForNewReminders()
-        }
-        guard let targetList else {
-            lastError = "Det finns ingen standardlista för nya påminnelser."
+        guard let targetList = availableLists.first(where: {
+            $0.calendarIdentifier == targetIdentifier
+        }) else {
+            lastError = "Den valda påminnelselistan är inte längre tillgänglig. Välj lista igen innan du sparar."
             return false
         }
         guard targetList.allowsContentModifications else {
@@ -249,9 +254,16 @@ final class ReminderAccessService {
         }
     }
 
-    func fetchIncompleteReminders() async -> [ReminderItem] {
+    func fetchIncompleteReminders() async -> [ReminderItem]? {
+        // Clear a previous CRUD error before a fresh read. Otherwise the
+        // Reminders and Tasks screens can keep showing a stale error after
+        // the next successful fetch.
+        lastError = nil
         refreshAuthorizationStatus()
-        guard accessState.canReadReminders else { return [] }
+        guard accessState.canReadReminders else {
+            lastError = "Full läsbehörighet till Apple Påminnelser krävs för att hämta listan."
+            return nil
+        }
 
         let predicate = eventStore.predicateForIncompleteReminders(
             withDueDateStarting: nil,
@@ -261,7 +273,12 @@ final class ReminderAccessService {
 
         return await withCheckedContinuation { continuation in
             eventStore.fetchReminders(matching: predicate) { reminders in
-                let items = (reminders ?? []).compactMap { reminder -> ReminderItem? in
+                guard let reminders else {
+                    self.lastError = "Påminnelser kunde inte hämtas från Apple Påminnelser. Dina befintliga notiser lämnas oförändrade."
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let items = reminders.compactMap { reminder -> ReminderItem? in
                     let identifier = reminder.calendarItemIdentifier
                     let dueComponents = reminder.dueDateComponents
                     let dueDate = dueComponents.flatMap { components in

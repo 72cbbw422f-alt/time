@@ -60,12 +60,22 @@ final class TimelineAppState {
         calendarAccess.accessState.canReadEvents
     }
 
-    func refreshCalendarEvents() {
+    func connectCalendar() async {
+        guard !isLoadingCalendar else { return }
+        isLoadingCalendar = true
+        _ = await calendarAccess.requestFullAccess()
+        refreshCalendarEvents()
+        isLoadingCalendar = false
+    }
+
+    func refreshCalendarEvents(refreshNotifications: Bool = true) {
         calendarAccess.refreshAuthorizationStatus()
         guard isCalendarConnected else {
             calendarItems = []
             calendarDataRevision &+= 1
-            Task { await refreshEventNotifications() }
+            if refreshNotifications {
+                Task { await refreshEventNotifications() }
+            }
             return
         }
 
@@ -76,7 +86,9 @@ final class TimelineAppState {
         calendarItems = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
         calendarDataRevision &+= 1
         isLoadingCalendar = false
-        Task { await refreshEventNotifications() }
+        if refreshNotifications {
+            Task { await refreshEventNotifications() }
+        }
     }
 
     @discardableResult
@@ -145,54 +157,42 @@ final class TimelineAppState {
         guard let restoredAppearance = TimelineAppearance(rawValue: backup.appearance) else { return }
         setAppearance(restoredAppearance)
         hiddenCalendarIdentifiers = Set(backup.hiddenCalendarIdentifiers)
-        UserDefaults.standard.set(backup.hiddenCalendarIdentifiers, forKey: "timeline.hiddenCalendarIdentifiers")
         setDefaultCalendar(backup.defaultCalendarIdentifier)
         setDefaultReminderList(backup.defaultReminderListIdentifier)
-
         await notificationService.restorePreferences(
             remindersEnabled: backup.reminderNotificationsEnabled,
             eventsEnabled: backup.eventNotificationsEnabled,
             leadTimeMinutes: backup.eventLeadTimeMinutes
         )
-        refreshCalendarEvents()
+        // The explicit notification refresh below owns this restore cycle.
+        // Avoid scheduling a second 60-day EventKit fetch from the calendar refresh.
+        refreshCalendarEvents(refreshNotifications: false)
         await refreshReminderNotifications()
-    }
-
-    func refreshEventNotifications() async {
-        eventNotificationRefreshRevision &+= 1
-        let revision = eventNotificationRefreshRevision
-        calendarAccess.refreshAuthorizationStatus()
-        guard calendarAccess.accessState.canReadEvents else {
-            await notificationService.cancelScheduledEvents()
-            return
-        }
-        let start = Date.now
-        let end = Calendar.current.date(byAdding: .day, value: 60, to: start) ?? start
-        let events = calendarAccess.fetchEvents(from: start, to: end, calendarIdentifiers: visibleCalendarIdentifiers)
-        guard revision == eventNotificationRefreshRevision else { return }
-        await notificationService.refreshScheduledEvents(events)
+        await refreshEventNotifications()
     }
 
     func refreshReminderNotifications() async {
         reminderRefreshRevision &+= 1
         let revision = reminderRefreshRevision
         reminderAccess.refreshAuthorizationStatus()
-        guard reminderAccess.accessState.canReadReminders else {
-            await notificationService.cancelScheduledReminders()
-            return
-        }
+        // A missing EventKit read grant is not an empty reminder list.
+        // Keep the last known schedule until a successful fetch can replace it.
+        guard reminderAccess.accessState.canReadReminders else { return }
         let reminders = await reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
+        guard let reminders else { return }
         await notificationService.refreshScheduledReminders(reminders)
     }
 
-    func connectCalendar() async {
-        isLoadingCalendar = true
-        let granted = await calendarAccess.requestFullAccess()
-        if granted {
-            refreshCalendarEvents()
-        }
-        isLoadingCalendar = false
+    func refreshEventNotifications() async {
+        eventNotificationRefreshRevision &+= 1
+        let revision = eventNotificationRefreshRevision
+        // A temporarily unavailable calendar store must not be interpreted as
+        // an empty event list; retain the last successfully scheduled reminders.
+        guard notificationService.eventNotificationsEnabled, isCalendarConnected else { return }
+        let events = calendarAccess.fetchEvents(from: .now, to: Calendar.current.date(byAdding: .day, value: 60, to: .now) ?? .now, calendarIdentifiers: visibleCalendarIdentifiers)
+        guard revision == eventNotificationRefreshRevision else { return }
+        await notificationService.refreshScheduledEvents(events)
     }
 }
 
@@ -237,37 +237,78 @@ struct TimelineRootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        TabView(selection: Binding(
-            get: { appState.selectedTab },
-            set: { appState.selectedTab = $0 }
-        )) {
-            AgendaView()
-                .tabItem { Label("Idag", systemImage: TimelineTab.today.symbol) }
-                .tag(TimelineTab.today)
-
-            CalendarOverviewView()
-                .tabItem { Label("Kalender", systemImage: TimelineTab.calendar.symbol) }
-                .tag(TimelineTab.calendar)
-
-            TasksView()
-                .tabItem { Label("Uppgifter", systemImage: TimelineTab.tasks.symbol) }
-                .tag(TimelineTab.tasks)
-
-            RemindersView()
-                .tabItem { Label("Påminnelser", systemImage: TimelineTab.reminders.symbol) }
-                .tag(TimelineTab.reminders)
-
-            MoreSettingsView()
-                .tabItem { Label("Mer", systemImage: TimelineTab.more.symbol) }
-                .tag(TimelineTab.more)
-        }
-        .tint(TimelineColor.accent)
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            appState.refreshCalendarEvents()
-            Task {
-                await appState.refreshReminderNotifications()
+        selectedContent
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { TimelineAuroraBackground() }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                auroraNavigation
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 5)
             }
+            .tint(TimelineColor.accent)
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                appState.notificationService.refreshStatus()
+                appState.refreshCalendarEvents()
+                Task { await appState.refreshReminderNotifications() }
+            }
+    }
+
+    @ViewBuilder
+    private var selectedContent: some View {
+        switch appState.selectedTab {
+        case .today:
+            AgendaView()
+        case .calendar:
+            CalendarOverviewView()
+        case .tasks:
+            TasksView()
+        case .reminders:
+            RemindersView()
+        case .more:
+            MoreSettingsView()
+        }
+    }
+
+    private var auroraNavigation: some View {
+        HStack(spacing: 0) {
+            ForEach(TimelineTab.allCases) { tab in
+                let selected = appState.selectedTab == tab
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        appState.selectedTab = tab
+                    }
+                } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: tab.symbol)
+                            .font(.system(size: 19, weight: selected ? .semibold : .regular))
+                            .frame(height: 22)
+                        Text(tab.rawValue)
+                            .font(.system(size: 10, weight: selected ? .bold : .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(selected ? TimelineColor.accent : Color.primary.opacity(0.58))
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 11)
+                    .padding(.bottom, 7)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: 620)
+        .frame(maxWidth: .infinity)
+        .background {
+            TimelineColor.canvas
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.10))
+                        .frame(height: 0.7)
+                }
+                .ignoresSafeArea(edges: .bottom)
         }
     }
 }
