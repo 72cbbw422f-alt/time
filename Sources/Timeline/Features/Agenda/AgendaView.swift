@@ -569,20 +569,7 @@ struct AgendaView: View {
     }
 
     private var calendarAccessMessage: String {
-        switch appState.calendarAccess.accessState {
-        case .notDetermined:
-            "Anslut för att visa dina riktiga kalenderhändelser här."
-        case .writeOnly:
-            "Åtkomst är begränsad till skrivning. Läsbehörighet krävs för att visa händelser."
-        case .denied:
-            "Åtkomst nekad. Ändra kalenderbehörigheten i iOS-inställningarna."
-        case .restricted:
-            "Kalenderåtkomst begränsas av enheten eller dess inställningar."
-        case .unknown:
-            "Kalenderbehörigheten kunde inte fastställas."
-        case .fullAccess:
-            ""
-        }
+        appState.calendarAccess.accessState.userFacingMessage
     }
 
 
