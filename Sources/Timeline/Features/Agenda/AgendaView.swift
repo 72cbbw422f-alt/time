@@ -406,9 +406,27 @@ struct AgendaView: View {
                             .tint(TimelineColor.accent)
                         }
                     } else {
-                        Label("Anslut Apple Kalender för att visa kalendrar", systemImage: "calendar.badge.exclamationmark")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Apple Kalender är inte tillgänglig", systemImage: "calendar.badge.exclamationmark")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(calendarAccessMessage)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            if appState.calendarAccess.accessState == .notDetermined {
+                                Button {
+                                    Task { await appState.connectCalendar() }
+                                } label: {
+                                    if appState.isLoadingCalendar {
+                                        ProgressView()
+                                    } else {
+                                        Text("Anslut Apple Kalender")
+                                    }
+                                }
+                                .disabled(appState.isLoadingCalendar)
+                            }
+                        }
+                        .padding(.vertical, 4)
                     }
                 }
             }
