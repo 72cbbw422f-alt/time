@@ -122,7 +122,6 @@ struct CalendarOverviewView: View {
     @ViewBuilder
     private var calendarAccessBanner: some View {
         if !appState.calendarAccess.accessState.canReadEvents {
-            let state = appState.calendarAccess.accessState
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: "calendar.badge.exclamationmark")
                     .font(.title3)
@@ -130,7 +129,7 @@ struct CalendarOverviewView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Apple Kalender är inte tillgänglig")
                         .font(.subheadline.weight(.semibold))
-                    Text(calendarAccessMessage(for: state))
+                    Text(calendarAccessMessage)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -156,21 +155,8 @@ struct CalendarOverviewView: View {
         }
     }
 
-    private func calendarAccessMessage(for state: CalendarAccessState) -> String {
-        switch state {
-        case .notDetermined:
-            "Anslut för att visa dina riktiga kalenderhändelser här."
-        case .writeOnly:
-            "Åtkomsten tillåter bara att skapa händelser. Läsbehörighet krävs för att visa kalendern."
-        case .denied:
-            "Kalenderåtkomst har nekats. Ändra behörigheten i iOS-inställningarna."
-        case .restricted:
-            "Kalenderåtkomst begränsas av enheten eller dess inställningar."
-        case .unknown:
-            "Kalenderbehörigheten kunde inte fastställas. Kontrollera inställningarna och försök igen."
-        case .fullAccess:
-            ""
-        }
+    private var calendarAccessMessage: String {
+        appState.calendarAccess.accessState.userFacingMessage
     }
 
     private var periodTitle: String {
