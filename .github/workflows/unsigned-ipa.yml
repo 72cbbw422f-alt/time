@@ -1,10 +1,7 @@
 name: Unsigned iOS IPA
 
 on:
-  push:
-    branches:
-      - main
-      - feature/local-image-event-capture
+  # Device archives must only be created after explicit user approval.
   workflow_dispatch:
 
 permissions:
