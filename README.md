@@ -35,23 +35,28 @@ The repository has progressed beyond the initial UI shell. Current implemented a
 - System/Light/Dark appearance selection.
 - Versioned JSON backup and restore for TIMELINE-owned preferences.
 - Search across a bounded calendar date range and incomplete reminders.
+- Local Apple Vision OCR from a selected Photos image or a camera capture, with editable text and an explicit review/save step.
+- Advisory duplicate-event warning scoped to the selected writable calendar; the user can still explicitly save.
 - Central EventKit change observation and foreground refresh handling.
 
 Apple Calendar and Apple Reminders remain the source of truth for their respective records. TIMELINE must not silently overwrite external changes or create shadow copies that drift from EventKit.
 
 ## Verification status
 
-Latest confirmed GitHub Actions run on 2026-12-12: [run 49041516833](https://github.com/72cbbw422f-alt/time/actions/runs/49041516833), testing commit `64f3f7e51e749ed04149a2e36c3f85cab0432c48`.
+Latest completed full simulator baseline: commit `9a57abf446a7911f584d3b9e049a27c17067e13d` (2026-12-27).
+- iPhone simulator: **184 tests, 0 failures**.
+- iPad simulator: **184 tests, 0 failures**.
+- These results are a verified baseline, not a physical-device test.
 
-- Xcode 26.3 iOS Simulator build succeeded.
-- **50 unit tests passed with 0 failures.**
-- Five tests cover calendar-event notification dates, including all-day scheduling at 09:00 local time and Stockholm daylight-saving behavior.
+Current repository audit (2026-12-29):
+- Main consolidation PR #25 head: `89529cae8922dccadd7a731934f78f8a187b8411`; current-head CI run #547 is pending.
+- Physical-device QA PR #30 head: `11aefdf58ee6fb40e89c37a194ce78801ec08178`; current-head CI runs #548/#549 are pending.
+- App version/build are explicitly configured as **1.0 (1)**. The configuration change has not yet been verified in a new device archive.
+- Unsigned IPA generation is now manual-dispatch only. Ordinary pushes to `main`, the OCR feature branch or the QA branch do not create archives.
+- No IPA was created during this audit and no TestFlight submission has been made.
+- Earlier automatic pushes created 17 legacy unsigned IPA artifacts in GitHub Actions. The inspected Dec 27 artifact did not contain `CFBundleShortVersionString` or `CFBundleVersion`; these artifacts predate the manual-only safeguard.
 
-This is automated simulator verification, not physical-device QA. Calendar and reminder permissions, account-provider behavior, notification delivery, iPhone/iPad layout fidelity and performance still require real-device validation.
-
-**No installable IPA has been generated yet.** The current workflow runs simulator tests only; it does not archive, sign or export a device-installable app.
-
-See [Implementation status and next tasks](docs/IMPLEMENTATION_STATUS.md) and [First test release QA handover](docs/QA_HANDOVER.md).
+Physical iPhone/iPad validation remains outstanding: EventKit provider synchronization and permission recovery, notification delivery and rollback, camera/Photos OCR quality, iPad rotation/layout fidelity, accessibility and performance. Do not mark the app TestFlight-ready until these gates pass.
 
 ## Build locally
 

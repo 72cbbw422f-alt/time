@@ -32,29 +32,34 @@ The app must prioritize:
 
 ## 3. Design specification – binding
 
+**Approved visual direction:** the premium Aurora / glassmorphic reference approved on 2026-12-20. This is the current design authority and supersedes earlier foundation wording that prohibited glass surfaces or gradients.
+
 ### iPhone
-- Header with TIMELINE identity and the controls shown in the reference.
-- Horizontal date strip at the top, with Today selected and following days visible.
-- Main content is a continuous vertical agenda: today's events first, followed by tomorrow and subsequent days.
-- Each day has a clear date heading and its ISO week number.
-- Event cards use the reference's rounded geometry, colored category/calendar accents and clear time/title hierarchy.
-- Keep the floating add action and bottom navigation as shown in the reference.
-- Both Light and Dark variants must preserve the same hierarchy and geometry.
+- Preserve the continuous multi-day agenda with Today and upcoming days in one vertical flow.
+- Keep the approved header, date strip, navigation and floating add action hierarchy.
+- Each date/day context must expose its ISO week number.
+- Event cards retain rounded geometry, clear time/title hierarchy and source-calendar/category color accents.
+- Dark and Light appearances must share the same layout, information hierarchy and component geometry.
 
 ### iPad
-- Use the reference's wide workspace composition.
-- Persistent left navigation/sidebar.
-- Multi-day calendar grid as the main work area.
-- Calendar visibility controls and color keys in the sidebar.
-- Keep the same event colors, typography hierarchy and visual language as iPhone.
+- Use a wide calendar workspace with a persistent navigation/calendar sidebar.
+- Keep the multi-day calendar grid as the main work area.
+- Calendar visibility controls and source-calendar color keys belong in the sidebar.
+- Preserve the same event hierarchy, typography and visual language as iPhone while using the available width.
+- Week numbers must remain visible in the grid and date-period navigation.
 
-### Visual rules
-- Preserve the reference's navy/dark palette in Dark mode and bright, clean surfaces in Light mode.
-- Blue is the primary action/selection color.
-- Event colors remain distinct and consistent across views.
-- Use native-feeling typography, rounded cards, restrained shadows and clear spacing.
-- Do not add gradients, glass effects, decorative panels or new navigation patterns unless they exist in the approved reference.
-- Avoid redesigning the reference under the guise of polish.
+### Palette and materials
+- Dark appearance: deep navy and near-black foundations.
+- Use translucent, glass-like cards and restrained material depth.
+- Warm amber/orange is the principal highlight, supported by violet/purple, cyan/sky and mint accents.
+- Preserve distinct source-calendar colors for events; do not recolor external calendar events arbitrarily.
+- Light appearance: a coordinated light surface treatment with the same amber, violet, cyan and mint identity, readable contrast and the same component hierarchy.
+- Gradients and atmospheric light are permitted only as part of the approved Aurora visual language; do not add unrelated decorative effects.
+
+### Non-negotiable design rules
+- The approved 2026-12-20 reference remains binding. Do not redesign, simplify away, or reinterpret its visual hierarchy.
+- Do not change navigation patterns, card geometry, spacing, typography or palette without explicit approval.
+- Verify visual fidelity on real iPhone and iPad screens; simulator compilation alone is not visual QA.
 
 ## 4. Navigation and information architecture
 

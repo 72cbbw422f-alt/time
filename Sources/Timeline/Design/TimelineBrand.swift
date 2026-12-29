@@ -5,31 +5,27 @@ struct TimelineBrandMark: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-                .fill(Color(red: 0.91, green: 0.94, blue: 1))
-            RoundedRectangle(cornerRadius: size * 0.19, style: .continuous)
-                .fill(TimelineColor.accent)
-                .frame(width: size * 0.70, height: size * 0.70)
-            VStack(spacing: size * 0.075) {
-                HStack(spacing: size * 0.075) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        Circle().fill(.white).frame(width: size * 0.075)
+            RoundedRectangle(cornerRadius: size * 0.30, style: .continuous)
+                .fill(TimelineColor.auroraGradient)
+            RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .padding(size * 0.10)
+            Image(systemName: "calendar")
+                .font(.system(size: size * 0.48, weight: .medium, design: .rounded))
+                .foregroundStyle(.white)
+                .overlay(alignment: .bottom) {
+                    HStack(spacing: size * 0.075) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            Circle()
+                                .fill(.white.opacity(0.95))
+                                .frame(width: size * 0.065, height: size * 0.065)
+                        }
                     }
+                    .offset(y: -size * 0.17)
                 }
-                HStack(spacing: size * 0.075) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        Circle().fill(.white).frame(width: size * 0.075)
-                    }
-                }
-                HStack(spacing: size * 0.075) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        Circle().fill(.white).frame(width: size * 0.075)
-                    }
-                }
-            }
-            .frame(width: size * 0.42, height: size * 0.39)
         }
         .frame(width: size, height: size)
+        .shadow(color: TimelineColor.violet.opacity(0.24), radius: size * 0.22, x: 0, y: size * 0.10)
         .accessibilityHidden(true)
     }
 }

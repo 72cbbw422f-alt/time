@@ -37,26 +37,33 @@ struct RemindersView: View {
                             .buttonStyle(.borderedProminent)
                     }
                 } else {
-                    List {
-                        ForEach(items) { item in
-                            reminderRow(item)
-                                .contentShape(Rectangle())
-                                .onTapGesture { editingReminder = item }
-                                .contextMenu {
-                                    Button("Redigera", systemImage: "pencil") {
-                                        editingReminder = item
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 11) {
+                            reminderSummary
+                            ForEach(items) { item in
+                                reminderRow(item)
+                                    .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+                                    .onTapGesture { editingReminder = item }
+                                    .contextMenu {
+                                        Button("Redigera", systemImage: "pencil") { editingReminder = item }
+                                        Button("Ta bort", systemImage: "trash", role: .destructive) {
+                                            pendingDelete = item
+                                            showingDeleteConfirmation = true
+                                        }
                                     }
-                                    Button("Ta bort", systemImage: "trash", role: .destructive) {
-                                        pendingDelete = item
-                                        showingDeleteConfirmation = true
-                                    }
-                                }
+                            }
                         }
+                        .padding(.horizontal, TimelineMetrics.pageHorizontal)
+                        .padding(.top, 14)
+                        .padding(.bottom, 28)
+                        .frame(maxWidth: 760)
+                        .frame(maxWidth: .infinity)
                     }
-                    .listStyle(.insetGrouped)
+                    .scrollIndicators(.hidden)
                     .refreshable { await refresh() }
                 }
             }
+            .background { TimelineAuroraBackground() }
             .navigationTitle("Påminnelser")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -123,6 +130,54 @@ struct RemindersView: View {
             Button("Avbryt", role: .cancel) { pendingDelete = nil }
         } message: {
             Text(pendingDelete?.title ?? "")
+        }
+    }
+
+    private var reminderSummary: some View {
+        TimelineSectionCard(tint: TimelineColor.sky, padding: 18) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("SMÅ SAKER · STOR SKILLNAD")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .tracking(1.7)
+                            .foregroundStyle(TimelineColor.accent)
+                        Text("Påminnelser")
+                            .font(.system(size: 31, weight: .semibold, design: .serif))
+                        Text("Det du vill komma ihåg, samlat här.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "bell.badge.fill")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(TimelineColor.accent, TimelineColor.accent.opacity(0.16))
+                        .font(.system(size: 38))
+                }
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("\(items.count)")
+                            .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
+                        Text("Aktiva påminnelser")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button {
+                        showingNewReminder = true
+                    } label: {
+                        Label("Ny påminnelse", systemImage: "plus")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 10)
+                            .background(TimelineColor.accent.gradient, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Skapa ny påminnelse")
+                }
+                Capsule().fill(TimelineColor.auroraGradient).frame(width: 92, height: 4)
+            }
         }
     }
 
@@ -193,24 +248,61 @@ struct RemindersView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                HStack(spacing: 8) {
-                    Text(item.listTitle)
+                HStack(spacing: 7) {
+                    Label(item.listTitle, systemImage: "list.bullet")
+                        .lineLimit(1)
                     if let dueDate = item.dueDate {
                         Text("·")
                         Text(item.hasTime ? dueDate.formatted(date: .abbreviated, time: .shortened) : dueDate.formatted(date: .abbreviated, time: .omitted))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(TimelineColor.sky)
+                        Text(ISOWeek.label(for: dueDate))
+                            .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(TimelineColor.violet)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(TimelineColor.violet.opacity(0.10), in: Capsule())
+                            .accessibilityLabel(ISOWeek.label(for: dueDate))
                     } else {
-                        Text("· Utan förfallodatum")
+                        Text("Utan förfallodatum")
+                            .foregroundStyle(.tertiary)
                     }
                     if item.priority == 1 {
-                        Text("· Hög prioritet")
-                            .foregroundStyle(.orange)
+                        Label("Hög prioritet", systemImage: "flag.fill")
+                            .foregroundStyle(TimelineColor.amber)
                     }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background {
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(.regularMaterial)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .fill(LinearGradient(
+                            colors: [TimelineColor.sky.opacity(0.09), .clear, TimelineColor.violet.opacity(0.035)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ))
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [TimelineColor.sky.opacity(0.34), Color.white.opacity(0.10), TimelineColor.violet.opacity(0.10)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.9
+                        )
+                }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 
     @MainActor
@@ -227,6 +319,11 @@ struct RemindersView: View {
         loadError = nil
         let fetchedItems = await service.fetchIncompleteReminders()
         guard revision == refreshRevision else { return }
+        guard let fetchedItems else {
+            loadError = service.lastError
+            isLoading = false
+            return
+        }
         items = fetchedItems
         loadError = service.lastError
         isLoading = false
@@ -297,7 +394,7 @@ private struct ReminderEditorSheet: View {
                         HStack {
                             Text("Vecka")
                             Spacer()
-                            Text(ISOWeek.label(for: dueDate))
+                            Text("\(ISOWeek.label(for: dueDate)) · \(ISOWeek.weekYear(for: dueDate))")
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -314,6 +411,8 @@ private struct ReminderEditorSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background { TimelineAuroraBackground() }
             .navigationTitle(reminder == nil ? "Ny påminnelse" : "Redigera påminnelse")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
