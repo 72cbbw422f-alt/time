@@ -34,42 +34,6 @@ private final class FakeNotificationRequestManager: NotificationRequestManaging 
     enum TestFailure: Error {
         case addRejected
     }
-    func testEventPartialAddFailureRestoresPreviousEventRequest() async {
-        let previous = request("timeline.event.first", body: "previous event")
-        let manager = FakeNotificationRequestManager(requests: [previous])
-        manager.failingIdentifiers = ["timeline.event.second"]
-        let service = LocalNotificationService(requestManager: manager)
-        let now = Date()
-        let events = [
-            AgendaItem(id: "first", title: "First", start: now.addingTimeInterval(86_400), category: .work),
-            AgendaItem(id: "second", title: "Second", start: now.addingTimeInterval(172_800), category: .work)
-        ]
-
-        let succeeded = await service.performEventSchedule(events, isCurrent: { true })
-
-        XCTAssertFalse(succeeded)
-        XCTAssertEqual(manager.requests["timeline.event.first"]?.content.body, "previous event")
-        XCTAssertNil(manager.requests["timeline.event.second"])
-    }
-
-    func testEventScheduleSupersededDuringAddRollsBack() async {
-        let previous = request("timeline.event.first", body: "previous event")
-        let manager = FakeNotificationRequestManager(requests: [previous])
-        let service = LocalNotificationService(requestManager: manager)
-        let now = Date()
-        let events = [
-            AgendaItem(id: "first", title: "First", start: now.addingTimeInterval(86_400), category: .work),
-            AgendaItem(id: "second", title: "Second", start: now.addingTimeInterval(172_800), category: .work)
-        ]
-        var isCurrent = true
-        manager.onAdd = { isCurrent = false }
-
-        let succeeded = await service.performEventSchedule(events, isCurrent: { isCurrent })
-
-        XCTAssertFalse(succeeded)
-        XCTAssertEqual(manager.requests["timeline.event.first"]?.content.body, "previous event")
-        XCTAssertNil(manager.requests["timeline.event.second"])
-    }
 
 }
 
@@ -150,4 +114,42 @@ final class NotificationRequestManagerTests: XCTestCase {
         XCTAssertEqual(manager.requests["timeline.reminder.first"]?.content.body, "previous body")
         XCTAssertNil(manager.requests["timeline.reminder.second"])
     }
+
+    func testEventPartialAddFailureRestoresPreviousEventRequest() async {
+        let previous = request("timeline.event.first", body: "previous event")
+        let manager = FakeNotificationRequestManager(requests: [previous])
+        manager.failingIdentifiers = ["timeline.event.second"]
+        let service = LocalNotificationService(requestManager: manager)
+        let now = Date()
+        let events = [
+            AgendaItem(id: "first", title: "First", start: now.addingTimeInterval(86_400), category: .work),
+            AgendaItem(id: "second", title: "Second", start: now.addingTimeInterval(172_800), category: .work)
+        ]
+
+        let succeeded = await service.performEventSchedule(events, isCurrent: { true })
+
+        XCTAssertFalse(succeeded)
+        XCTAssertEqual(manager.requests["timeline.event.first"]?.content.body, "previous event")
+        XCTAssertNil(manager.requests["timeline.event.second"])
+    }
+
+    func testEventScheduleSupersededDuringAddRollsBack() async {
+        let previous = request("timeline.event.first", body: "previous event")
+        let manager = FakeNotificationRequestManager(requests: [previous])
+        let service = LocalNotificationService(requestManager: manager)
+        let now = Date()
+        let events = [
+            AgendaItem(id: "first", title: "First", start: now.addingTimeInterval(86_400), category: .work),
+            AgendaItem(id: "second", title: "Second", start: now.addingTimeInterval(172_800), category: .work)
+        ]
+        var isCurrent = true
+        manager.onAdd = { isCurrent = false }
+
+        let succeeded = await service.performEventSchedule(events, isCurrent: { isCurrent })
+
+        XCTAssertFalse(succeeded)
+        XCTAssertEqual(manager.requests["timeline.event.first"]?.content.body, "previous event")
+        XCTAssertNil(manager.requests["timeline.event.second"])
+    }
+
 }
