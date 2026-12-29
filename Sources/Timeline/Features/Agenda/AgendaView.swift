@@ -753,7 +753,7 @@ private struct AgendaEventCard: View {
                                 .lineLimit(1)
                         } else if let end = item.end {
                             Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
-                                .font(.system(size: 12))
+                                .font(.system(size: 12, relativeTo: .caption))
                                 .foregroundStyle(.secondary)
                         }
                         if let note = item.detail, !note.isEmpty {
