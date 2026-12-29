@@ -599,7 +599,10 @@ struct CalendarOverviewView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year)")
+                        .accessibilityLabel(
+                            "Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year), \(eventCount(inMonth: month, year: year)) \(eventCount(inMonth: month, year: year) == 1 ? "händelse" : "händelser")"
+                        )
+                        .accessibilityHint("Öppnar månadens kalenderöversikt.")
                     }
                 }
             }
