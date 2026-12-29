@@ -52,4 +52,32 @@ final class EventKitPermissionStateTests: XCTestCase {
             CalendarAccessState.denied.userFacingMessage.contains("iOS-inställningarna")
         )
     }
+
+    func testCalendarContentAvailabilityDistinguishesEmptyStates() {
+        XCTAssertEqual(
+            CalendarContentAvailability.resolve(canReadEvents: false, calendarCount: 0, visibleCalendarCount: 0),
+            .accessUnavailable
+        )
+        XCTAssertEqual(
+            CalendarContentAvailability.resolve(canReadEvents: true, calendarCount: 0, visibleCalendarCount: 0),
+            .noCalendars
+        )
+        XCTAssertEqual(
+            CalendarContentAvailability.resolve(canReadEvents: true, calendarCount: 4, visibleCalendarCount: 0),
+            .allCalendarsHidden
+        )
+        XCTAssertEqual(
+            CalendarContentAvailability.resolve(canReadEvents: true, calendarCount: 4, visibleCalendarCount: 2),
+            .noEvents
+        )
+    }
+
+    func testCalendarContentAvailabilityHasSpecificEmptyStateCopy() {
+        let states: [CalendarContentAvailability] = [
+            .accessUnavailable, .noCalendars, .allCalendarsHidden, .noEvents
+        ]
+        XCTAssertEqual(Set(states.map(\.emptyStateTitle)).count, states.count)
+        XCTAssertTrue(states.allSatisfy { !$0.emptyStateMessage.isEmpty })
+    }
+
 }
