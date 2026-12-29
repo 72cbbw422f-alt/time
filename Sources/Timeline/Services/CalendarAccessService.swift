@@ -45,6 +45,46 @@ enum CalendarAccessState: Equatable {
     }
 }
 
+enum CalendarContentAvailability: Equatable {
+    case accessUnavailable
+    case noCalendars
+    case allCalendarsHidden
+    case noEvents
+
+    static func resolve(
+        canReadEvents: Bool,
+        calendarCount: Int,
+        visibleCalendarCount: Int
+    ) -> CalendarContentAvailability {
+        guard canReadEvents else { return .accessUnavailable }
+        guard calendarCount > 0 else { return .noCalendars }
+        guard visibleCalendarCount > 0 else { return .allCalendarsHidden }
+        return .noEvents
+    }
+
+    var emptyStateTitle: String {
+        switch self {
+        case .accessUnavailable: "Kalenderåtkomst saknas"
+        case .noCalendars: "Inga kalendrar tillgängliga"
+        case .allCalendarsHidden: "Alla kalendrar är dolda"
+        case .noEvents: "Inga händelser"
+        }
+    }
+
+    var emptyStateMessage: String {
+        switch self {
+        case .accessUnavailable:
+            "Ge TIMELINE läsbehörighet till Apple Kalender för att visa händelser."
+        case .noCalendars:
+            "Det finns inga kalendrar att visa på den här enheten."
+        case .allCalendarsHidden:
+            "Visa minst en kalender i kalenderlistan för att se dess händelser."
+        case .noEvents:
+            "Den här perioden är fri i dina valda kalendrar."
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class CalendarAccessService {
