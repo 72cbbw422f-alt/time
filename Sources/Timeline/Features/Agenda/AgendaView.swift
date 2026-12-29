@@ -236,12 +236,12 @@ struct AgendaView: View {
                                 .background(TimelineColor.amber.opacity(0.12), in: Capsule())
                         }
                         Text(calendarWeekdayName(appState.selectedDate))
-                            .font(.system(size: 39, weight: .bold, design: .serif))
+                            .font(.system(size: 39, weight: .bold, design: .serif, relativeTo: .largeTitle))
                             .tracking(-1.3)
                             .foregroundStyle(.primary)
                         HStack(alignment: .center) {
                             Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
-                                .font(.system(size: 23, weight: .regular, design: .serif))
+                                .font(.system(size: 23, weight: .regular, design: .serif, relativeTo: .title2))
                                 .foregroundStyle(.primary.opacity(0.82))
                             Spacer()
                             Image(systemName: "sunset.fill")
