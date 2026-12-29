@@ -20,6 +20,18 @@ struct CalendarOverviewView: View {
 
     private var calendar: Calendar { ISOWeek.calendar }
 
+    private var calendarContentAvailability: CalendarContentAvailability {
+        let calendars = appState.calendarAccess.availableCalendars()
+        let visibleCount = calendars.filter { calendar in
+            appState.visibleCalendarIdentifiers?.contains(calendar.calendarIdentifier) ?? true
+        }.count
+        return CalendarContentAvailability.resolve(
+            canReadEvents: appState.calendarAccess.accessState.canReadEvents,
+            calendarCount: calendars.count,
+            visibleCalendarCount: visibleCount
+        )
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
@@ -198,7 +210,7 @@ struct CalendarOverviewView: View {
                 }
                 if dayEvents.isEmpty {
                     TimelineSectionCard(tint: TimelineColor.sky, padding: 22) {
-                        ContentUnavailableView("Inga händelser", systemImage: "sun.max", description: Text("Den här dagen är fri i dina anslutna kalendrar."))
+                        ContentUnavailableView(calendarContentAvailability.emptyStateTitle, systemImage: "sun.max", description: Text(calendarContentAvailability.emptyStateMessage))
                             .frame(maxWidth: .infinity, minHeight: 150)
                     }
                 } else {
@@ -293,7 +305,7 @@ struct CalendarOverviewView: View {
                                 .accessibilityLabel("Visa dag: \(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
 
                                 if dayEvents.isEmpty {
-                                    Label("Inget planerat", systemImage: "sun.max")
+                                    Label(calendarContentAvailability == .noEvents ? "Inget planerat" : calendarContentAvailability.emptyStateTitle, systemImage: "sun.max")
                                         .font(.caption)
                                         .foregroundStyle(.tertiary)
                                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
