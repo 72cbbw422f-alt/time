@@ -496,6 +496,22 @@ struct AgendaView: View {
                         dateStrip { appState.selectedDate = $0 }
                     }
                     calendarConnectionBanner
+                    if isLoadingReminders || reminderLoadMessage != nil {
+                        HStack(alignment: .top, spacing: 8) {
+                            if isLoadingReminders {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "info.circle")
+                                    .foregroundStyle(TimelineColor.accent)
+                            }
+                            Text(isLoadingReminders ? "Hämtar påminnelser…" : (reminderLoadMessage ?? ""))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: 14))
+                    }
 
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: 190), spacing: 14, alignment: .top)],
@@ -532,7 +548,7 @@ struct AgendaView: View {
                                             completeReminder(reminder)
                                         }
                                     }
-                                    if itemsFor(date).isEmpty && remindersFor(date).isEmpty {
+                                    if itemsFor(date).isEmpty && remindersFor(date).isEmpty && !isLoadingReminders && reminderLoadMessage == nil {
                                         Text("Inget planerat")
                                             .font(.caption)
                                             .foregroundStyle(.tertiary)
