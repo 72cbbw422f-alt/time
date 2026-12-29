@@ -298,7 +298,7 @@ struct CalendarOverviewView: View {
                                     .tracking(2.2)
                                     .foregroundStyle(TimelineColor.accent)
                                 Text(monthTitle)
-                                    .font(.system(size: 31, weight: .semibold, design: .serif))
+                                    .font(.system(size: 31, weight: .semibold, design: .serif, relativeTo: .largeTitle))
                                     .contentTransition(.numericText())
                                 Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
                                     .font(.caption.weight(.medium))
@@ -307,7 +307,7 @@ struct CalendarOverviewView: View {
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("\(monthEvents.count)")
-                                    .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
+                                    .font(.system(size: 32, weight: .bold, design: .rounded, relativeTo: .largeTitle).monospacedDigit())
                                     .foregroundStyle(TimelineColor.accent)
                                 Text("HÄNDELSER")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
