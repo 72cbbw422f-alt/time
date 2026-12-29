@@ -248,7 +248,7 @@ struct CalendarOverviewView: View {
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Visa dag: \(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? \"händelse\" : \"händelser\")")
+                                .accessibilityLabel("Visa dag: \(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
 
                                 if dayEvents.isEmpty {
                                     Label("Inget planerat", systemImage: "sun.max")
@@ -472,7 +472,7 @@ struct CalendarOverviewView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? \"händelse\" : \"händelser\")")
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
         .accessibilityHint("Öppnar dagens händelser och låter dig välja datum.")
     }
 
