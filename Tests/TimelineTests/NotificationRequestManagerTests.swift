@@ -152,4 +152,37 @@ final class NotificationRequestManagerTests: XCTestCase {
         XCTAssertNil(manager.requests["timeline.event.second"])
     }
 
+
+
+    func testEventRestoreFailureIsReportedAfterPartialScheduleFailure() async {
+        let previous = request("timeline.event.first", body: "previous event")
+        let manager = FakeNotificationRequestManager(requests: [previous])
+        manager.failingAddCallNumbers = [2, 3]
+        let service = LocalNotificationService(requestManager: manager)
+        let now = Date()
+        let events = [
+            AgendaItem(id: "first", title: "First", start: now.addingTimeInterval(86_400), category: .work),
+            AgendaItem(id: "second", title: "Second", start: now.addingTimeInterval(172_800), category: .work)
+        ]
+
+        let succeeded = await service.performEventSchedule(events, isCurrent: { true })
+
+        XCTAssertFalse(succeeded)
+        XCTAssertNil(manager.requests["timeline.event.first"])
+        XCTAssertTrue(service.lastError?.contains("Kunde inte återställa en tidigare notis") == true)
+    }
+
+    func testEmptyEventScheduleRemovesOnlyObsoleteEventRequests() async {
+        let oldEvent = request("timeline.event.old", body: "old event")
+        let reminderRequest = request("timeline.reminder.keep", body: "keep reminder")
+        let manager = FakeNotificationRequestManager(requests: [oldEvent, reminderRequest])
+        let service = LocalNotificationService(requestManager: manager)
+
+        let succeeded = await service.performEventSchedule([], isCurrent: { true })
+
+        XCTAssertTrue(succeeded)
+        XCTAssertNil(manager.requests["timeline.event.old"])
+        XCTAssertNotNil(manager.requests["timeline.reminder.keep"])
+    }
+
 }
