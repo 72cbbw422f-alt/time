@@ -3,9 +3,38 @@ import UserNotifications
 import Observation
 
 @MainActor
+protocol NotificationRequestManaging {
+    func pendingNotificationRequests() async -> [UNNotificationRequest]
+    func add(_ request: UNNotificationRequest) async throws
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+}
+
+@MainActor
+private final class SystemNotificationRequestManager: NotificationRequestManaging {
+    private let center: UNUserNotificationCenter
+
+    init(center: UNUserNotificationCenter) {
+        self.center = center
+    }
+
+    func pendingNotificationRequests() async -> [UNNotificationRequest] {
+        await requestManager.pendingNotificationRequests()
+    }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        try await requestManager.add(request)
+    }
+
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
+        requestManager.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+}
+
+@MainActor
 @Observable
 final class LocalNotificationService {
-    private let center = UNUserNotificationCenter.current()
+    private let center: UNUserNotificationCenter
+    private let requestManager: any NotificationRequestManaging
     // iOS supports a limited number of pending local notifications per app.
     // Keep headroom for other app features and system-managed requests.
     private static let maximumScheduledReminders = 30
@@ -22,7 +51,10 @@ final class LocalNotificationService {
     private(set) var lastError: String?
     private(set) var pendingCount = 0
 
-    init() {
+    init(requestManager: (any NotificationRequestManaging)? = nil) {
+        let notificationCenter = UNUserNotificationCenter.current()
+        self.center = notificationCenter
+        self.requestManager = requestManager ?? SystemNotificationRequestManager(center: notificationCenter)
         refreshStatus()
     }
 
@@ -307,7 +339,7 @@ final class LocalNotificationService {
                 repeats: false
             )
             do {
-                try await center.add(UNNotificationRequest(
+                try await requestManager.add(UNNotificationRequest(
                     identifier: prefix + item.id,
                     content: content,
                     trigger: trigger
@@ -336,7 +368,7 @@ final class LocalNotificationService {
             prefix: prefix,
             keeping: desiredIdentifiers
         )
-        center.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
+        requestManager.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
         refreshStatus()
         return true
     }
@@ -422,7 +454,7 @@ final class LocalNotificationService {
             previousIdentifiers: Set(previousByIdentifier.keys),
             touchedIdentifiers: identifiers
         )
-        center.removePendingNotificationRequests(withIdentifiers: Array(rollback.remove))
+        requestManager.removePendingNotificationRequests(withIdentifiers: Array(rollback.remove))
 
         for identifier in rollback.restore {
             guard let request = previousByIdentifier[identifier] else { continue }
