@@ -129,10 +129,10 @@ workflows:
               "UIInterfaceOrientationLandscapeLeft",
               "UIInterfaceOrientationLandscapeRight",
           }
-          actual = set(info.get("UISupportedInterfaceOrientations", []))
+          actual = set(info.get("UISupportedInterfaceOrientations~ipad", []))
           missing = sorted(expected - actual)
           if missing:
-              raise SystemExit("ERROR: IPA is missing required iPad orientations: " + ", ".join(missing))
+              raise SystemExit("ERROR: IPA is missing required iPad orientations from UISupportedInterfaceOrientations~ipad: " + ", ".join(missing))
           launch_name = info.get("UILaunchStoryboardName")
           if launch_name != "LaunchScreen":
               raise SystemExit(f"ERROR: UILaunchStoryboardName must be LaunchScreen, got {launch_name!r}")
