@@ -59,11 +59,11 @@ Earlier exact-head simulator runs remain useful historical evidence:
 
 ## Release configuration and safeguards
 
-- App bundle identifier: `se.timeline.app`; iOS deployment target: **17.0**; supported device families: **iPhone and iPad**.
+- App bundle identifier: `app.poddymedia.timeline` (registered in the Apple Developer account); iOS deployment target: **17.0**; supported device families: **iPhone and iPad**.
 - Marketing version/build are configured as **1.0 (1)**. This has not yet been verified in a signed device archive.
 - The existing unsigned IPA workflow is manual-dispatch only and explicitly disables code signing. It is not part of the intended distribution path for this app.
 - The intended physical-device beta route is **Codemagic → App Store Connect → TestFlight**. Codemagic signing and upload configuration have not yet been completed.
-- Per the owner's current decision, App Store Connect app registration and API-key setup are deliberately deferred until the app has passed the remaining QA gates and is close to TestFlight readiness.
+- The App Store Connect app record has not yet been created. API-key setup is also pending.
 - No current candidate has been signed, packaged or uploaded to TestFlight.
 
 Physical iPhone/iPad validation remains outstanding: EventKit provider synchronization and permission recovery, notification delivery and rollback, camera/Photos OCR quality, iPad rotation/layout fidelity, accessibility and performance. Do not mark the app TestFlight-ready until these gates pass.
