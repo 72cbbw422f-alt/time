@@ -58,9 +58,12 @@ struct TimelineSearchView: View {
                                             Text(item.title)
                                                 .font(.body.weight(.semibold))
                                                 .foregroundStyle(.primary)
-                                            Text(item.start.formatted(date: .complete, time: item.isAllDay ? .omitted : .shortened))
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
+                                            HStack(spacing: 6) {
+                                                Text(item.start.formatted(date: .complete, time: item.isAllDay ? .omitted : .shortened))
+                                                Text(ISOWeek.label(for: item.start))
+                                            }
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
                                             if let detail = item.detail, !detail.isEmpty {
                                                 Text(detail)
                                                     .font(.caption)
@@ -70,6 +73,10 @@ struct TimelineSearchView: View {
                                         .padding(.vertical, 3)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityLabel(
+                                        "Händelse: \(item.title), \(item.start.formatted(date: .complete, time: item.isAllDay ? .omitted : .shortened)), \(ISOWeek.label(for: item.start))"
+                                    )
+                                    .accessibilityHint("Öppnar händelsen i kalendern.")
                                 }
                             }
                         }
@@ -85,6 +92,7 @@ struct TimelineSearchView: View {
                                             if let dueDate = item.dueDate {
                                                 Text("·")
                                                 Text(dueDate.formatted(date: .abbreviated, time: .omitted))
+                                                Text(ISOWeek.label(for: dueDate))
                                             }
                                         }
                                         .font(.caption)
@@ -97,6 +105,7 @@ struct TimelineSearchView: View {
                                         }
                                     }
                                     .padding(.vertical, 3)
+                                    .accessibilityElement(children: .combine)
                                 }
                             }
                         }

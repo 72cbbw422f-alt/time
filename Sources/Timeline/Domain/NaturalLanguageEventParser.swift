@@ -60,29 +60,40 @@ struct NaturalLanguageEventParser {
             }
 
             if let match {
-                let draft: NaturalLanguageEventDraft
-                if match.draft.title == "Besök", let recipientName {
-                    draft = NaturalLanguageEventDraft(title: "Besök – \(recipientName)", start: match.draft.start, end: match.draft.end)
-                } else {
-                    draft = match.draft
-                }
-                let key = "\(draft.title.lowercased())|\(draft.start.timeIntervalSince1970)"
+                let key = "\(match.draft.title.lowercased())|\(match.draft.start.timeIntervalSince1970)"
                 if seen.insert(key).inserted {
-                    drafts.append(draft)
+                    drafts.append(match.draft)
                 }
                 index += match.consumed
             } else {
                 index += 1
             }
         }
+
+        // A greeting can label a single appointment only when the OCR result
+        // contains exactly one parsed draft. Never copy one recipient name
+        // onto several independent appointments from the same image.
+        if drafts.count == 1,
+           drafts[0].title == "Besök",
+           let recipientName {
+            let draft = drafts[0]
+            drafts[0] = NaturalLanguageEventDraft(
+                title: "Besök – \(recipientName)",
+                start: draft.start,
+                end: draft.end
+            )
+        }
         return drafts
     }
 
     private static func greetingName(in input: String) -> String? {
         let pattern = #"(?i)\bhej\s+([\p{L}][\p{L}'’-]*)\s*[!,.:]?"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: input, range: NSRange(input.startIndex..., in: input)),
-              let nameRange = Range(match.range(at: 1), in: input) else { return nil }
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        let matches = regex.matches(in: input, range: NSRange(input.startIndex..., in: input))
+        // A single greeting can safely label one appointment. With multiple
+        // confirmations, never assign the first person's name to every visit.
+        guard matches.count == 1,
+              let nameRange = Range(matches[0].range(at: 1), in: input) else { return nil }
         return String(input[nameRange])
     }
 

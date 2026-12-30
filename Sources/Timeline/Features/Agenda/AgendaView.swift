@@ -5,13 +5,16 @@ import UIKit
 
 struct AgendaView: View {
     @Environment(TimelineAppState.self) private var appState
-    @State private var items = AgendaPreviewData.items()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var items: [AgendaItem] = []
     @State private var showingNewEvent = false
     @State private var showingSearch = false
     @State private var editingItem: AgendaItem?
     @State private var pendingDelete: AgendaItem?
     @State private var saveError: String?
     @State private var reminderItems: [ReminderItem] = []
+    @State private var isLoadingReminders = false
+    @State private var reminderLoadMessage: String?
     @State private var reminderRefreshRevision = 0
     @State private var dateStripWeekOffset = 0
     @State private var dateStripWeekdayIndex = 0
@@ -64,6 +67,10 @@ struct AgendaView: View {
         .onChange(of: appState.eventStoreRevision) { _, _ in
             // Calendar data is refreshed centrally by TimelineAppState.
             // The agenda only refreshes its separately loaded reminder rows here.
+            Task { await refreshReminders() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
             Task { await refreshReminders() }
         }
         .sheet(isPresented: $showingSearch) {
@@ -161,6 +168,8 @@ struct AgendaView: View {
                                 date: date,
                                 items: itemsFor(date),
                                 reminders: remindersFor(date),
+                                reminderStatusMessage: reminderLoadMessage,
+                                isLoadingReminders: isLoadingReminders,
                                 isToday: calendar.isDateInToday(date),
                                 onSelect: { editingItem = $0 },
                                 onDelete: { pendingDelete = $0 },
@@ -227,7 +236,7 @@ struct AgendaView: View {
                                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Text("VECKA \\(ISOWeek.number(for: appState.selectedDate))")
+                            Text("VECKA \(ISOWeek.number(for: appState.selectedDate))")
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .tracking(1.3)
                                 .foregroundStyle(TimelineColor.amber)
@@ -236,12 +245,12 @@ struct AgendaView: View {
                                 .background(TimelineColor.amber.opacity(0.12), in: Capsule())
                         }
                         Text(calendarWeekdayName(appState.selectedDate))
-                            .font(.system(size: 39, weight: .bold, design: .serif))
+                            .font(.system(.largeTitle, design: .serif, weight: .bold))
                             .tracking(-1.3)
                             .foregroundStyle(.primary)
                         HStack(alignment: .center) {
                             Text(appState.selectedDate.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "sv_SE"))))
-                                .font(.system(size: 23, weight: .regular, design: .serif))
+                                .font(.system(.title2, design: .serif, weight: .regular))
                                 .foregroundStyle(.primary.opacity(0.82))
                             Spacer()
                             Image(systemName: "sunset.fill")
@@ -386,29 +395,73 @@ struct AgendaView: View {
             List {
                 Section("Kalendrar") {
                     if appState.calendarAccess.accessState.canReadEvents {
-                        ForEach(appState.calendarAccess.availableCalendars(), id: \.calendarIdentifier) { sourceCalendar in
-                            Toggle(isOn: Binding(
-                                get: {
-                                    appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
-                                },
-                                set: { isVisible in
-                                    appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: isVisible)
+                        let calendars = appState.calendarAccess.availableCalendars()
+                        if calendars.isEmpty {
+                            Label("Inga kalendrar tillgängliga", systemImage: "calendar.badge.exclamationmark")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text("Det finns inga kalendrar att visa på den här enheten.")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ForEach(calendars, id: \.calendarIdentifier) { sourceCalendar in
+                                Toggle(isOn: Binding(
+                                    get: {
+                                        appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
+                                    },
+                                    set: { isVisible in
+                                        appState.setCalendarVisible(sourceCalendar.calendarIdentifier, isVisible: isVisible)
+                                    }
+                                )) {
+                                    HStack(spacing: 8) {
+                                        Circle()
+                                            .fill(Color(cgColor: sourceCalendar.cgColor))
+                                            .frame(width: 9, height: 9)
+                                        Text(sourceCalendar.title)
+                                            .lineLimit(1)
+                                    }
                                 }
-                            )) {
-                                HStack(spacing: 8) {
-                                    Circle()
-                                        .fill(Color(cgColor: sourceCalendar.cgColor))
-                                        .frame(width: 9, height: 9)
-                                    Text(sourceCalendar.title)
-                                        .lineLimit(1)
-                                }
+                                .tint(TimelineColor.accent)
                             }
-                            .tint(TimelineColor.accent)
+
+                            let visibleCount = calendars.filter { sourceCalendar in
+                                appState.visibleCalendarIdentifiers?.contains(sourceCalendar.calendarIdentifier) ?? true
+                            }.count
+                            if visibleCount == 0 {
+                                Text("Alla kalendrar är dolda. Visa minst en för att se händelser.")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                Button("Visa alla kalendrar") {
+                                    appState.setCalendarsVisible(
+                                        calendars.map(\.calendarIdentifier),
+                                        isVisible: true
+                                    )
+                                }
+                                .font(.caption.weight(.semibold))
+                            }
                         }
                     } else {
-                        Label("Anslut Apple Kalender för att visa kalendrar", systemImage: "calendar.badge.exclamationmark")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Apple Kalender är inte tillgänglig", systemImage: "calendar.badge.exclamationmark")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(calendarAccessMessage)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                            if appState.calendarAccess.accessState == .notDetermined {
+                                Button {
+                                    Task { await appState.connectCalendar() }
+                                } label: {
+                                    if appState.isLoadingCalendar {
+                                        ProgressView()
+                                    } else {
+                                        Text("Anslut Apple Kalender")
+                                    }
+                                }
+                                .disabled(appState.isLoadingCalendar)
+                            }
+                        }
+                        .padding(.vertical, 4)
                     }
                 }
             }
@@ -448,6 +501,22 @@ struct AgendaView: View {
                         dateStrip { appState.selectedDate = $0 }
                     }
                     calendarConnectionBanner
+                    if isLoadingReminders || reminderLoadMessage != nil {
+                        HStack(alignment: .top, spacing: 8) {
+                            if isLoadingReminders {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "info.circle")
+                                    .foregroundStyle(TimelineColor.accent)
+                            }
+                            Text(isLoadingReminders ? "Hämtar påminnelser…" : (reminderLoadMessage ?? ""))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(TimelineColor.card, in: RoundedRectangle(cornerRadius: 14))
+                    }
 
                     LazyVGrid(
                         columns: [GridItem(.adaptive(minimum: 190), spacing: 14, alignment: .top)],
@@ -484,7 +553,7 @@ struct AgendaView: View {
                                             completeReminder(reminder)
                                         }
                                     }
-                                    if itemsFor(date).isEmpty && remindersFor(date).isEmpty {
+                                    if itemsFor(date).isEmpty && remindersFor(date).isEmpty && !isLoadingReminders && reminderLoadMessage == nil {
                                         Text("Inget planerat")
                                             .font(.caption)
                                             .foregroundStyle(.tertiary)
@@ -551,20 +620,7 @@ struct AgendaView: View {
     }
 
     private var calendarAccessMessage: String {
-        switch appState.calendarAccess.accessState {
-        case .notDetermined:
-            "Anslut för att visa dina riktiga kalenderhändelser här."
-        case .writeOnly:
-            "Åtkomst är begränsad till skrivning. Läsbehörighet krävs för att visa händelser."
-        case .denied:
-            "Åtkomst nekad. Ändra kalenderbehörigheten i iOS-inställningarna."
-        case .restricted:
-            "Kalenderåtkomst begränsas av enheten eller dess inställningar."
-        case .unknown:
-            "Kalenderbehörigheten kunde inte fastställas."
-        case .fullAccess:
-            ""
-        }
+        appState.calendarAccess.accessState.userFacingMessage
     }
 
 
@@ -600,12 +656,35 @@ struct AgendaView: View {
         appState.reminderAccess.refreshAuthorizationStatus()
         guard appState.reminderAccess.accessState.canReadReminders else {
             reminderItems = []
+            isLoadingReminders = false
+            reminderLoadMessage = switch appState.reminderAccess.accessState {
+            case .notDetermined:
+                "Anslut Apple Påminnelser för att visa dina uppgifter."
+            case .writeOnly:
+                "Åtkomsten tillåter bara att skapa påminnelser. Läsbehörighet krävs för att visa dem."
+            case .denied:
+                "Åtkomst till Påminnelser har nekats. Ändra behörigheten i iOS-inställningarna."
+            case .restricted:
+                "Åtkomst till Påminnelser begränsas av enheten eller dess inställningar."
+            case .unknown:
+                "Behörigheten till Påminnelser kunde inte fastställas."
+            case .fullAccess:
+                nil
+            }
             return
         }
+
+        isLoadingReminders = true
+        reminderLoadMessage = nil
         let fetchedItems = await appState.reminderAccess.fetchIncompleteReminders()
         guard revision == reminderRefreshRevision else { return }
+        isLoadingReminders = false
         if let fetchedItems {
             reminderItems = fetchedItems
+            reminderLoadMessage = nil
+        } else {
+            reminderLoadMessage = appState.reminderAccess.lastError
+                ?? "Påminnelser kunde inte hämtas. Försök igen."
         }
     }
 
@@ -631,6 +710,8 @@ private struct AgendaDaySection: View {
     let date: Date
     let items: [AgendaItem]
     let reminders: [ReminderItem]
+    let reminderStatusMessage: String?
+    let isLoadingReminders: Bool
     let isToday: Bool
     let onSelect: (AgendaItem) -> Void
     let onDelete: (AgendaItem) -> Void
@@ -654,18 +735,33 @@ private struct AgendaDaySection: View {
                 .fill(Color.primary.opacity(0.10))
                 .frame(height: 0.7)
 
-            if items.isEmpty && reminders.isEmpty {
+            if isLoadingReminders || reminderStatusMessage != nil {
+                HStack(alignment: .top, spacing: 8) {
+                    if isLoadingReminders {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(TimelineColor.accent)
+                    }
+                    Text(isLoadingReminders ? "Hämtar påminnelser…" : (reminderStatusMessage ?? ""))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
+            }
+
+            ForEach(items) { item in
+                AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
+            }
+            ForEach(reminders) { reminder in
+                ReminderAgendaCard(item: reminder) { onCompleteReminder(reminder) }
+            }
+
+            if items.isEmpty && reminders.isEmpty && !isLoadingReminders && reminderStatusMessage == nil {
                 Text("Inga händelser eller uppgifter")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 12)
-            } else {
-                ForEach(items) { item in
-                    AgendaEventCard(item: item, onSelect: { onSelect(item) }, onDelete: { onDelete(item) })
-                }
-                ForEach(reminders) { reminder in
-                    ReminderAgendaCard(item: reminder) { onCompleteReminder(reminder) }
-                }
             }
         }
     }
@@ -737,35 +833,35 @@ private struct AgendaEventCard: View {
                     .frame(width: 4)
                 HStack(alignment: .center, spacing: 12) {
                     Text(item.isAllDay ? "Heldag" : item.start.formatted(date: .omitted, time: .shortened))
-                        .font(.system(size: compact ? 11 : 13, weight: .semibold))
+                        .font((compact ? Font.caption2 : Font.caption).weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(.primary.opacity(0.82))
                         .frame(minWidth: compact ? 42 : 52, alignment: .leading)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.title)
-                            .font(.system(size: compact ? 13 : 16, weight: .semibold))
+                            .font((compact ? Font.subheadline : Font.headline).weight(.semibold))
                             .lineLimit(2)
                             .foregroundStyle(.primary)
                         if let place = item.locationTitle {
                             Label(place, systemImage: "mappin")
-                                .font(.system(size: 12))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         } else if let end = item.end {
                             Text("\(item.start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))")
-                                .font(.system(size: 12))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         if let note = item.detail, !note.isEmpty {
                             Text(note)
-                                .font(.system(size: 12))
+                                .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                         }
                         if let calendarName = appState.calendarAccess.calendarTitle(for: item.calendarIdentifier) {
                             HStack(spacing: 5) {
                                 Circle().fill(TimelineColor.event(item)).frame(width: 6, height: 6)
-                                Text(calendarName).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                                Text(calendarName).font(.caption2.weight(.medium)).lineLimit(1)
                             }
                             .foregroundStyle(.secondary)
                             .padding(.top, 2)
@@ -786,6 +882,7 @@ private struct AgendaEventCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityHint("Öppnar händelsen. Håll in för fler åtgärder.")
         .contextMenu {
             Button("Redigera", systemImage: "pencil", action: onSelect)
             Button("Ta bort", systemImage: "trash", role: .destructive, action: onDelete)
@@ -1050,7 +1147,7 @@ private struct NewAgendaItemSheet: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(draft.title).font(.subheadline.weight(.semibold))
-                                    Text(draft.start.formatted(date: .complete, time: .shortened))
+                                    Text("\(draft.start.formatted(date: .complete, time: .shortened)) · \(ISOWeek.label(for: draft.start)) · \(ISOWeek.weekYear(for: draft.start))")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)

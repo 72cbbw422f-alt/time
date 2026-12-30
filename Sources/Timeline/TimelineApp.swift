@@ -132,10 +132,15 @@ final class TimelineAppState {
     }
 
     func setCalendarVisible(_ identifier: String, isVisible: Bool) {
+        setCalendarsVisible([identifier], isVisible: isVisible)
+    }
+
+    func setCalendarsVisible(_ identifiers: [String], isVisible: Bool) {
+        guard !identifiers.isEmpty else { return }
         if isVisible {
-            hiddenCalendarIdentifiers.remove(identifier)
+            hiddenCalendarIdentifiers.subtract(identifiers)
         } else {
-            hiddenCalendarIdentifiers.insert(identifier)
+            hiddenCalendarIdentifiers.formUnion(identifiers)
         }
         UserDefaults.standard.set(Array(hiddenCalendarIdentifiers), forKey: "timeline.hiddenCalendarIdentifiers")
         refreshCalendarEvents()

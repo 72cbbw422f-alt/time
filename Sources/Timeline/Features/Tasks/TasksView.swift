@@ -1,5 +1,6 @@
 import SwiftUI
 import EventKit
+import UIKit
 
 struct TasksView: View {
     @Environment(TimelineAppState.self) private var appState
@@ -138,12 +139,23 @@ struct TasksView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isLoading)
-            } else if service.accessState == .denied {
-                Text("Ändra behörigheten för Påminnelser i iOS-inställningarna.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            } else if service.accessState == .denied ||
+                        service.accessState == .writeOnly ||
+                        service.accessState == .restricted ||
+                        service.accessState == .unknown {
+                Button {
+                    openAppSettings()
+                } label: {
+                    Label("Öppna iOS-inställningar", systemImage: "arrow.up.right.square")
+                }
+                .buttonStyle(.borderedProminent)
             }
         }
+    }
+
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 
     private var taskSummary: some View {

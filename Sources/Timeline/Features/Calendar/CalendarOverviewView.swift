@@ -20,6 +20,18 @@ struct CalendarOverviewView: View {
 
     private var calendar: Calendar { ISOWeek.calendar }
 
+    private var calendarContentAvailability: CalendarContentAvailability {
+        let calendars = appState.calendarAccess.availableCalendars()
+        let visibleCount = calendars.filter { calendar in
+            appState.visibleCalendarIdentifiers?.contains(calendar.calendarIdentifier) ?? true
+        }.count
+        return CalendarContentAvailability.resolve(
+            canReadEvents: appState.calendarAccess.accessState.canReadEvents,
+            calendarCount: calendars.count,
+            visibleCalendarCount: visibleCount
+        )
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
@@ -54,6 +66,8 @@ struct CalendarOverviewView: View {
                     .pickerStyle(.segmented)
                     .padding(.horizontal, 4)
                 }
+
+                calendarAccessBanner
 
                 TimelineSectionCard(tint: TimelineColor.sky, padding: 13) {
                     HStack(spacing: 14) {
@@ -117,6 +131,46 @@ struct CalendarOverviewView: View {
         }
     }
 
+    @ViewBuilder
+    private var calendarAccessBanner: some View {
+        if !appState.calendarAccess.accessState.canReadEvents {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "calendar.badge.exclamationmark")
+                    .font(.title3)
+                    .foregroundStyle(TimelineColor.accent)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Apple Kalender är inte tillgänglig")
+                        .font(.subheadline.weight(.semibold))
+                    Text(calendarAccessMessage)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                if appState.calendarAccess.accessState == .notDetermined {
+                    Button {
+                        Task { await appState.connectCalendar() }
+                    } label: {
+                        if appState.isLoadingCalendar {
+                            ProgressView()
+                        } else {
+                            Text("Anslut")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                    }
+                    .disabled(appState.isLoadingCalendar)
+                }
+            }
+            .padding(13)
+            .background(TimelineColor.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+            .padding(.horizontal, horizontalSizeClass == .regular ? 24 : 14)
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private var calendarAccessMessage: String {
+        appState.calendarAccess.accessState.userFacingMessage
+    }
+
     private var periodTitle: String {
         switch mode {
         case .day:
@@ -156,7 +210,7 @@ struct CalendarOverviewView: View {
                 }
                 if dayEvents.isEmpty {
                     TimelineSectionCard(tint: TimelineColor.sky, padding: 22) {
-                        ContentUnavailableView("Inga händelser", systemImage: "sun.max", description: Text("Den här dagen är fri i dina anslutna kalendrar."))
+                        ContentUnavailableView(calendarContentAvailability.emptyStateTitle, systemImage: "sun.max", description: Text(calendarContentAvailability.emptyStateMessage))
                             .frame(maxWidth: .infinity, minHeight: 150)
                     }
                 } else {
@@ -248,10 +302,10 @@ struct CalendarOverviewView: View {
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Visa dag: \(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date))")
+                                .accessibilityLabel("Visa dag: \(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
 
                                 if dayEvents.isEmpty {
-                                    Label("Inget planerat", systemImage: "sun.max")
+                                    Label(calendarContentAvailability == .noEvents ? "Inget planerat" : calendarContentAvailability.emptyStateTitle, systemImage: "sun.max")
                                         .font(.caption)
                                         .foregroundStyle(.tertiary)
                                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -276,9 +330,13 @@ struct CalendarOverviewView: View {
         let dates = monthGridDates.filter {
             calendar.isDate($0, equalTo: selectedDate, toGranularity: .month)
         }
-        let weeks = stride(from: 0, to: dates.count, by: 7).map { offset in
-            Array(dates[offset..<min(offset + 7, dates.count)])
-        }
+        // Preserve the actual Monday–Sunday grid rows before hiding adjacent-month
+        // days. Chunking the filtered dates shifts week boundaries whenever a
+        // month starts midweek and can assign the wrong ISO week number.
+        let weeks = stride(from: 0, to: monthGridDates.count, by: 7).map { offset in
+            Array(monthGridDates[offset..<min(offset + 7, monthGridDates.count)])
+                .filter { calendar.isDate($0, equalTo: selectedDate, toGranularity: .month) }
+        }.filter { !$0.isEmpty }
         let monthTitle = selectedDate.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "sv_SE"))).capitalized
         let activeDays = activeMonthDays
 
@@ -294,7 +352,7 @@ struct CalendarOverviewView: View {
                                     .tracking(2.2)
                                     .foregroundStyle(TimelineColor.accent)
                                 Text(monthTitle)
-                                    .font(.system(size: 31, weight: .semibold, design: .serif))
+                                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
                                     .contentTransition(.numericText())
                                 Text("\(ISOWeek.label(for: dates.first ?? selectedDate)) – \(ISOWeek.label(for: dates.last ?? selectedDate))")
                                     .font(.caption.weight(.medium))
@@ -303,7 +361,7 @@ struct CalendarOverviewView: View {
                             Spacer()
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text("\(monthEvents.count)")
-                                    .font(.system(size: 32, weight: .bold, design: .rounded).monospacedDigit())
+                                    .font(.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit())
                                     .foregroundStyle(TimelineColor.accent)
                                 Text("HÄNDELSER")
                                     .font(.system(size: 9, weight: .bold, design: .rounded))
@@ -331,7 +389,7 @@ struct CalendarOverviewView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity)
-                                .accessibilityLabel("Vecka \(ISOWeek.number(for: week[0])), \(count) händelser")
+                                .accessibilityLabel("Vecka \(ISOWeek.number(for: week[0])), \(count) \(count == 1 ? "händelse" : "händelser")")
                             }
                         }
                         .frame(height: 72, alignment: .bottom)
@@ -468,7 +526,8 @@ struct CalendarOverviewView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) händelser")
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted)), \(ISOWeek.label(for: date)), \(dayEvents.count) \(dayEvents.count == 1 ? "händelse" : "händelser")")
+        .accessibilityHint("Öppnar dagens händelser och låter dig välja datum.")
     }
 
     private func monthFlowEventLabel(_ event: AgendaItem, selected: Bool) -> some View {
@@ -480,7 +539,7 @@ struct CalendarOverviewView: View {
                 .foregroundStyle(selected ? Color.white : Color.primary)
             Spacer(minLength: 4)
             Text(eventTimeLabel(event))
-                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(selected ? Color.white.opacity(0.78) : Color.secondary)
         }
     }
@@ -563,6 +622,7 @@ struct CalendarOverviewView: View {
 
                 LazyVGrid(columns: columns, spacing: 14) {
                     ForEach(1...12, id: \.self) { month in
+                        let monthEventCount = eventCount(inMonth: month, year: year)
                         Button {
                             var components = DateComponents()
                             components.year = year
@@ -585,7 +645,7 @@ struct CalendarOverviewView: View {
                                             .font(.headline.weight(.semibold))
                                             .foregroundStyle(.primary)
                                         Spacer()
-                                        Text("\(eventCount(inMonth: month, year: year))")
+                                        Text("\(monthEventCount)")
                                             .font(.caption.weight(.bold).monospacedDigit())
                                             .foregroundStyle(TimelineColor.accent)
                                     }
@@ -594,7 +654,10 @@ struct CalendarOverviewView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year)")
+                        .accessibilityLabel(
+                            "Visa \(DateFormatter.monthName(month, year: year, calendar: calendar)) \(year), \(monthEventCount) \(monthEventCount == 1 ? "händelse" : "händelser")"
+                        )
+                        .accessibilityHint("Öppnar månadens kalenderöversikt.")
                     }
                 }
             }
@@ -702,7 +765,8 @@ struct CalendarOverviewView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Öppnar dagens agenda")
+        .accessibilityLabel("\(item.title), \(eventTimeLabel(item))\(item.locationTitle.map { ", \($0)" } ?? "")")
+        .accessibilityHint("Öppnar händelsen i agendan.")
     }
 
     private func moveDate(by amount: Int) {

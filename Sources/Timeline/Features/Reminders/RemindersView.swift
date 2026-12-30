@@ -1,5 +1,6 @@
 import SwiftUI
 import EventKit
+import UIKit
 
 struct RemindersView: View {
     @Environment(TimelineAppState.self) private var appState
@@ -143,7 +144,7 @@ struct RemindersView: View {
                             .tracking(1.7)
                             .foregroundStyle(TimelineColor.accent)
                         Text("Påminnelser")
-                            .font(.system(size: 31, weight: .semibold, design: .serif))
+                            .font(.system(.largeTitle, design: .serif, weight: .semibold))
                         Text("Det du vill komma ihåg, samlat här.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -152,12 +153,12 @@ struct RemindersView: View {
                     Image(systemName: "bell.badge.fill")
                         .symbolRenderingMode(.palette)
                         .foregroundStyle(TimelineColor.accent, TimelineColor.accent.opacity(0.16))
-                        .font(.system(size: 38))
+                        .font(.system(.largeTitle))
                 }
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("\(items.count)")
-                            .font(.system(size: 23, weight: .bold, design: .rounded).monospacedDigit())
+                            .font(.system(.title2, design: .rounded, weight: .bold).monospacedDigit())
                         Text("Aktiva påminnelser")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
@@ -200,8 +201,23 @@ struct RemindersView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(isLoading)
+            } else if service.accessState == .denied ||
+                        service.accessState == .writeOnly ||
+                        service.accessState == .restricted ||
+                        service.accessState == .unknown {
+                Button {
+                    openAppSettings()
+                } label: {
+                    Label("Öppna iOS-inställningar", systemImage: "arrow.up.right.square")
+                }
+                .buttonStyle(.borderedProminent)
             }
         }
+    }
+
+    private func openAppSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
     }
 
     private var accessMessage: String {
@@ -237,7 +253,8 @@ struct RemindersView: View {
                     .padding(.top, 2)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Markera som klar")
+            .accessibilityLabel("Markera \(item.title) som klar")
+            .accessibilityHint("Markerar påminnelsen som slutförd och tar bort den från listan.")
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.title)

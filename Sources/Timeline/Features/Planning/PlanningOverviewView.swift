@@ -181,7 +181,7 @@ struct PlanningOverviewView: View {
                     }
                 }
                 if let busiestDay, busiestDay.count > 0 {
-                    Text("Mest inbokat: \(busiestDay.date.formatted(.dateTime.weekday(.wide).day().locale(Locale(identifier: "sv_SE"))))")
+                    Text("Mest inbokat: \(busiestDay.date.formatted(.dateTime.weekday(.wide).day().locale(Locale(identifier: "sv_SE")))) · \(ISOWeek.label(for: busiestDay.date))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

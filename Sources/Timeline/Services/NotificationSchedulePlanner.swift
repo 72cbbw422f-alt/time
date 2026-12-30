@@ -55,3 +55,25 @@ enum NotificationSchedulePlanner {
             .map { $0 }
     }
 }
+
+
+/// Pure identifier decisions for the notification scheduling transaction.
+/// The service performs the UserNotifications side effects; these rules stay testable.
+enum NotificationScheduleTransaction {
+    static func identifiersToRestore(
+        previousIdentifiers: Set<String>,
+        touchedIdentifiers: Set<String>
+    ) -> (remove: Set<String>, restore: Set<String>) {
+        (remove: touchedIdentifiers, restore: previousIdentifiers.intersection(touchedIdentifiers))
+    }
+
+    static func obsoleteIdentifiers(
+        existingIdentifiers: Set<String>,
+        prefix: String,
+        keeping desiredIdentifiers: Set<String>
+    ) -> Set<String> {
+        Set(existingIdentifiers.filter {
+            $0.hasPrefix(prefix) && !desiredIdentifiers.contains($0)
+        })
+    }
+}

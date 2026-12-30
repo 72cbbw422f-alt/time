@@ -3,9 +3,38 @@ import UserNotifications
 import Observation
 
 @MainActor
+protocol NotificationRequestManaging {
+    func pendingNotificationRequests() async -> [UNNotificationRequest]
+    func add(_ request: UNNotificationRequest) async throws
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+}
+
+@MainActor
+private final class SystemNotificationRequestManager: NotificationRequestManaging {
+    private let center: UNUserNotificationCenter
+
+    init(center: UNUserNotificationCenter) {
+        self.center = center
+    }
+
+    func pendingNotificationRequests() async -> [UNNotificationRequest] {
+        await center.pendingNotificationRequests()
+    }
+
+    func add(_ request: UNNotificationRequest) async throws {
+        try await center.add(request)
+    }
+
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+}
+
+@MainActor
 @Observable
 final class LocalNotificationService {
-    private let center = UNUserNotificationCenter.current()
+    private let center: UNUserNotificationCenter
+    private let requestManager: any NotificationRequestManaging
     // iOS supports a limited number of pending local notifications per app.
     // Keep headroom for other app features and system-managed requests.
     private static let maximumScheduledReminders = 30
@@ -22,12 +51,28 @@ final class LocalNotificationService {
     private(set) var lastError: String?
     private(set) var pendingCount = 0
 
-    init() {
+    init(requestManager: (any NotificationRequestManaging)? = nil) {
+        let notificationCenter = UNUserNotificationCenter.current()
+        self.center = notificationCenter
+        self.requestManager = requestManager ?? SystemNotificationRequestManager(center: notificationCenter)
         refreshStatus()
     }
 
     var canSchedule: Bool {
         authorizationStatus == .authorized || authorizationStatus == .provisional
+    }
+
+    /// Requests notification permission independently from calendar/reminder data access.
+    /// This lets the user grant notification permission before enabling either schedule.
+    @discardableResult
+    func requestAuthorization() async -> Bool {
+        lastError = nil
+        statusRequestRevision &+= 1
+        let revision = statusRequestRevision
+        let granted = await requestPermissionIfNeeded(isCurrent: { revision == self.statusRequestRevision })
+        guard revision == statusRequestRevision else { return false }
+        refreshStatus()
+        return granted
     }
 
     func refreshStatus() {
@@ -38,7 +83,7 @@ final class LocalNotificationService {
             guard revision == statusRequestRevision else { return }
             authorizationStatus = settings.authorizationStatus
 
-            let requests = await center.pendingNotificationRequests()
+            let requests = await requestManager.pendingNotificationRequests()
             guard revision == statusRequestRevision else { return }
             pendingCount = requests.filter {
                 $0.identifier.hasPrefix("timeline.reminder.") ||
@@ -82,6 +127,7 @@ final class LocalNotificationService {
             }
         }
         guard revision == reminderRequestRevision else { return false }
+        let previousEnabled = isEnabled
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.reminderNotificationsEnabled")
         var scheduleSucceeded = true
@@ -91,13 +137,19 @@ final class LocalNotificationService {
                 return
             }
             if enabled {
-                scheduleSucceeded = await self.performReminderSchedule(reminders)
+                scheduleSucceeded = await self.performReminderSchedule(reminders, isCurrent: { revision == self.reminderRequestRevision })
             } else {
                 await self.removeAllNotifications(withPrefix: "timeline.reminder.")
             }
         }
+        guard revision == reminderRequestRevision else { return false }
+        if enabled && !scheduleSucceeded {
+            // Do not leave the setting enabled when iOS rejected the new schedule.
+            isEnabled = previousEnabled
+            UserDefaults.standard.set(previousEnabled, forKey: "timeline.reminderNotificationsEnabled")
+        }
         refreshStatus()
-        return revision == reminderRequestRevision && scheduleSucceeded
+        return scheduleSucceeded
     }
 
     @discardableResult
@@ -114,6 +166,7 @@ final class LocalNotificationService {
             }
         }
         guard revision == eventRequestRevision else { return false }
+        let previousEnabled = eventNotificationsEnabled
         eventNotificationsEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "timeline.eventNotificationsEnabled")
         var scheduleSucceeded = true
@@ -123,13 +176,19 @@ final class LocalNotificationService {
                 return
             }
             if enabled {
-                scheduleSucceeded = await self.performEventSchedule(events)
+                scheduleSucceeded = await self.performEventSchedule(events, isCurrent: { revision == self.eventRequestRevision })
             } else {
                 await self.removeAllNotifications(withPrefix: "timeline.event.")
             }
         }
+        guard revision == eventRequestRevision else { return false }
+        if enabled && !scheduleSucceeded {
+            // Keep the preference consistent with the schedule iOS actually accepted.
+            eventNotificationsEnabled = previousEnabled
+            UserDefaults.standard.set(previousEnabled, forKey: "timeline.eventNotificationsEnabled")
+        }
         refreshStatus()
-        return revision == eventRequestRevision && scheduleSucceeded
+        return scheduleSucceeded
     }
 
     func setEventLeadTime(_ minutes: Int, events: [AgendaItem]) async {
@@ -203,7 +262,7 @@ final class LocalNotificationService {
         }
         await enqueueReminderOperation {
             guard revision == self.reminderRequestRevision, self.isEnabled else { return }
-            await self.performReminderSchedule(reminders)
+            await self.performReminderSchedule(reminders, isCurrent: { revision == self.reminderRequestRevision })
         }
     }
 
@@ -223,7 +282,7 @@ final class LocalNotificationService {
         }
         await enqueueEventOperation {
             guard revision == self.eventRequestRevision, self.eventNotificationsEnabled else { return }
-            await self.performEventSchedule(events)
+            await self.performEventSchedule(events, isCurrent: { revision == self.eventRequestRevision })
         }
     }
 
@@ -248,19 +307,28 @@ final class LocalNotificationService {
     }
 
     @discardableResult
-    private func performReminderSchedule(_ reminders: [ReminderItem]) async -> Bool {
+    func performReminderSchedule(
+        _ reminders: [ReminderItem],
+        isCurrent: @MainActor () -> Bool
+    ) async -> Bool {
         let upcoming = NotificationSchedulePlanner.reminders(
             reminders,
             now: .now,
             calendar: .current,
             limit: Self.maximumScheduledReminders
         )
-        let desiredIdentifiers = Set(upcoming.map { "timeline.reminder.\($0.item.id)" })
+        let prefix = "timeline.reminder."
+        let desiredIdentifiers = Set(upcoming.map { prefix + $0.item.id })
+        let previousRequests = await pendingRequests(withPrefix: prefix)
         var didFailToAddRequest = false
 
-        // Add or replace desired requests before pruning obsolete ones. If iOS
-        // rejects any request, keep the old schedule rather than clearing it.
         for (item, date) in upcoming {
+            guard isCurrent() else {
+                await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+                refreshStatus()
+                return false
+            }
+
             let content = UNMutableNotificationContent()
             content.title = "Påminnelse"
             content.body = item.title
@@ -271,26 +339,45 @@ final class LocalNotificationService {
                 repeats: false
             )
             do {
-                try await center.add(UNNotificationRequest(
-                    identifier: "timeline.reminder.\(item.id)",
+                try await requestManager.add(UNNotificationRequest(
+                    identifier: prefix + item.id,
                     content: content,
                     trigger: trigger
                 ))
             } catch {
                 didFailToAddRequest = true
                 lastError = error.localizedDescription
+                break
             }
         }
 
-        if !didFailToAddRequest {
-            await removeNotifications(withPrefix: "timeline.reminder.", keeping: desiredIdentifiers)
+        guard isCurrent(), !didFailToAddRequest else {
+            await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+            refreshStatus()
+            return false
         }
+
+        let currentRequests = await requestManager.pendingNotificationRequests()
+        guard isCurrent() else {
+            await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+            refreshStatus()
+            return false
+        }
+        let obsoleteIdentifiers = NotificationScheduleTransaction.obsoleteIdentifiers(
+            existingIdentifiers: Set(currentRequests.map(\.identifier)),
+            prefix: prefix,
+            keeping: desiredIdentifiers
+        )
+        requestManager.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
         refreshStatus()
-        return !didFailToAddRequest
+        return true
     }
 
     @discardableResult
-    private func performEventSchedule(_ events: [AgendaItem]) async -> Bool {
+    func performEventSchedule(
+        _ events: [AgendaItem],
+        isCurrent: @MainActor () -> Bool
+    ) async -> Bool {
         let upcoming = NotificationSchedulePlanner.events(
             events,
             now: .now,
@@ -298,12 +385,18 @@ final class LocalNotificationService {
             calendar: .current,
             limit: Self.maximumScheduledEvents
         )
-        let desiredIdentifiers = Set(upcoming.map { "timeline.event.\($0.item.id)" })
+        let prefix = "timeline.event."
+        let desiredIdentifiers = Set(upcoming.map { prefix + $0.item.id })
+        let previousRequests = await pendingRequests(withPrefix: prefix)
         var didFailToAddRequest = false
 
-        // Keep obsolete requests until every replacement has been accepted.
-        // This avoids losing the existing event schedule on a partial failure.
         for (item, date) in upcoming {
+            guard isCurrent() else {
+                await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+                refreshStatus()
+                return false
+            }
+
             let content = UNMutableNotificationContent()
             content.title = item.isAllDay ? "Heldagshändelse idag" : "Händelse snart"
             content.body = item.title
@@ -314,22 +407,63 @@ final class LocalNotificationService {
                 repeats: false
             )
             do {
-                try await center.add(UNNotificationRequest(
-                    identifier: "timeline.event.\(item.id)",
+                try await requestManager.add(UNNotificationRequest(
+                    identifier: prefix + item.id,
                     content: content,
                     trigger: trigger
                 ))
             } catch {
                 didFailToAddRequest = true
                 lastError = error.localizedDescription
+                break
             }
         }
 
-        if !didFailToAddRequest {
-            await removeNotifications(withPrefix: "timeline.event.", keeping: desiredIdentifiers)
+        guard isCurrent(), !didFailToAddRequest else {
+            await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+            refreshStatus()
+            return false
         }
+
+        let currentRequests = await requestManager.pendingNotificationRequests()
+        guard isCurrent() else {
+            await restoreRequests(previousRequests, identifiers: desiredIdentifiers)
+            refreshStatus()
+            return false
+        }
+        let obsoleteIdentifiers = NotificationScheduleTransaction.obsoleteIdentifiers(
+            existingIdentifiers: Set(currentRequests.map(\.identifier)),
+            prefix: prefix,
+            keeping: desiredIdentifiers
+        )
+        requestManager.removePendingNotificationRequests(withIdentifiers: Array(obsoleteIdentifiers))
         refreshStatus()
-        return !didFailToAddRequest
+        return true
+    }
+
+    private func pendingRequests(withPrefix prefix: String) async -> [UNNotificationRequest] {
+        let requests = await requestManager.pendingNotificationRequests()
+        return requests.filter { $0.identifier.hasPrefix(prefix) }
+    }
+
+    /// Restores only identifiers touched by this scheduling attempt. Older requests
+    /// that were not replaced remain pending throughout the transaction.
+    private func restoreRequests(_ previous: [UNNotificationRequest], identifiers: Set<String>) async {
+        let previousByIdentifier = Dictionary(uniqueKeysWithValues: previous.map { ($0.identifier, $0) })
+        let rollback = NotificationScheduleTransaction.identifiersToRestore(
+            previousIdentifiers: Set(previousByIdentifier.keys),
+            touchedIdentifiers: identifiers
+        )
+        requestManager.removePendingNotificationRequests(withIdentifiers: Array(rollback.remove))
+
+        for identifier in rollback.restore {
+            guard let request = previousByIdentifier[identifier] else { continue }
+            do {
+                try await requestManager.add(request)
+            } catch {
+                lastError = "Kunde inte återställa en tidigare notis: \(error.localizedDescription)"
+            }
+        }
     }
 
     private func removeNotifications(withPrefix prefix: String) async {
@@ -337,11 +471,11 @@ final class LocalNotificationService {
     }
 
     private func removeNotifications(withPrefix prefix: String, keeping identifiersToKeep: Set<String>) async {
-        let requests = await center.pendingNotificationRequests()
+        let requests = await requestManager.pendingNotificationRequests()
         let identifiers = requests
             .filter { $0.identifier.hasPrefix(prefix) && !identifiersToKeep.contains($0.identifier) }
             .map(\.identifier)
-        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        requestManager.removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
     private func removeAllNotifications(withPrefix prefix: String) async {
