@@ -9,10 +9,6 @@ settings:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1,2"
     GENERATE_INFOPLIST_FILE: NO
-    INFOPLIST_KEY_CFBundleDisplayName: TIMELINE
-    INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: TIMELINE behöver åtkomst till dina kalendrar för att visa och hantera dina händelser.
-    INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: TIMELINE behöver åtkomst till dina påminnelser för att samla planeringen på ett ställe.
-    INFOPLIST_KEY_NSCameraUsageDescription: TIMELINE använder kameran för att läsa datum och tider från evenemangsaffischer. Bilden bearbetas lokalt på enheten.
 targets:
   Timeline:
     type: application
@@ -24,14 +20,30 @@ targets:
       - path: Sources/Timeline/Resources/Assets.xcassets
     info:
       path: Timeline-Info.plist
+      properties:
+        CFBundleDisplayName: TIMELINE
+        CFBundleIconName: AppIcon
+        UIUserInterfaceStyle: Automatic
+        UILaunchStoryboardName: LaunchScreen
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCalendarsFullAccessUsageDescription: TIMELINE behöver åtkomst till dina kalendrar för att visa och hantera dina händelser.
+        NSRemindersFullAccessUsageDescription: TIMELINE behöver åtkomst till dina påminnelser för att samla planeringen på ett ställe.
+        NSCameraUsageDescription: TIMELINE använder kameran för att läsa datum och tider från evenemangsaffischer. Bilden bearbetas lokalt på enheten.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.poddymedia.timeline
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        INFOPLIST_KEY_CFBundleIconName: AppIcon
-        INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
         CODE_SIGN_STYLE: Automatic
     scheme:
       testTargets:
