@@ -44,3 +44,16 @@ The available job-step summary does not expose an exact test count for run #648.
 - Do not merge either PR without explicit approval.
 
 **Conclusion:** exact-head simulator CI is green for the current QA branch. Physical-device, real-account, notification, OCR, visual/accessibility and signed-distribution validation remain outstanding. Simulator success alone does not make TIMELINE TestFlight-ready.
+
+## Follow-up verification — exact current QA head
+
+- Exact QA branch head: `c6fd1cdb836d0e904932269df6bbbdebfdd0ffd7`
+- Pull request: [#30 – Fix physical-device permission flow and agenda preview data](https://github.com/72cbbw422f-alt/time/pull/30)
+- Workflow: [iOS tests, run #651](https://github.com/72cbbw422f-alt/time/actions/runs/52652002768)
+- Result: **success**
+- Xcode selection, XcodeGen installation and project generation: **success**
+- iPhone simulator build and unit-test step: **success**
+- iPad simulator build and unit-test step: **success**
+- The available job-step summary does not expose an exact test count. No count is inferred.
+
+This run verifies the exact current QA branch head, including the QA handover commit. It does not replace physical-device testing or validate real-account synchronization, notification delivery, OCR capture, accessibility or visual fidelity. The distribution safeguards and remaining release gates above remain unchanged.
