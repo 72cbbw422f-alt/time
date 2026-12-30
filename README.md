@@ -45,12 +45,12 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 Latest exact-head simulator CI verification (2026-12-30):
 
-- Physical-device QA PR #30, branch `qa/physical-device-fixes`, head `f962652583c20e77bd6c3980157d3e56dd3c0e34`: [run #647](https://github.com/72cbbw422f-alt/time/actions/runs/52616981241) completed successfully.
-- The run's iPhone simulator build/unit-test step completed successfully.
-- The run's iPad simulator build/unit-test step completed successfully.
+- Physical-device QA PR #30, branch `qa/physical-device-fixes`, exact head `c6fd1cdb836d0e904932269df6bbbdebfdd0ffd7`: [run #651](https://github.com/72cbbw422f-alt/time/actions/runs/52652002768) completed successfully.
+- The exact-head run's iPhone simulator build/unit-test step completed successfully.
+- The exact-head run's iPad simulator build/unit-test step completed successfully.
 - Xcode selection, XcodeGen installation and project generation also completed successfully.
-- The available run summary does not expose an exact test count for run #647; no count is inferred.
-- PR #30 targets PR #25's feature branch. At the last branch comparison, the QA branch was 78 commits ahead of and 0 behind the feature branch.
+- The available run summary does not expose an exact test count for run #651; no count is inferred.
+- PR #30 targets PR #25's feature branch. At the last branch comparison, the QA branch was 78 commits ahead of and 0 behind the feature branch; this comparison predates the latest documentation-only commits.
 - Simulator CI does not establish physical-device behavior, real provider synchronization or visual fidelity.
 
 Earlier exact-head simulator runs remain useful historical evidence:
