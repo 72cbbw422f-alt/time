@@ -118,6 +118,29 @@ workflows:
           test "$BUNDLE_ID" = "app.poddymedia.timeline"
           test "$VERSION" = "$APP_VERSION"
           test "$BUILD" = "$APP_BUILD_NUMBER"
+          python3 - "$APP_INFO" "$APP_PATH" <<'PY'
+          import os, plistlib, sys
+          info_path, app_path = sys.argv[1:]
+          with open(info_path, "rb") as f:
+              info = plistlib.load(f)
+          expected = {
+              "UIInterfaceOrientationPortrait",
+              "UIInterfaceOrientationPortraitUpsideDown",
+              "UIInterfaceOrientationLandscapeLeft",
+              "UIInterfaceOrientationLandscapeRight",
+          }
+          actual = set(info.get("UISupportedInterfaceOrientations", []))
+          missing = sorted(expected - actual)
+          if missing:
+              raise SystemExit("ERROR: IPA is missing required iPad orientations: " + ", ".join(missing))
+          launch_name = info.get("UILaunchStoryboardName")
+          if launch_name != "LaunchScreen":
+              raise SystemExit(f"ERROR: UILaunchStoryboardName must be LaunchScreen, got {launch_name!r}")
+          compiled_launch = os.path.join(app_path, "LaunchScreen.storyboardc")
+          if not os.path.isdir(compiled_launch):
+              raise SystemExit("ERROR: LaunchScreen.storyboardc is missing from the exported app bundle")
+          print("PASS: exported IPA contains all iPad orientations and the compiled LaunchScreen storyboard.")
+          PY
           echo "PASS: exported IPA metadata matches TIMELINE release settings."
 
     artifacts:
