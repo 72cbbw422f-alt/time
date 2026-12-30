@@ -13,6 +13,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>TIMELINE behöver åtkomst till dina kalendrar för att visa och hantera dina händelser.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
