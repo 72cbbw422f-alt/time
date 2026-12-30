@@ -43,22 +43,30 @@ Apple Calendar and Apple Reminders remain the source of truth for their respecti
 
 ## Verification status
 
-Simulator CI verification (2026-12-29):
-- OCR feature PR #25, branch `feature/local-image-event-capture`, head `afcabf2e73b4ec426b1461d25991be009ee7ebc7`: [run #550](https://github.com/72cbbw422f-alt/time/actions/runs/52499896907) completed successfully with 177 tests and 0 failures on each of the iPhone and iPad simulator test steps.
-- Physical-device QA PR #30, branch `qa/physical-device-fixes`, tested code head `8bbfad2f0bfcd297037aae59017b021e5c456e3b`: [run #639](https://github.com/72cbbw422f-alt/time/actions/runs/52573953105) completed successfully with 201 tests and 0 failures on each of the iPhone and iPad simulator test steps.
-- PR #30 targets PR #25's feature branch. The current QA branch is 75 commits ahead of, and 0 commits behind, that feature branch; its tested code therefore includes the feature branch as its ancestor. The two green runs are still tied to their respective recorded heads, not the current QA documentation-only head.
-- Current QA head `754a8e0e77ebaea9c8cb3e07637ab324fa721989` changes documentation only. Its subsequent workflow run #642 was cancelled before the test job started, so the current exact head has not had a fresh completed CI run.
-- Simulator CI does not establish physical-device behavior or visual fidelity.
+Latest exact-head simulator CI verification (2026-12-30):
 
-Current release configuration and safeguards (2026-12-29):
+- Physical-device QA PR #30, branch `qa/physical-device-fixes`, head `f962652583c20e77bd6c3980157d3e56dd3c0e34`: [run #647](https://github.com/72cbbw422f-alt/time/actions/runs/52616981241) completed successfully.
+- The run's iPhone simulator build/unit-test step completed successfully.
+- The run's iPad simulator build/unit-test step completed successfully.
+- Xcode selection, XcodeGen installation and project generation also completed successfully.
+- The available run summary does not expose an exact test count for run #647; no count is inferred.
+- PR #30 targets PR #25's feature branch. At the last branch comparison, the QA branch was 78 commits ahead of and 0 behind the feature branch.
+- Simulator CI does not establish physical-device behavior, real provider synchronization or visual fidelity.
+
+Earlier exact-head simulator runs remain useful historical evidence:
+- OCR feature PR #25, head `afcabf2e73b4ec426b1461d25991be009ee7ebc7`: [run #550](https://github.com/72cbbw422f-alt/time/actions/runs/52499896907) completed successfully with 177 tests and 0 failures on each of the iPhone and iPad simulator test steps.
+- Physical-device QA PR #30, earlier code head `8bbfad2f0bfcd297037aae59017b021e5c456e3b`: [run #639](https://github.com/72cbbw422f-alt/time/actions/runs/52573953105) completed successfully with 201 tests and 0 failures on each of the iPhone and iPad simulator test steps.
+
+## Release configuration and safeguards
+
 - App bundle identifier: `se.timeline.app`; iOS deployment target: **17.0**; supported device families: **iPhone and iPad**.
-- Marketing version/build are explicitly configured as **1.0 (1)**. This configuration has not yet been verified in a signed device archive.
-- Unsigned IPA generation is manual-dispatch only. The workflow explicitly sets `CODE_SIGNING_ALLOWED=NO` and `CODE_SIGNING_REQUIRED=NO`; it is intended for unsigned FlareStore artifacts and cannot produce a TestFlight-ready build.
-- No signed Archive/Export or App Store Connect/TestFlight upload workflow is currently configured in the repository audit.
-- No IPA has been packaged for the current candidate and no TestFlight submission has been made.
-- Historical inventory found 17 legacy unsigned IPA artifacts from earlier automatic pushes. The inspected Dec 27 artifact did not contain `CFBundleShortVersionString` or `CFBundleVersion`; these are legacy artifacts, not current release candidates.
+- Marketing version/build are configured as **1.0 (1)**. This has not yet been verified in a signed device archive.
+- The existing unsigned IPA workflow is manual-dispatch only and explicitly disables code signing. It is not part of the intended distribution path for this app.
+- The intended physical-device beta route is **Codemagic → App Store Connect → TestFlight**. Codemagic signing and upload configuration have not yet been completed.
+- Per the owner's current decision, App Store Connect app registration and API-key setup are deliberately deferred until the app has passed the remaining QA gates and is close to TestFlight readiness.
+- No current candidate has been signed, packaged or uploaded to TestFlight.
 
-Physical iPhone/iPad validation remains outstanding: EventKit provider synchronization and permission recovery, notification delivery and rollback, camera/Photos OCR quality, iPad rotation/layout fidelity, accessibility and performance. Secure Apple Distribution signing and App Store Connect upload configuration must also be established before a signed TestFlight candidate can be built. Do not mark the app TestFlight-ready until these gates pass.
+Physical iPhone/iPad validation remains outstanding: EventKit provider synchronization and permission recovery, notification delivery and rollback, camera/Photos OCR quality, iPad rotation/layout fidelity, accessibility and performance. Do not mark the app TestFlight-ready until these gates pass.
 
 ## Build locally
 
